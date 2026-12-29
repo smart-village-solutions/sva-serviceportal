@@ -26,9 +26,21 @@ async function areaStatus(bus: ReturnType<typeof configuredBus>, state: string) 
     return "unavailable";
   }
 }
+function writeStatus(dir: string, counts: { total: number; changed: number; failed: number }) {
+  const tmp = join(dir, `${randomUUID()}.tmp`);
+  writeFileSync(tmp, JSON.stringify({ timestamp: Math.floor(Date.now() / 1000), ...counts }), {
+    flag: "wx",
+    mode: 0o600,
+    flush: true,
+  });
+  renameSync(tmp, join(dir, "reference-status.json"));
+}
+function referenceExitCode(changed: number, failed: number) {
+  return (changed ? 1 : 0) + (failed ? 2 : 0);
+}
 async function main() {
   const state = dir ? process.env.PORTAL_STATE_DIR : undefined;
-  const total = reference.cases.length + (state ? 1 : 0);
+  const total = reference.cases.length + Number(Boolean(state));
   let changed = 0,
     failed = 0;
   function record(status: string) {
@@ -48,16 +60,8 @@ async function main() {
     console.error(new Date().toISOString(), "Technische Störung · Konfiguration prüfen");
     failed = total - changed;
   }
-  if (dir) {
-    const tmp = join(dir, `${randomUUID()}.tmp`);
-    writeFileSync(
-      tmp,
-      JSON.stringify({ timestamp: Math.floor(Date.now() / 1000), total, changed, failed }),
-      { flag: "wx", mode: 0o600, flush: true },
-    );
-    renameSync(tmp, join(dir, "reference-status.json"));
-  }
-  process.exitCode = (changed ? 1 : 0) + (failed ? 2 : 0);
+  if (dir) writeStatus(dir, { total, changed, failed });
+  process.exitCode = referenceExitCode(changed, failed);
 }
 main().catch(() => {
   console.error("Referenzstatus konnte nicht gespeichert werden");

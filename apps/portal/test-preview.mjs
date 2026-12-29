@@ -95,17 +95,19 @@ function simulateTimeout(url) {
   recovered.add(area);
   return true;
 }
+function proxyBus(url, init) {
+  const headers = new Headers(init?.headers);
+  const isDemo = url.searchParams.get("areaId") === "901";
+  if (headers.get("x-api-key") !== (isDemo ? "demo-http-only" : testKey))
+    throw Error("Falscher Testzugang");
+  if (simulateTimeout(url)) return Promise.reject(new DOMException("Test", "TimeoutError"));
+  headers.set("x-api-key", testKey);
+  return original(origin + url.pathname + url.search, { ...init, headers, redirect: "error" });
+}
 globalThis.fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
-  if (url.origin === "https://bus-api.smart-village.app" && url.pathname.startsWith("/api/v1/")) {
-    const headers = new Headers(init?.headers);
-    const isDemo = url.searchParams.get("areaId") === "901";
-    if (headers.get("x-api-key") !== (isDemo ? "demo-http-only" : testKey))
-      throw Error("Falscher Testzugang");
-    if (simulateTimeout(url)) return Promise.reject(new DOMException("Test", "TimeoutError"));
-    headers.set("x-api-key", testKey);
-    return original(origin + url.pathname + url.search, { ...init, headers, redirect: "error" });
-  }
+  if (url.origin === "https://bus-api.smart-village.app" && url.pathname.startsWith("/api/v1/"))
+    return proxyBus(url, init);
   if (url.hostname !== "127.0.0.1") throw Error("Externer Abruf im Test gesperrt");
   return original(input, init);
 };

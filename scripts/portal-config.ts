@@ -22,57 +22,62 @@ function generate(dir: string, id: string, files: Record<string, unknown>) {
   return root;
 }
 
+function generateHavelland(dir: string) {
+  const root = generate(dir, sample.portalId, {
+    portal: {
+      ...sample,
+      feedbackEnabled: false,
+      help: { de: "Hilfe und Kontakt", en: "Help and contact" },
+    },
+    areas,
+    parents,
+    presentation,
+    maps: { service: "mapstick", style: "standard", zoom: 15.6, geometry },
+  });
+  mkdirSync(join(root, "assets"));
+  copyFileSync("apps/portal/sample/havel.png", join(root, "assets", "havel.png"));
+}
+function generateSample(dir: string) {
+  const name = { de: "Serviceportal Musterstadt", en: "Musterstadt Service Portal" };
+  generate(dir, "musterstadt", {
+    portal: {
+      ...demo,
+      portalId: "musterstadt",
+      domains: ["musterstadt.localhost"],
+      name,
+      branding: {
+        ...demo.branding,
+        header: { de: "Musterstadt", en: "Musterstadt" },
+        footer: name,
+      },
+      popularServiceIds: [],
+      officeCoordinates: {},
+    },
+    areas: { "901": "Musterstadt" },
+    presentation: {
+      features: { location: false, map: false },
+      headline: { de: "Willkommen in Musterstadt", en: "Welcome to Musterstadt" },
+    },
+  });
+}
+function migrate(dir: string, source: string) {
+  const entries = readdirSync(source);
+  const lists = entries.includes("areas.json") ? json(join(source, "areas.json")) : {};
+  const ids = new Set<string>();
+  for (const name of entries.filter((n) => n.endsWith(".json") && n !== "areas.json")) {
+    const portal = json(join(source, name));
+    const id = portal.portalId;
+    ids.add(id);
+    generate(dir, id, { portal, ...(Object.hasOwn(lists, id) ? { areas: lists[id] } : {}) });
+  }
+  if (Object.keys(lists).some((id) => !ids.has(id)))
+    throw Error("Unbekannte Portal-ID in Gebietsliste");
+}
 function init(dir: string, source: string) {
   mkdirSync(dir, { recursive: true });
-  if (source === "havelland") {
-    const root = generate(dir, sample.portalId, {
-      portal: {
-        ...sample,
-        feedbackEnabled: false,
-        help: { de: "Hilfe und Kontakt", en: "Help and contact" },
-      },
-      areas,
-      parents,
-      presentation,
-      maps: { service: "mapstick", style: "standard", zoom: 15.6, geometry },
-    });
-    mkdirSync(join(root, "assets"));
-    copyFileSync("apps/portal/sample/havel.png", join(root, "assets", "havel.png"));
-  } else if (source === "musterstadt") {
-    const name = { de: "Serviceportal Musterstadt", en: "Musterstadt Service Portal" };
-    generate(dir, "musterstadt", {
-      portal: {
-        ...demo,
-        portalId: "musterstadt",
-        domains: ["musterstadt.localhost"],
-        name,
-        branding: {
-          ...demo.branding,
-          header: { de: "Musterstadt", en: "Musterstadt" },
-          footer: name,
-        },
-        popularServiceIds: [],
-        officeCoordinates: {},
-      },
-      areas: { "901": "Musterstadt" },
-      presentation: {
-        features: { location: false, map: false },
-        headline: { de: "Willkommen in Musterstadt", en: "Welcome to Musterstadt" },
-      },
-    });
-  } else {
-    const entries = readdirSync(source);
-    const lists = entries.includes("areas.json") ? json(join(source, "areas.json")) : {};
-    const ids = new Set<string>();
-    for (const name of entries.filter((n) => n.endsWith(".json") && n !== "areas.json")) {
-      const portal = json(join(source, name));
-      const id = portal.portalId;
-      ids.add(id);
-      generate(dir, id, { portal, ...(Object.hasOwn(lists, id) ? { areas: lists[id] } : {}) });
-    }
-    if (Object.keys(lists).some((id) => !ids.has(id)))
-      throw Error("Unbekannte Portal-ID in Gebietsliste");
-  }
+  if (source === "havelland") return generateHavelland(dir);
+  if (source === "musterstadt") return generateSample(dir);
+  migrate(dir, source);
 }
 try {
   const [command, source, out] = process.argv.slice(2);

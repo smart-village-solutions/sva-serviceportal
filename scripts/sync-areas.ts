@@ -57,11 +57,7 @@ async function collect(lookup: Lookup, terms: Set<string>) {
   return rows;
 }
 
-function project(rows: Map<string, RecordArea>, root: string, towns: Set<string>) {
-  const district = rows.get(root);
-  if (district?.kind !== "Landkreis" || district.parent === root || towns.has(district.parent))
-    throw Error("Landkreis fehlt");
-  const result: Snapshot = { areas: { [root]: `Gesamtes ${district.name}` }, parents: {} };
+function addOffices(rows: Map<string, RecordArea>, root: string, result: Snapshot) {
   const offices = new Set<string>();
   for (const [id, entry] of rows) {
     if (entry.kind === "Amt" && entry.parent === root) {
@@ -69,6 +65,14 @@ function project(rows: Map<string, RecordArea>, root: string, towns: Set<string>
       result.areas[id] = `Amt ${entry.name}`;
     }
   }
+  return offices;
+}
+function project(rows: Map<string, RecordArea>, root: string, towns: Set<string>) {
+  const district = rows.get(root);
+  if (district?.kind !== "Landkreis" || district.parent === root || towns.has(district.parent))
+    throw Error("Landkreis fehlt");
+  const result: Snapshot = { areas: { [root]: `Gesamtes ${district.name}` }, parents: {} };
+  const offices = addOffices(rows, root, result);
   for (const id of towns) {
     const town = rows.get(id);
     if (!town || !["Stadt", "Gemeinde"].includes(town.kind))

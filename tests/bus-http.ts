@@ -223,6 +223,16 @@ function structuredExample(url: URL) {
     });
   }
 }
+function versionedAnswer(path: string, versions: Map<string, number>) {
+  const id = path.split("/").at(-1) ?? "";
+  if (path.includes("/pstExtended/") && ["99004", "99005"].includes(id)) {
+    const version = (versions.get(id) ?? 0) + 1;
+    versions.set(id, version);
+    return version <= 2
+      ? Response.json({ id, name: `Testfassung ${version}` })
+      : new Response(null, { status: 503 });
+  }
+}
 async function exampleAnswer(
   url: URL,
   lang: string | undefined,
@@ -232,17 +242,13 @@ async function exampleAnswer(
 ) {
   const example = certificationData(url) ?? structuredExample(url);
   if (example) return example;
-  const path = url.pathname;
-  const id = path.split("/").at(-1) ?? "";
-  if (path.includes("/pstExtended/") && ["99004", "99005"].includes(id)) {
-    const version = (versions.get(id) ?? 0) + 1;
-    versions.set(id, version);
-    return version <= 2
-      ? Response.json({ id, name: `Testfassung ${version}` })
-      : new Response(null, { status: 503 });
-  }
+  const version = versionedAnswer(url.pathname, versions);
+  if (version) return version;
   const response = answer(url, lang, scenario);
-  if (!counterExample) return response;
+  return counterExample ? alterAnswer(url, response) : response;
+}
+async function alterAnswer(url: URL, response: Response) {
+  const path = url.pathname;
   if (path.endsWith("/pst/find") && url.searchParams.get("areaId") === "10577") {
     const entries = Array.from({ length: 20 }, (_, i) => ({
       id: String(8000 + i),

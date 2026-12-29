@@ -61,25 +61,29 @@ function readiness() {
     );
   return { portals, ready };
 }
+function sendMetrics(res, ready) {
+  const metrics = globalThis[Symbol.for("portal.metrics")];
+  return metrics
+    ? reply(
+        res,
+        200,
+        `# TYPE portal_ready gauge\nportal_ready ${Number(ready)}\n${metrics()}`,
+        "text/plain; version=0.0.4; charset=utf-8",
+      )
+    : reply(res, 503);
+}
+function availabilityStatus(available) {
+  return available ? 200 : 503;
+}
 function control(req, res) {
   if (req.method !== "GET") return reply(res, 405);
-  if (req.url === "/healthz") return reply(res, stopping ? 503 : 200, "ok");
+  if (req.url === "/healthz") return reply(res, availabilityStatus(!stopping), "ok");
   const { portals, ready } = readiness();
-  if (req.url === "/metrics") {
-    const metrics = globalThis[Symbol.for("portal.metrics")];
-    return metrics
-      ? reply(
-          res,
-          200,
-          `# TYPE portal_ready gauge\nportal_ready ${Number(ready)}\n${metrics()}`,
-          "text/plain; version=0.0.4; charset=utf-8",
-        )
-      : reply(res, 503);
-  }
+  if (req.url === "/metrics") return sendMetrics(res, ready);
   if (req.url !== "/readyz") return reply(res, 404);
   reply(
     res,
-    ready ? 200 : 503,
+    availabilityStatus(ready),
     JSON.stringify({ ready, version, revision, portals }),
     "application/json",
   );
@@ -94,32 +98,42 @@ function serveFile(res, path, type) {
   });
   return pipeline(createReadStream(join(client, path)), res);
 }
+function requestError(host, path) {
+  if (!host || !/^\/(?!\/)/.test(path)) return 400;
+  const active = registry();
+  if (!active || stopping) return 503;
+  if (!active(host)) return 421;
+  return null;
+}
 async function serve(req, res) {
   const host = req.headers.host;
-  if (!host || !/^\/(?!\/)/.test(req.url)) return reply(res, 400);
-  const active = registry();
-  if (!active || stopping) return reply(res, 503, "Das Portal ist vorübergehend nicht verfügbar.");
-  if (!active(host)) return reply(res, 421);
+  const error = requestError(host, req.url);
+  if (error)
+    return reply(res, error, error === 503 ? "Das Portal ist vorübergehend nicht verfügbar." : "");
   const url = new URL(`https://${host}${req.url}`);
+
   if (["/readyz", "/healthz", "/metrics"].includes(url.pathname)) return reply(res, 404);
   if (!["GET", "HEAD", "POST"].includes(req.method)) return reply(res, 405);
   const type = files.get(url.pathname);
   if (type) return serveFile(res, url.pathname, type);
   return forward(req, res, url);
 }
-async function forward(req, res, url) {
+function forwardedHeaders(input) {
   const headers = new Headers();
-  for (const [name, value] of Object.entries(req.headers))
+  for (const [name, value] of Object.entries(input))
     if (
       typeof value === "string" &&
       !/^(connection|forwarded|x-forwarded-.*|transfer-encoding|cookie|authorization)$/i.test(name)
     )
       headers.set(name, value);
+  return headers;
+}
+async function forward(req, res, url) {
   const abort = new AbortController();
   res.once("close", () => abort.abort());
   const request = new Request(url, {
     method: req.method,
-    headers,
+    headers: forwardedHeaders(req.headers),
     body: req.method === "POST" ? Readable.toWeb(req) : undefined,
     duplex: "half",
     signal: abort.signal,
