@@ -5,7 +5,15 @@ import { HeaderTools } from "../header-tools";
 import { LocationDialog } from "../location-dialog";
 import { Context, Go, usePortal } from "../navigation";
 import { PortalBranding } from "../portal-branding";
-import { loadPortal, type Page, parseSearch, trackLetter } from "../research";
+import {
+  loadPortal,
+  type Page,
+  type Params,
+  parseSearch,
+  type Result,
+  sameCatalogContext,
+  trackLetter,
+} from "../research";
 import { seoHead, statusOf } from "../seo";
 import { Statistics } from "../statistics";
 import { Content } from "../views";
@@ -39,24 +47,16 @@ export const Route = createFileRoute("/")({
     </main>
   ),
 });
-function Portal() {
-  const params = Route.useSearch();
-  const result = Route.useLoaderData();
-  useEffect(() => trackLetter(params, result), [params, result]);
-  const displayDialog = useRef<HTMLDialogElement>(null);
-  const main = useRef<HTMLElement>(null);
-  const pending = useRouterState({ select: (s) => s.isLoading });
-  const target = useRouterState({ select: (s) => (s.isLoading ? s.location.search : undefined) });
-  const catalog =
-    target?.page === "az" &&
-    !target.service &&
-    target.area === params.area &&
-    target.lang === params.lang &&
+function pendingCatalog(target: Params | undefined, params: Params, result: Result) {
+  return target &&
+    sameCatalogContext(params, target) &&
     result.type !== "required" &&
-    result.type !== "invalid-area";
-  useEffect(() => {
-    if (catalog) window.scrollTo({ top: 0, behavior: "instant" });
-  }, [catalog]);
+    result.type !== "invalid-area"
+    ? target
+    : undefined;
+}
+function useNavigationFocus() {
+  const main = useRef<HTMLElement>(null);
   const path = useRouterState({ select: (s) => s.resolvedLocation?.href });
   const previous = useRef(path);
   useEffect(() => {
@@ -64,43 +64,73 @@ function Portal() {
       main.current?.focus({ preventScroll: true });
     previous.current = path;
   }, [path]);
+  return main;
+}
+function useNavigationProgress(params: Params, result: Result) {
+  const pending = useRouterState({ select: (s) => s.isLoading });
+  const target = useRouterState({ select: (s) => (s.isLoading ? s.location.search : undefined) });
+  const preview = pendingCatalog(target, params, result);
+  const catalog = !!preview;
+  const busy = pending && !catalog;
+  useEffect(() => {
+    if (catalog) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [catalog]);
+  return { target, preview, busy };
+}
+function Portal() {
+  const params = Route.useSearch();
+  const t = (de: string, en: string) => (params.lang ? en : de);
+  const result = Route.useLoaderData();
+  useEffect(() => trackLetter(params, result), [params, result]);
+  const displayDialog = useRef<HTMLDialogElement>(null);
+  const main = useNavigationFocus();
+  const { target, preview, busy } = useNavigationProgress(params, result);
+
+  let body = <Content />;
+  if (preview) body = <PendingCatalog letter={preview.letter} />;
+  else if (busy && result.type === "detail")
+    body = <p>{t("Die Auskunft wird aktualisiert…", "Updating service information…")}</p>;
   return (
     <Context.Provider value={{ params, result, displayDialog }}>
       <Statistics />
       <PortalBranding />
       <a className="skip" href="#inhalt">
-        {params.lang ? "Skip to content" : "Zum Inhalt"}
+        {t("Zum Inhalt", "Skip to content")}
       </a>
       <Context.Provider value={{ params: target ?? params, result, displayDialog }}>
         <Header />
       </Context.Provider>
-      {pending && !catalog && (
+      {busy && (
         <div role="status" className="loading">
-          {params.lang ? "Loading…" : "Wird geladen…"}
+          {t("Wird geladen…", "Loading…")}
         </div>
       )}
-      <main
-        className="wrap"
-        id="inhalt"
-        tabIndex={-1}
-        ref={main}
-        aria-busy={pending && !catalog}
-        inert={pending && !catalog}
-      >
-        {catalog ? (
-          <PendingCatalog letter={target.letter} />
-        ) : pending && result.type === "detail" ? (
-          <p>{params.lang ? "Updating service information…" : "Die Auskunft wird aktualisiert…"}</p>
-        ) : (
-          <Content />
-        )}
+      <main className="wrap" id="inhalt" tabIndex={-1} ref={main} aria-busy={busy} inert={busy}>
+        {body}
       </main>
       <Footer />
     </Context.Provider>
   );
 }
+function RegionBar() {
+  const { area, view, lang, t } = usePortal();
+  const config = view.presentation;
+  return (
+    <div className="region">
+      <div className="wrap">
+        <span>
+          {area === view.defaultAreaId ? t("Gebiet", "Region") : t("Ort", "Location")}:{" "}
+          {area === view.defaultAreaId && config.region
+            ? config.region[lang]
+            : (view.areas[area] ?? "–")}
+        </span>
+        {config.features.location && <LocationDialog key={area} />}
+      </div>
+    </div>
+  );
+}
 function Header() {
-  const { t, lang, view, params, area } = usePortal();
+  const { t, lang, view, params } = usePortal();
   const config = view.presentation;
   const choices: Record<string, [Page, string, string]> = {
     search: ["suche", t("Leistung suchen", "Find a service"), t("Suche", "Search")],
@@ -143,17 +173,7 @@ function Header() {
         </nav>
         <HeaderTools />
       </div>
-      <div className="region">
-        <div className="wrap">
-          <span>
-            {area === view.defaultAreaId ? t("Gebiet", "Region") : t("Ort", "Location")}:{" "}
-            {area === view.defaultAreaId && config.region
-              ? config.region[lang]
-              : (view.areas[area] ?? "–")}
-          </span>
-          {config.features.location && <LocationDialog key={area} />}
-        </div>
-      </div>
+      <RegionBar />
     </header>
   );
 }

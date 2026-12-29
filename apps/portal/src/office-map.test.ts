@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { mapResponse, registerMap, selectPoint } from "./office-map.server";
 
 const scope = { portalId: "one", version: 1 };
@@ -71,4 +71,34 @@ test("Eine Kartenkennung wird nach Versions- oder Portalwechsel abgewiesen", asy
   }
   expect(registerMap(source, host, { ...scope, version: 2 })).not.toBe(id);
   expect((await mapResponse(request, scope)).status).toBe(404);
+});
+
+test("Parallele Kartenabrufe teilen eine Suche und erholen sich nach einem Ausfall", async ({
+  onTestFinished,
+}) => {
+  const host = "retry.example";
+  const id = registerMap(address, host, scope);
+  const read = (path = "point") =>
+    mapResponse(
+      new Request(`https://${host}/office-map/${id}/${path}`, { headers: { host } }),
+      scope,
+    );
+  const fetchPoint = vi
+    .fn()
+    .mockRejectedValueOnce(Error("offline"))
+    .mockResolvedValueOnce(Response.json({ features: [hit(12)] }));
+  vi.stubGlobal("fetch", fetchPoint);
+  const time = vi.spyOn(Date, "now").mockReturnValue(100000);
+  onTestFinished(() => {
+    time.mockRestore();
+    vi.unstubAllGlobals();
+  });
+  const pair = await Promise.all([read(), read()]);
+  expect(pair.map((r) => r.status)).toEqual([404, 404]);
+  expect(fetchPoint).toHaveBeenCalledTimes(1);
+  time.mockReturnValue(131000);
+  expect(await (await read()).json()).toEqual({ lon: 12, lat: 52, exact: true });
+  expect((await read("tile/11/0/0")).status).toBe(404);
+  expect((await read("tile/14/0/0")).status).toBe(404);
+  expect(fetchPoint).toHaveBeenCalledTimes(2);
 });

@@ -82,3 +82,20 @@ test("Paketgrenzen, ungültige Medien, unbekannte Optionen, Kontraste und Gebiet
     close();
   }
 });
+
+test("Unveränderte Aktivierung überschreibt den Rücknahmestand nicht", () => {
+  const { state, source, save, close } = setup();
+  try {
+    activate(state, source);
+    expect(() => activate(state)).toThrow("Kein vorheriger Stand");
+    save({ ...demo, version: 3, name: { ...demo.name, de: "Neue Stadt" } });
+    activate(state, source);
+    activate(state, source);
+    activate(state);
+    const restored = createRuntime(state, undefined).resolve("demo.example");
+    expect(restored?.view.name).toBe(demo.name.de);
+    expect(restored?.view.version).toBe(4);
+  } finally {
+    close();
+  }
+});

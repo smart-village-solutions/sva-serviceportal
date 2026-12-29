@@ -130,17 +130,20 @@ function dates(from: unknown, to: unknown) {
   const end = text(to).split("T")[0] ?? "";
   return start && !end ? `ab ${start}` : interval(start, end);
 }
-function rowText(row: Fields, references: Reference[]) {
+function amountOrPeriod(row: Fields) {
   const unit = row.currency ?? row.periodUnit;
   const from = span(row.amount ?? row.lowerLimit ?? row.timeSpan, unit);
   const to = span(row.amountTo ?? row.upperLimit ?? row.timeSpanTo, row.periodUnitTo ?? unit);
+  return row.lowerLimit !== undefined && from && !to ? `ab ${from}` : interval(from, to);
+}
+function rowText(row: Fields, references: Reference[]) {
   const validity = dates(row.validFrom, row.validTo);
   const url = busLink(row.chargeSpecificationUrl);
   if (url) references.push({ name: text(row.name) || "Gebührenberechnung", url });
   return [
     text(row.name),
     row.type === "KOSTENFREI" && text(row.name).toLowerCase() !== "kostenfrei" && "Kostenfrei",
-    row.lowerLimit !== undefined && from && !to ? `ab ${from}` : interval(from, to),
+    amountOrPeriod(row),
     dates(row.dateFrom, row.dateTo),
     text(row.periodRepetition ?? row.PeriodRepetition),
     validity && `Gültig ${validity}`,

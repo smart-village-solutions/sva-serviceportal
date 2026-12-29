@@ -81,27 +81,33 @@ if (multi) {
 }
 const recovered = new Set();
 const original = globalThis.fetch;
-globalThis.fetch = (input, init) => {
-  const url = new URL(input instanceof Request ? input.url : input);
-  if (url.origin === "https://bus-api.smart-village.app" && url.pathname.startsWith("/api/v1/")) {
-    const headers = new Headers(init?.headers);
-    const isDemo = url.searchParams.get("areaId") === "901";
-    if (headers.get("x-api-key") !== (isDemo ? "demo-http-only" : testKey))
-      throw Error("Falscher Testzugang");
-    const area = url.searchParams.get("areaId");
-    if (
+function simulateTimeout(url) {
+  const area = url.searchParams.get("areaId");
+  if (
+    !(
       ["10578", "10608"].includes(area) &&
       url.searchParams.get("pstId") === "101688305" &&
       url.pathname.endsWith("/ou/findByCompetence")
-    ) {
-      if (!recovered.has(area)) {
-        recovered.add(area);
-        return Promise.reject(new DOMException("Test", "TimeoutError"));
-      }
-    }
-    headers.set("x-api-key", testKey);
-    return original(origin + url.pathname + url.search, { ...init, headers, redirect: "error" });
-  }
+    ) ||
+    recovered.has(area)
+  )
+    return false;
+  recovered.add(area);
+  return true;
+}
+function proxyBus(url, init) {
+  const headers = new Headers(init?.headers);
+  const isDemo = url.searchParams.get("areaId") === "901";
+  if (headers.get("x-api-key") !== (isDemo ? "demo-http-only" : testKey))
+    throw Error("Falscher Testzugang");
+  if (simulateTimeout(url)) return Promise.reject(new DOMException("Test", "TimeoutError"));
+  headers.set("x-api-key", testKey);
+  return original(origin + url.pathname + url.search, { ...init, headers, redirect: "error" });
+}
+globalThis.fetch = (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  if (url.origin === "https://bus-api.smart-village.app" && url.pathname.startsWith("/api/v1/"))
+    return proxyBus(url, init);
   if (url.hostname !== "127.0.0.1") throw Error("Externer Abruf im Test gesperrt");
   return original(input, init);
 };

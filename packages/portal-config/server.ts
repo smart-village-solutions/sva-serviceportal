@@ -43,12 +43,7 @@ function hostname(host: string | null | undefined) {
   return match[1].toLowerCase();
 }
 
-function project(
-  value: unknown,
-  areaList: Record<string, unknown>,
-  bundled: Record<string, string>,
-  sample: boolean,
-) {
+function validateConfig(value: unknown): asserts value is Config {
   if (!valid(value))
     throw Error(
       "Ungültige Portalkonfiguration: " +
@@ -56,6 +51,19 @@ function project(
         " " +
         valid.errors?.[0]?.keyword,
     );
+}
+function publicAnalytics(analytics: Config["analytics"]) {
+  return analytics?.enabled && analytics.siteId && analytics.endpoint
+    ? { siteId: analytics.siteId, endpoint: analytics.endpoint }
+    : null;
+}
+function project(
+  value: unknown,
+  areaList: Record<string, unknown>,
+  bundled: Record<string, string>,
+  sample: boolean,
+) {
+  validateConfig(value);
   const { portalId, domains, defaultAreaId, branding, name, popularServiceIds } = value;
   const areas = readAreas(value, areaList);
   const areaParents: Record<string, string> = value.parents ?? (sample ? parents : {});
@@ -65,7 +73,6 @@ function project(
     { ...value, presentation: value.presentation ? resolved : undefined },
     sample,
   );
-  const analytics = value.analytics;
   return {
     media,
     domains,
@@ -85,10 +92,7 @@ function project(
       presentation: layout,
       geography: geography(value.maps, areas, sample),
       seo: value.seo ?? {},
-      analytics:
-        analytics?.enabled && analytics.siteId && analytics.endpoint
-          ? { siteId: analytics.siteId, endpoint: analytics.endpoint }
-          : null,
+      analytics: publicAnalytics(value.analytics),
       areaParents: Object.freeze(areaParents),
       header: branding.header.de,
       footer: branding.footer.de,
@@ -99,6 +103,10 @@ function project(
   };
 }
 
+function reserve(keys: Set<string>, key: string, message: string) {
+  if (keys.has(key)) throw new Error(message);
+  keys.add(key);
+}
 export function createRegistry(
   values: unknown[],
   areaLists: Record<string, unknown> = {},
@@ -111,13 +119,9 @@ export function createRegistry(
   const stats = new Set<string>();
   for (const [i, value] of values.entries()) {
     const portal = project(value, areaLists, assets[i] ?? {}, sample);
-    if (ids.has(portal.portalId)) throw Error("Doppelte Portal-ID");
-    ids.add(portal.portalId);
-    if (portal.publicView.analytics) {
-      const key = JSON.stringify(portal.publicView.analytics);
-      if (stats.has(key)) throw Error("Doppelte Matomo-Zuordnung");
-      stats.add(key);
-    }
+    reserve(ids, portal.portalId, "Doppelte Portal-ID");
+    if (portal.publicView.analytics)
+      reserve(stats, JSON.stringify(portal.publicView.analytics), "Doppelte Matomo-Zuordnung");
     for (const domain of portal.domains) {
       if (hostname(domain) !== domain || byHost.has(domain))
         throw Error("Ungültige oder doppelte Domain");

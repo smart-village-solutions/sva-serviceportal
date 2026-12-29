@@ -2,6 +2,7 @@ import { Building2, MapPin } from "lucide-react";
 import { OfficeRows } from "./detail";
 import { Feedback } from "./feedback";
 import { Go, usePortal } from "./navigation";
+import type { Params, Result } from "./research";
 import "./office-directory.css";
 
 function OfficeAlphabet({ letters }: { letters: string[] }) {
@@ -56,10 +57,9 @@ function Pages({ offset, total }: { offset: number; total: number }) {
 }
 
 export function OfficeDirectory() {
-  const { result, t, params, view, area } = usePortal();
+  const { result, t, params } = usePortal();
   if (result.type !== "page" || !result.officeDirectory) return null;
-  const { officeTotal, officeItems, officeDetail, officeLetters, officeMissing, officeOffset } =
-    result.officeDirectory;
+  const { officeDetail, officeMissing, officeOffset } = result.officeDirectory;
   const title = t("Behörden und Einrichtungen", "Offices and institutions");
   const back = {
     page: "behoerden" as const,
@@ -108,43 +108,57 @@ export function OfficeDirectory() {
           )}
         </>
       ) : (
-        <>
-          <OfficeAlphabet letters={officeLetters} />
-          <h2 className="with-icon">
-            <MapPin aria-hidden="true" />
-            <span>
-              <span lang="de">{view.areas[area]}</span> · {officeTotal}{" "}
-              {officeTotal === 1 ? t("Eintrag", "entry") : t("Einträge", "entries")}
-            </span>
-          </h2>
-          {officeItems.length ? (
-            <ul className="rows office-list">
-              {officeItems.map((item) => (
-                <li key={item.id}>
-                  <Go className="row" to={{ ...back, office: item.id }}>
-                    <span lang="de">
-                      {item.name}
-                      {item.placename && <small>{item.placename}</small>}
-                      {item.duplicate && <small>BUS-ID {item.id}</small>}
-                    </span>
-                  </Go>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="info stack">
-              <p>
-                {t(
-                  "Für diese Auswahl sind keine Stellen verzeichnet.",
-                  "No offices are listed for this selection.",
-                )}
-              </p>
-              <Go to={{ page: "orte" }}>{t("Ort wählen", "Choose location")}</Go>
-            </div>
-          )}
-          <Pages offset={officeOffset} total={officeTotal} />
-        </>
+        <OfficeList directory={result.officeDirectory} back={back} />
       )}
+    </>
+  );
+}
+type PageResult = Extract<Result, { type: "page" }>;
+function OfficeList({
+  directory,
+  back,
+}: Readonly<{
+  directory: NonNullable<PageResult["officeDirectory"]>;
+  back: Params;
+}>) {
+  const { t, view, area } = usePortal();
+  const { officeLetters, officeTotal, officeItems, officeOffset } = directory;
+  return (
+    <>
+      <OfficeAlphabet letters={officeLetters} />
+      <h2 className="with-icon">
+        <MapPin aria-hidden="true" />
+        <span>
+          <span lang="de">{view.areas[area]}</span> · {officeTotal}{" "}
+          {officeTotal === 1 ? t("Eintrag", "entry") : t("Einträge", "entries")}
+        </span>
+      </h2>
+      {officeItems.length ? (
+        <ul className="rows office-list">
+          {officeItems.map((item) => (
+            <li key={item.id}>
+              <Go className="row" to={{ ...back, office: item.id }}>
+                <span lang="de">
+                  {item.name}
+                  {item.placename && <small>{item.placename}</small>}
+                  {item.duplicate && <small>BUS-ID {item.id}</small>}
+                </span>
+              </Go>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="info stack">
+          <p>
+            {t(
+              "Für diese Auswahl sind keine Stellen verzeichnet.",
+              "No offices are listed for this selection.",
+            )}
+          </p>
+          <Go to={{ page: "orte" }}>{t("Ort wählen", "Choose location")}</Go>
+        </div>
+      )}
+      <Pages offset={officeOffset} total={officeTotal} />
     </>
   );
 }

@@ -1,5 +1,6 @@
+import { resolve } from "node:path";
 import { expect, test } from "vitest";
-import { syncAreas } from "../../scripts/sync-areas.ts";
+import { syncAreas, syncOptions } from "../../scripts/sync-areas.ts";
 
 const item = (id: string, name: string, kind: string, refId: string) => ({
   id,
@@ -83,4 +84,21 @@ test("Abweichende Gemeindeschlüssel verhindern das Schreiben", async () => {
   await expect(syncAreas(fake(rows), "1", ["3", "4"], labels, { "12000001": "3" })).rejects.toThrow(
     "Gemeindeschlüssel",
   );
+});
+
+test("Falscher Gebietstyp und ungültiges Kreisgebiet verhindern die Übernahme", async () => {
+  await expect(syncAreas(fake(rows), "2", ["3", "4"], labels)).rejects.toThrow("Landkreis fehlt");
+  await expect(syncAreas(fake(rows), "1", ["2", "4"], labels)).rejects.toThrow("Kartenbezug fehlt");
+});
+
+test("Gebietsabgleich schreibt nur mit ausdrücklicher Option und eindeutigem Paketpfad", () => {
+  expect(syncOptions([])).toEqual({ dir: undefined, write: false });
+  expect(syncOptions(["--package", "demo"])).toEqual({ dir: resolve("demo"), write: false });
+  expect(syncOptions(["--package", "demo", "--write"])).toEqual({
+    dir: resolve("demo"),
+    write: true,
+  });
+  expect(syncOptions(["--write"]).write).toBe(true);
+  for (const args of [["--package"], ["--package", "--write"], ["--write", "--write"], ["--other"]])
+    expect(() => syncOptions(args)).toThrow();
 });

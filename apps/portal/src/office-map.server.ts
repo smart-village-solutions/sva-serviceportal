@@ -114,6 +114,17 @@ async function serve(point: Point, path: string) {
   const parts = /^tile\/(\d{2})\/(\d{1,5})\/(\d{1,5})$/.exec(path);
   return parts ? tile(point, Number(parts[1]), Number(parts[2]), Number(parts[3])) : missing();
 }
+function resolvePoint(entry: Entry): Point | Promise<Point | null> {
+  if ("lat" in entry.source) return { ...entry.source, exact: true };
+  if (!entry.point || entry.until < Date.now()) {
+    entry.until = Date.now() + 3600000;
+    entry.point = locate(entry.source).catch(() => {
+      entry.until = Date.now() + 30000;
+      return null;
+    });
+  }
+  return entry.point;
+}
 export async function mapResponse(request: Request, view: Scope) {
   const match = /^\/office-map\/([a-f0-9-]+)\/(point|(?:tile|font)\/.+)$/.exec(
     new URL(request.url).pathname,
@@ -127,16 +138,7 @@ export async function mapResponse(request: Request, view: Scope) {
   )
     return missing();
   try {
-    if ("lat" in entry.source)
-      return await serve({ ...entry.source, exact: true }, match?.[2] ?? "");
-    if (!entry.point || entry.until < Date.now()) {
-      entry.until = Date.now() + 3600000;
-      entry.point = locate(entry.source).catch(() => {
-        entry.until = Date.now() + 30000;
-        return null;
-      });
-    }
-    const point = await entry.point;
+    const point = await resolvePoint(entry);
     return point ? await serve(point, match?.[2] ?? "") : missing();
   } catch {
     return new Response(null, { status: 503 });

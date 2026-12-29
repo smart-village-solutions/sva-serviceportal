@@ -117,11 +117,42 @@ function style(base: string, reduced: boolean): StyleSpecification {
     );
   return spec;
 }
+type MapStatus = "loading" | "street" | "exact" | "failed";
+export function MapCaption({ status }: Readonly<{ status: MapStatus }>) {
+  const { t } = usePortal();
+  return (
+    <figcaption>
+      {status === "loading" && t("Karte wird geladen …", "Loading map …")}
+      {status === "failed" && t("Karte nicht verfügbar.", "Map unavailable.")}
+      {status === "street" && (
+        <>
+          {t(
+            "Ungefähre Lage · Hausnummer nicht eindeutig.",
+            "Approximate street location · House number uncertain.",
+          )}
+          <br />
+        </>
+      )}
+      {(status === "exact" || status === "street") && (
+        <>
+          <a href="https://www.openmaptiles.org/" rel="noreferrer">
+            © OpenMapTiles
+          </a>{" "}
+          ·{" "}
+          <a href="https://www.openstreetmap.org/copyright" rel="noreferrer">
+            © OpenStreetMap contributors
+          </a>
+        </>
+      )}
+    </figcaption>
+  );
+}
 export function StreetMap({ id, label }: { id: string; label: string }) {
-  const { lang, t, view } = usePortal();
+  const { lang, view } = usePortal();
+
   const { style: mapStyle, zoom, service } = view.geography;
   const ref = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<"loading" | "street" | "exact" | "failed">("loading");
+  const [status, setStatus] = useState<MapStatus>("loading");
   useEffect(() => {
     const container = ref.current;
     if (!container || service === "off") return;
@@ -211,30 +242,7 @@ export function StreetMap({ id, label }: { id: string; label: string }) {
   return (
     <figure className="office-map street-map">
       <div ref={ref} hidden={status === "failed"} />
-      <figcaption>
-        {status === "loading" && t("Karte wird geladen …", "Loading map …")}
-        {status === "failed" && t("Karte nicht verfügbar.", "Map unavailable.")}
-        {status === "street" && (
-          <>
-            {t(
-              "Ungefähre Lage · Hausnummer nicht eindeutig.",
-              "Approximate street location · House number uncertain.",
-            )}
-            <br />
-          </>
-        )}
-        {(status === "exact" || status === "street") && (
-          <>
-            <a href="https://www.openmaptiles.org/" rel="noreferrer">
-              © OpenMapTiles
-            </a>{" "}
-            ·{" "}
-            <a href="https://www.openstreetmap.org/copyright" rel="noreferrer">
-              © OpenStreetMap contributors
-            </a>
-          </>
-        )}
-      </figcaption>
+      <MapCaption status={status} />
     </figure>
   );
 }

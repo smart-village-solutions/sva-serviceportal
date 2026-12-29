@@ -31,6 +31,15 @@ function query(label: string) {
   return term;
 }
 
+function mergeArea(rows: Map<string, RecordArea>, seen: Set<string>, item: Area) {
+  if (seen.has(item.id)) throw Error(`Überlappende Suchseiten für Gebiet ${item.id}`);
+  seen.add(item.id);
+  const value = readArea(item);
+  const previous = rows.get(item.id);
+  if (previous && !isDeepStrictEqual(previous, value))
+    throw Error(`Widersprüchliche Gebiets-ID ${item.id}`);
+  rows.set(item.id, value);
+}
 async function collect(lookup: Lookup, terms: Set<string>) {
   const rows = new Map<string, RecordArea>();
   for (const term of terms) {
@@ -42,26 +51,14 @@ async function collect(lookup: Lookup, terms: Set<string>) {
       size ??= total;
       if (total !== size || !items.length || offset + items.length > total || total > 50000)
         throw Error("Unvollständige Gebietssuche");
-      for (const item of items) {
-        if (seen.has(item.id)) throw Error(`Überlappende Suchseiten für Gebiet ${item.id}`);
-        seen.add(item.id);
-        const value = readArea(item);
-        const previous = rows.get(item.id);
-        if (previous && !isDeepStrictEqual(previous, value))
-          throw Error(`Widersprüchliche Gebiets-ID ${item.id}`);
-        rows.set(item.id, value);
-      }
+      for (const item of items) mergeArea(rows, seen, item);
       offset += items.length;
     } while (offset < size);
   }
   return rows;
 }
 
-function project(rows: Map<string, RecordArea>, root: string, towns: Set<string>) {
-  const district = rows.get(root);
-  if (district?.kind !== "Landkreis" || district.parent === root || towns.has(district.parent))
-    throw Error("Landkreis fehlt");
-  const result: Snapshot = { areas: { [root]: `Gesamtes ${district.name}` }, parents: {} };
+function addOffices(rows: Map<string, RecordArea>, root: string, result: Snapshot) {
   const offices = new Set<string>();
   for (const [id, entry] of rows) {
     if (entry.kind === "Amt" && entry.parent === root) {
@@ -69,6 +66,14 @@ function project(rows: Map<string, RecordArea>, root: string, towns: Set<string>
       result.areas[id] = `Amt ${entry.name}`;
     }
   }
+  return offices;
+}
+function project(rows: Map<string, RecordArea>, root: string, towns: Set<string>) {
+  const district = rows.get(root);
+  if (district?.kind !== "Landkreis" || district.parent === root || towns.has(district.parent))
+    throw Error("Landkreis fehlt");
+  const result: Snapshot = { areas: { [root]: `Gesamtes ${district.name}` }, parents: {} };
+  const offices = addOffices(rows, root, result);
   for (const id of towns) {
     const town = rows.get(id);
     if (!town || !["Stadt", "Gemeinde"].includes(town.kind))
@@ -204,12 +209,21 @@ function source(dir?: string) {
     key,
   };
 }
+export function syncOptions(args: readonly string[]) {
+  const options = [...args];
+  let dir: string | undefined;
+  if (options[0] === "--package") {
+    const path = options[1];
+    if (!path || path.startsWith("--")) throw new Error("Paketordner fehlt");
+    dir = resolve(path);
+    options.splice(0, 2);
+  }
+  if (options.length > 1 || (options.length === 1 && options[0] !== "--write"))
+    throw new Error("Aufruf mit [--package ORDNER] [--write]");
+  return { dir, write: options[0] === "--write" };
+}
 async function main() {
-  const args = process.argv.slice(2);
-  const dir =
-    args[0] === "--package" && args[1] ? resolve(args.splice(0, 2)[1] as string) : undefined;
-  if (args.length > 1 || (args.length && args[0] !== "--write"))
-    throw Error("Aufruf mit [--package ORDNER] [--write]");
+  const { dir, write } = syncOptions(process.argv.slice(2));
   const { ids, root, areas, key, parents } = source(dir);
   const bus = configuredBus({ BUS_DATA_MODE: "live", BUS_BB_CONNECTOR_API_KEY: key });
   const next = await syncAreas(bus.areas, root, ids, areas, dir ? undefined : mapping);
@@ -224,7 +238,7 @@ async function main() {
   );
   if (isDeepStrictEqual({ areas, parents }, next)) {
     console.log("Gebietsstand stimmt überein.");
-  } else if (args[0] === "--write") {
+  } else if (write) {
     replaceFiles(next, dir);
     console.log("Gebiete lokal aktualisiert. Änderungen und Karte prüfen.");
   } else {

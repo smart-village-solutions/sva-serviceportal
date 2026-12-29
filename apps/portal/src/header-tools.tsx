@@ -26,14 +26,32 @@ function Icon({ name }: { name: keyof typeof icons }) {
   );
 }
 
+function LanguageLink() {
+  const { params, t } = usePortal();
+  const language = t("English", "Deutsch");
+  return (
+    <Go
+      to={{
+        ...params,
+        offset: params.page === "suche" ? undefined : params.offset,
+        lang: params.lang ? undefined : "en",
+      }}
+      label={language}
+      title={language}
+    >
+      <Icon name="globe" />
+    </Go>
+  );
+}
 export function HeaderTools() {
-  const { t, params, displayDialog: dialog, view } = usePortal();
+  const { t, displayDialog: dialog, view } = usePortal();
+
   const display = useDisplay();
   const accessibility = t("Barrierefreiheit", "Accessibility");
   const theme = display.dark
     ? t("Hellen Modus einschalten", "Switch to light mode")
     : t("Dunklen Modus einschalten", "Switch to dark mode");
-  const language = t("English", "Deutsch");
+
   return (
     <>
       <div className="header-tools">
@@ -57,19 +75,7 @@ export function HeaderTools() {
         >
           <Icon name="access" />
         </button>
-        {view.presentation.languages.includes("en") && (
-          <Go
-            to={{
-              ...params,
-              offset: params.page === "suche" ? undefined : params.offset,
-              lang: params.lang ? undefined : "en",
-            }}
-            label={language}
-            title={language}
-          >
-            <Icon name="globe" />
-          </Go>
-        )}
+        {view.presentation.languages.includes("en") && <LanguageLink />}
       </div>
       <DisplayDialog dialog={dialog} display={display} />
     </>

@@ -108,7 +108,7 @@ test("E2E-07 und E2E-08 · Paketwechsel, Neustart und Rücknahme im selben Build
       ...initial,
       areas: { "10688": "Falkensee" },
       presentation: { hero: "havel.png" },
-      popularServiceIds: [],
+      popularServiceIds: ["101", "101688305"],
     };
     stage(old, first);
     const asset = join(old, initial.portalId, "assets");
@@ -133,7 +133,10 @@ test("E2E-07 und E2E-08 · Paketwechsel, Neustart und Rücknahme im selben Build
     await expect
       .poll(() => usage)
       .toContainEqual({ action: "service_view", status: 204, data: null, referrer: undefined });
-    await page.goto(app.url);
+    const home = await page.goto(app.url);
+    expect(home?.status()).toBe(200);
+    await expect(page.locator(".popular .row")).toHaveCount(1);
+    await expect(page.locator(".popular .row")).toContainText("Wohngeld");
     await expect(page).toHaveTitle(initial.name.de);
     expect(await (await request.get(`${app.url}/sitemap.xml`)).text()).toContain("/de/karte/");
     const media = await page.locator(".hero-landscape").getAttribute("src");

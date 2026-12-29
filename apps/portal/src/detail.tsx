@@ -123,40 +123,44 @@ function Office({ initial }: { initial: DetailData["officePart"] }) {
         {retry}
       </>
     );
-  if (!offices.length)
-    return (
-      <>
-        <p>
-          {t("Für diesen Ort liegt keine Zuordnung vor.", "No office is listed for this location.")}
-        </p>
-        {failure === "help" && (
-          <p role="alert">
-            {t("Die allgemeine Hilfe konnte nicht geladen werden.", "General contact unavailable.")}
-          </p>
-        )}
-        {failure === "help" && retry}
-        {help && (
-          <section className="stack">
-            <h3 className="with-icon">
-              <CircleHelp size={18} aria-hidden="true" />
-              {t("Allgemeine Hilfe", "General help")}
-            </h3>
-            <p className="official">{help.address}</p>
-            {help.linkBlocked && <EmergencyNotice />}
-            {help.website && (
-              <External href={help.website}>
-                {t("Website der Verwaltung", "Local authority website")}
-              </External>
-            )}
-          </section>
-        )}
-        {!help && (
-          <Go to={{ page: "behoerden" }}>{t("Behörden vor Ort", "Offices in this area")}</Go>
-        )}
-        <Go to={{ page: "hilfe" }}>{t("Hilfe und Kontakt", "Help and contact")}</Go>
-      </>
-    );
+  if (!offices.length) return <OfficeHelp help={help} retry={failure === "help" ? retry : null} />;
   return <OfficeRows offices={offices} />;
+}
+function OfficeHelp({
+  help,
+  retry,
+}: Readonly<{ help: DetailData["officePart"]["help"]; retry: ReactNode }>) {
+  const { t } = usePortal();
+  return (
+    <>
+      <p>
+        {t("Für diesen Ort liegt keine Zuordnung vor.", "No office is listed for this location.")}
+      </p>
+      {retry && (
+        <p role="alert">
+          {t("Die allgemeine Hilfe konnte nicht geladen werden.", "General contact unavailable.")}
+        </p>
+      )}
+      {retry}
+      {help && (
+        <section className="stack">
+          <h3 className="with-icon">
+            <CircleHelp size={18} aria-hidden="true" />
+            {t("Allgemeine Hilfe", "General help")}
+          </h3>
+          <p className="official">{help.address}</p>
+          {help.linkBlocked && <EmergencyNotice />}
+          {help.website && (
+            <External href={help.website}>
+              {t("Website der Verwaltung", "Local authority website")}
+            </External>
+          )}
+        </section>
+      )}
+      {!help && <Go to={{ page: "behoerden" }}>{t("Behörden vor Ort", "Offices in this area")}</Go>}
+      <Go to={{ page: "hilfe" }}>{t("Hilfe und Kontakt", "Help and contact")}</Go>
+    </>
+  );
 }
 function AccessInfo({
   address: a,
@@ -185,122 +189,134 @@ function AccessInfo({
     </>
   );
 }
-export function OfficeRows({ offices }: { offices: DetailData["officePart"]["offices"] }) {
-  const { result, t } = usePortal();
-  return offices.map((o) => {
-    const site = o.contacts.length === 1 ? o.contacts[0] : undefined;
-    if (
-      site?.type === "WWW" &&
-      site.url &&
-      !o.mapId &&
-      !o.people.length &&
-      !o.addresses.length &&
-      !o.note &&
-      !o.appointmentRequired &&
-      !o.appointment &&
-      !o.hours
-    ) {
-      return (
-        <section key={o.id} id={`stelle-${o.id}`} className="office office-link" lang="de">
-          <h3>
-            <External href={site.url}>{o.name}</External>
-          </h3>
-        </section>
-      );
-    }
-    return (
-      <section key={o.id} id={`stelle-${o.id}`} className="office">
-        <h3 lang="de">{o.name}</h3>
-        {o.linkBlocked && <EmergencyNotice />}
-        {o.note && <p lang="de">{o.note}</p>}
-        {o.appointmentRequired && <p>{t("Termin erforderlich", "Appointment required")}</p>}
-        {o.appointment && (
-          <External href={o.appointment}>{t("Termin vereinbaren", "Book an appointment")}</External>
-        )}
-        {o.addresses.map((a) => (
-          <p key={JSON.stringify(a)} className="official" lang="de">
-            {a.type && (
-              <>
-                {a.type}
-                {"\n"}
-              </>
-            )}
-            {a.mapQuery ? (
-              <External
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.mapTarget || a.mapQuery)}`}
-              >
-                {a.location}
-                <span className="sr"> · Google Maps</span>
-              </External>
-            ) : (
-              a.location
-            )}
-            {a.comment && (
-              <>
-                {a.location && "\n"}
-                {a.comment}
-              </>
-            )}
-            <AccessInfo address={a} />
+type OfficeData = DetailData["officePart"]["offices"][number];
+function standaloneWebsite(o: OfficeData) {
+  const site = o.contacts.length === 1 ? o.contacts[0] : undefined;
+  if (site?.type !== "WWW" || !site.url) return;
+  if (o.mapId || o.people.length || o.addresses.length) return;
+  if ([o.linkBlocked, o.note, o.appointmentRequired, o.appointment, o.hours].some(Boolean)) return;
+  return site.url;
+}
+function OfficeContact({ office: o }: Readonly<{ office: OfficeData }>) {
+  const { t } = usePortal();
+  if (!o.hours && !o.contacts.length) return null;
+  return (
+    <div className="office-contact">
+      {o.contacts.length > 0 && (
+        <div className="stack">
+          <dl className="contact-list">
+            {o.contacts.map((c) => {
+              const [Icon, label] =
+                c.type === "WWW"
+                  ? ([Globe, "Website"] as const)
+                  : c.type === "Mail"
+                    ? ([Mail, t("E-Mail", "Email")] as const)
+                    : c.type === "Fax"
+                      ? ([Printer, "Fax"] as const)
+                      : ([Phone, t("Telefon", "Phone")] as const);
+              return (
+                <Fragment key={c.type + c.value}>
+                  <dt>
+                    <Icon size={18} aria-hidden="true" />
+                    {label}
+                  </dt>
+                  <dd>
+                    {c.url ? (
+                      <External href={c.url}>
+                        {c.type === "WWW" ? new URL(c.url).hostname || c.value : c.value}
+                      </External>
+                    ) : (
+                      c.value
+                    )}
+                  </dd>
+                </Fragment>
+              );
+            })}
+          </dl>
+        </div>
+      )}
+      {o.hours && (
+        <div className="stack">
+          <h4 className="with-icon">
+            <Clock size={18} aria-hidden="true" />
+            {t("Öffnungszeiten", "Opening hours")}
+          </h4>
+          <p className="official" lang="de">
+            {o.hours}
           </p>
-        ))}
-        {result.fixture ? (
-          <OfficeMap area={o.addressArea} example />
-        ) : o.mapId ? (
-          <StreetMap key={o.mapId} id={o.mapId} label={o.name} />
-        ) : null}
-        <People people={o.people} />
-        {(o.hours || o.contacts.length > 0) && (
-          <div className="office-contact">
-            {o.contacts.length > 0 && (
-              <div className="stack">
-                <dl className="contact-list">
-                  {o.contacts.map((c) => {
-                    const [Icon, label] =
-                      c.type === "WWW"
-                        ? ([Globe, "Website"] as const)
-                        : c.type === "Mail"
-                          ? ([Mail, t("E-Mail", "Email")] as const)
-                          : c.type === "Fax"
-                            ? ([Printer, "Fax"] as const)
-                            : ([Phone, t("Telefon", "Phone")] as const);
-                    return (
-                      <Fragment key={c.type + c.value}>
-                        <dt>
-                          <Icon size={18} aria-hidden="true" />
-                          {label}
-                        </dt>
-                        <dd>
-                          {c.url ? (
-                            <External href={c.url}>
-                              {c.type === "WWW" ? new URL(c.url).hostname || c.value : c.value}
-                            </External>
-                          ) : (
-                            c.value
-                          )}
-                        </dd>
-                      </Fragment>
-                    );
-                  })}
-                </dl>
-              </div>
-            )}
-            {o.hours && (
-              <div className="stack">
-                <h4 className="with-icon">
-                  <Clock size={18} aria-hidden="true" />
-                  {t("Öffnungszeiten", "Opening hours")}
-                </h4>
-                <p className="official" lang="de">
-                  {o.hours}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
+        </div>
+      )}
+    </div>
+  );
+}
+function OfficeLocation({ office: o }: Readonly<{ office: OfficeData }>) {
+  const { result } = usePortal();
+  return (
+    <>
+      {o.addresses.map((a) => (
+        <p key={JSON.stringify(a)} className="official" lang="de">
+          {a.type && (
+            <>
+              {a.type}
+              {"\n"}
+            </>
+          )}
+          {a.mapQuery ? (
+            <External
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.mapTarget || a.mapQuery)}`}
+            >
+              {a.location}
+              <span className="sr"> · Google Maps</span>
+            </External>
+          ) : (
+            a.location
+          )}
+          {a.comment && (
+            <>
+              {a.location && "\n"}
+              {a.comment}
+            </>
+          )}
+          <AccessInfo address={a} />
+        </p>
+      ))}
+      {result.fixture ? (
+        <OfficeMap area={o.addressArea} example />
+      ) : o.mapId ? (
+        <StreetMap key={o.mapId} id={o.mapId} label={o.name} />
+      ) : null}
+    </>
+  );
+}
+function OfficeRow({ office: o }: Readonly<{ office: OfficeData }>) {
+  const { t } = usePortal();
+  const website = standaloneWebsite(o);
+  if (website) {
+    return (
+      <section id={`stelle-${o.id}`} className="office office-link" lang="de">
+        <h3>
+          <External href={website}>{o.name}</External>
+        </h3>
       </section>
     );
-  });
+  }
+  return (
+    <section id={`stelle-${o.id}`} className="office">
+      <h3 lang="de">{o.name}</h3>
+      {o.linkBlocked && <EmergencyNotice />}
+      {o.note && <p lang="de">{o.note}</p>}
+      {o.appointmentRequired && <p>{t("Termin erforderlich", "Appointment required")}</p>}
+      {o.appointment && (
+        <External href={o.appointment}>{t("Termin vereinbaren", "Book an appointment")}</External>
+      )}
+      <OfficeLocation office={o} />
+      <People people={o.people} />
+      <OfficeContact office={o} />
+    </section>
+  );
+}
+export function OfficeRows({ offices }: { offices: OfficeData[] }) {
+  return offices.map((office) => <OfficeRow key={office.id} office={office} />);
 }
 function People({ people }: { people: DetailData["officePart"]["offices"][number]["people"] }) {
   const { t } = usePortal();
@@ -395,6 +411,86 @@ function SourceHint() {
     </small>
   );
 }
+function ServiceIntro({
+  result,
+  hasSections,
+}: Readonly<{ result: DetailData; hasSections: boolean }>) {
+  const { area, params, t } = usePortal();
+  return (
+    <div className="stack service-intro">
+      <div className="service-heading">
+        <h1 id="service-title" lang={result.language}>
+          {result.name}
+        </h1>
+        <Share key={JSON.stringify([area, result.id, params.lang])} />
+      </div>
+      {!result.intro && !hasSections ? (
+        <p>
+          {t(
+            "Für diese Leistung liegt derzeit keine Beschreibung vor.",
+            "There is currently no description for this service.",
+          )}
+        </p>
+      ) : (
+        params.lang &&
+        result.language === "de" && <p>Service information is currently available in German.</p>
+      )}
+      {result.intro && (
+        <p className="official lead" lang={result.introLang}>
+          {result.intro}
+        </p>
+      )}
+    </div>
+  );
+}
+function ServiceMetadata({
+  result,
+  metadata,
+}: Readonly<{ result: DetailData; metadata: ServiceSection[] }>) {
+  const { t } = usePortal();
+  return (
+    <div className="service-meta stack">
+      {metadata.length > 0 && (
+        <dl>
+          {metadata.map((section) => (
+            <div lang={section.lang} key={section.key + section.title}>
+              <dt>{section.title}</dt>
+              <dd>
+                <SectionContent section={section} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <small>
+        {result.fixture ? t("Beispiel", "Example") : "BUS-BB"}
+        {result.updated && (
+          <>
+            · {t("Stand", "Updated")} <time dateTime={result.updated}>{result.updated}</time>
+          </>
+        )}
+      </small>
+    </div>
+  );
+}
+function ReturnLink() {
+  const { params, t } = usePortal();
+  return params.page === "az" ? (
+    <Go to={{ page: "az", letter: params.letter, offset: params.offset }}>
+      {t("Zurück zu A–Z", "Back to A–Z")}
+    </Go>
+  ) : params.page === "privat" || params.page === "unternehmen" ? (
+    <Go to={{ page: params.page, topic: params.topic, offset: params.offset }}>
+      {t("Zurück zu den Themen", "Back to topics")}
+    </Go>
+  ) : (
+    <Go to={{ page: "suche", ref: params.ref, offset: params.offset }}>
+      {recall(params.ref)
+        ? t("Zurück zu den Treffern", "Back to results")
+        : t("Neue Suche", "New search")}
+    </Go>
+  );
+}
 export function Detail() {
   const { result, t, area, params } = usePortal();
   if (result.type !== "detail") return null;
@@ -408,30 +504,7 @@ export function Detail() {
   const relatedFirst = !result.intro && !sections.some((s) => s.body);
   return (
     <article id="leistung" className="stack service-detail" aria-labelledby="service-title">
-      <div className="stack service-intro">
-        <div className="service-heading">
-          <h1 id="service-title" lang={result.language}>
-            {result.name}
-          </h1>
-          <Share key={JSON.stringify([area, result.id, params.lang])} />
-        </div>
-        {!result.intro && !sections.length ? (
-          <p>
-            {t(
-              "Für diese Leistung liegt derzeit keine Beschreibung vor.",
-              "There is currently no description for this service.",
-            )}
-          </p>
-        ) : (
-          params.lang &&
-          result.language === "de" && <p>Service information is currently available in German.</p>
-        )}
-        {result.intro && (
-          <p className="official lead" lang={result.introLang}>
-            {result.intro}
-          </p>
-        )}
-      </div>
+      <ServiceIntro result={result} hasSections={sections.length > 0} />
       <SourceHint />
       <div className="service-layout">
         {result.linkBlocked && <EmergencyNotice />}
@@ -471,45 +544,10 @@ export function Detail() {
             </section>
           ))}
           {!relatedFirst && <RelatedServices />}
-          <div className="service-meta stack">
-            {metadata.length > 0 && (
-              <dl>
-                {metadata.map((section) => (
-                  <div lang={section.lang} key={section.key + section.title}>
-                    <dt>{section.title}</dt>
-                    <dd>
-                      <SectionContent section={section} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            <small>
-              {result.fixture ? t("Beispiel", "Example") : "BUS-BB"}
-              {result.updated && (
-                <>
-                  · {t("Stand", "Updated")} <time dateTime={result.updated}>{result.updated}</time>
-                </>
-              )}
-            </small>
-          </div>
+          <ServiceMetadata result={result} metadata={metadata} />
         </div>
       </div>
-      {params.page === "az" ? (
-        <Go to={{ page: "az", letter: params.letter, offset: params.offset }}>
-          {t("Zurück zu A–Z", "Back to A–Z")}
-        </Go>
-      ) : params.page === "privat" || params.page === "unternehmen" ? (
-        <Go to={{ page: params.page, topic: params.topic, offset: params.offset }}>
-          {t("Zurück zu den Themen", "Back to topics")}
-        </Go>
-      ) : (
-        <Go to={{ page: "suche", ref: params.ref, offset: params.offset }}>
-          {recall(params.ref)
-            ? t("Zurück zu den Treffern", "Back to results")
-            : t("Neue Suche", "New search")}
-        </Go>
-      )}
+      <ReturnLink />
       <Feedback />
     </article>
   );

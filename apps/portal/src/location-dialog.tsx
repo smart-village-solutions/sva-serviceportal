@@ -90,13 +90,34 @@ export function LocationDialog() {
             </form>
           </search>
           {pending ? (
-            <p role="status">{t("Orte werden gesucht…", "Searching…")}</p>
+            <p>
+              <output>{t("Orte werden gesucht…", "Searching…")}</output>
+            </p>
           ) : (
             <SuggestionsList suggestions={suggestions} choose={choose} />
           )}
         </div>
       </dialog>
     </>
+  );
+}
+function SuggestionStatus({
+  suggestions,
+}: Readonly<{ suggestions: NonNullable<Suggestions> | undefined }>) {
+  const { t } = usePortal();
+  let message = t("Verfügbare Gebiete", "Available areas");
+  if (suggestions) {
+    message = suggestions.items.length
+      ? t("Passende Orte", "Matching locations")
+      : t(
+          "Kein passender Ort im Portal. Prüfen Sie Ihre Eingabe.",
+          "No matching location in this portal. Check your entry.",
+        );
+  }
+  return (
+    <p>
+      <output>{message}</output>
+    </p>
   );
 }
 function SuggestionsList({
@@ -121,16 +142,7 @@ function SuggestionsList({
     orderedAreas(view).map(([id, name]) => ({ id, name, kind: "", parent: "" }));
   return (
     <>
-      <p role="status">
-        {suggestions
-          ? options.length
-            ? t("Passende Orte", "Matching locations")
-            : t(
-                "Kein passender Ort im Portal. Prüfen Sie Ihre Eingabe.",
-                "No matching location in this portal. Check your entry.",
-              )
-          : t("Verfügbare Gebiete", "Available areas")}
-      </p>
+      <SuggestionStatus suggestions={suggestions} />
       {suggestions?.truncated && (
         <p>{t("Bitte grenzen Sie Ihre Suche ein.", "Please narrow your search.")}</p>
       )}

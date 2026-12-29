@@ -101,11 +101,29 @@ export function PendingCatalog({ letter }: { letter?: string }) {
     </>
   );
 }
+function CatalogPages({ offset, total }: Readonly<{ offset: number; total: number }>) {
+  const { params, t } = usePortal();
+  return (
+    <nav className="pagination" aria-label={t("Katalogseiten", "Catalogue pages")}>
+      {offset > 0 && (
+        <Go to={{ ...params, offset: offset > 20 ? String(offset - 20) : undefined }}>
+          {t("Zurück", "Previous")}
+        </Go>
+      )}
+      <span>
+        {t("Seite", "Page")} {offset / 20 + 1} / {Math.ceil(total / 20)}
+      </span>
+      {offset + 20 < total && (
+        <Go to={{ ...params, offset: String(offset + 20) }}>{t("Weiter", "Next")}</Go>
+      )}
+    </nav>
+  );
+}
 export function Directory() {
   const { params, t, result } = usePortal();
   if (result.type !== "page") return null;
   const { page = "start" } = params;
-  if (page === "privat" || page === "unternehmen") return <TopicsPage />;
+  if (["privat", "unternehmen"].includes(page)) return <TopicsPage />;
   if (page !== "start" && page !== "az") return <Info />;
   const { items, letters, total, offset } = result.catalog;
   return (
@@ -116,21 +134,7 @@ export function Directory() {
           {items.length ? (
             <>
               <Rows items={items} />
-              {total > 20 && (
-                <nav className="pagination" aria-label={t("Katalogseiten", "Catalogue pages")}>
-                  {offset > 0 && (
-                    <Go to={{ ...params, offset: offset > 20 ? String(offset - 20) : undefined }}>
-                      {t("Zurück", "Previous")}
-                    </Go>
-                  )}
-                  <span>
-                    {t("Seite", "Page")} {offset / 20 + 1} / {Math.ceil(total / 20)}
-                  </span>
-                  {offset + 20 < total && (
-                    <Go to={{ ...params, offset: String(offset + 20) }}>{t("Weiter", "Next")}</Go>
-                  )}
-                </nav>
-              )}
+              {total > 20 && <CatalogPages offset={offset} total={total} />}
             </>
           ) : (
             <p>{t("Keine passenden Einträge.", "No matching entries.")}</p>

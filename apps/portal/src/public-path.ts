@@ -65,14 +65,21 @@ export function parsePath(path: string): Params | undefined {
   return tokens.length ? undefined : { ...p, page };
 }
 function parseDirectory(tokens: string[], p: Params) {
-  const page = p.page;
-  if ((page === "privat" || page === "unternehmen") && /^\d{1,20}$/.test(tokens[0] ?? ""))
-    p.topic = tokens.shift();
-  if (page === "behoerden" && tokens.length === 1 && /^\d{1,20}$/.test(tokens[0] ?? ""))
-    return { ...p, office: tokens[0] };
-  if (page === "az" && tokens.length === 1) {
-    const service = part.exec(tokens[0] ?? "")?.[1];
-    if (service) return { area: p.area, lang: p.lang, service };
+  const [first = ""] = tokens;
+  const numeric = /^\d{1,20}$/.test(first);
+  switch (p.page) {
+    case "privat":
+    case "unternehmen":
+      if (numeric) p.topic = tokens.shift();
+      break;
+    case "behoerden":
+      if (tokens.length === 1 && numeric) return { ...p, office: first };
+      break;
+    case "az": {
+      const service = part.exec(first)?.[1];
+      if (tokens.length === 1 && service) return { area: p.area, lang: p.lang, service };
+      break;
+    }
   }
   return parseCatalog(tokens, p);
 }
