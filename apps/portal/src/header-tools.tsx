@@ -1,3 +1,4 @@
+import { Account } from "./account";
 import { DisplayDialog, useDisplay } from "./display";
 import { Go, usePortal } from "./navigation";
 
@@ -76,6 +77,7 @@ export function HeaderTools() {
           <Icon name="access" />
         </button>
         {view.presentation.languages.includes("en") && <LanguageLink />}
+        <Account />
       </div>
       <DisplayDialog dialog={dialog} display={display} />
     </>

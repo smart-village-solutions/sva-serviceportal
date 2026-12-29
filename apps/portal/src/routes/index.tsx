@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import { Account } from "../account";
+import { AccountNotice } from "../account";
 import { Chat } from "../chat";
 import { PendingCatalog } from "../directory";
 import { HeaderTools } from "../header-tools";
@@ -179,9 +179,9 @@ function Header() {
             );
           })}
         </nav>
-        <Account />
         <HeaderTools />
       </div>
+      <AccountNotice />
       <RegionBar />
     </header>
   );

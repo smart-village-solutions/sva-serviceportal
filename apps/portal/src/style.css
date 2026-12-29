@@ -159,6 +159,7 @@ a.row::after,
   border-radius: 50%;
   cursor: pointer;
 }
+.header-tools .account[aria-current],
 .header-tools :is(button:enabled, a):hover {
   color: var(--link);
   background: var(--ice);
@@ -1264,16 +1265,6 @@ header nav .active {
 :root:not([data-scale="100"])[data-scale] header nav {
   grid-column: 1 / -1;
 }
-:root:not([data-scale="100"])[data-scale] .mast:has(.account) {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
-:root:not([data-scale="100"])[data-scale] .mast .account {
-  grid-column: 2;
-  grid-row: 1;
-}
-:root:not([data-scale="100"])[data-scale] .mast:has(.account) .header-tools {
-  grid-column: 3;
-}
 @media (max-width: 460px) {
   :root:not([data-scale="100"])[data-scale] .mast {
     display: flex;
@@ -1459,10 +1450,4 @@ ul.service-tiles > li {
   background: var(--ice);
   padding: 6px 10px;
   border-radius: 6px;
-}
-
-@media (max-width: 640px) {
-  .account {
-    width: 100%;
-  }
 }

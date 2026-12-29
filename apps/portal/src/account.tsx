@@ -8,6 +8,12 @@ import "./account.css";
 
 function LoginForm({ logout = false, compact = false }: { logout?: boolean; compact?: boolean }) {
   const { view, t, params } = usePortal();
+  const login = t("Anmelden", "Sign in");
+  const label = logout
+    ? t("Vom Portal abmelden", "Sign out of portal")
+    : view.login
+      ? `${login} · ${view.login}`
+      : login;
   return (
     <form
       method="post"
@@ -27,15 +33,13 @@ function LoginForm({ logout = false, compact = false }: { logout?: boolean; comp
       }}
     >
       <input type="hidden" name="back" defaultValue="/de/" />
-      <button className="personal-button" type="submit">
-        {compact && <UserRound aria-hidden="true" />}
-        <span>
-          {logout
-            ? t("Vom Portal abmelden", "Sign out of portal")
-            : view.login && !compact
-              ? `${t("Anmelden", "Sign in")} · ${view.login}`
-              : t("Anmelden", "Sign in")}
-        </span>
+      <button
+        className={compact ? undefined : "personal-button"}
+        type="submit"
+        aria-label={compact ? label : undefined}
+        title={compact ? label : undefined}
+      >
+        {compact ? <UserRound aria-hidden="true" size={23} /> : label}
       </button>
     </form>
   );
@@ -45,18 +49,34 @@ function title(viewName: string | undefined, lang: string) {
   return lang === "en" ? "My portal" : viewName || "Mein Portal";
 }
 export function Account() {
-  const { view, t, lang, params, area } = usePortal();
+  const { view, t, params, area } = usePortal();
   const { active, snapshot, error } = usePersonal();
-  if (active === null)
-    return error ? (
-      <div className="account">
-        <p role="alert">{error}</p>
-        <LoginForm logout />
-      </div>
-    ) : null;
+  if (active === null && !error) return null;
+  const label = t("Persönlicher Bereich", "Personal account");
+  if (active && snapshot)
+    return (
+      <a
+        className="account"
+        aria-label={label}
+        title={label}
+        aria-current={params.page === "konto" ? "page" : undefined}
+        href={publicPath(view, { page: "konto", area, lang: params.lang })}
+      >
+        <UserRound aria-hidden="true" size={23} />
+      </a>
+    );
+  return <LoginForm logout={active !== false} compact />;
+}
+
+export function AccountNotice() {
+  const { t } = usePortal();
+  const { active, snapshot, error } = usePersonal();
+  if (active === null && !error) return null;
+  const cancelled = location.hash === "#login-error";
+  if (!cancelled && (snapshot || (!error && !active))) return null;
   return (
-    <div className="account">
-      {location.hash === "#login-error" && (
+    <div className="wrap">
+      {cancelled && (
         <p role="status">
           {t(
             "Anmeldung abgebrochen oder nicht verfügbar. Sie können ohne Anmeldung weitersuchen.",
@@ -64,28 +84,8 @@ export function Account() {
           )}
         </p>
       )}
-      {active && snapshot ? (
-        <a
-          className="personal-button"
-          aria-current={params.page === "konto" ? "page" : undefined}
-          href={publicPath(view, { page: "konto", area, lang: params.lang })}
-        >
-          <UserRound aria-hidden="true" />
-          <span>{title(view.profileName, lang)}</span>
-          {snapshot.profile.items.length > 0 && (
-            <span className="personal-count">
-              <span className="sr">{t("Gemerkte Einträge", "Bookmarks")} </span>
-              {snapshot.profile.items.length}
-            </span>
-          )}
-        </a>
-      ) : (
-        <>
-          {error && <p role="alert">{error}</p>}
-          {active && <span>{t("Angemeldet", "Signed in")}</span>}
-          <LoginForm logout={active} compact />
-        </>
-      )}
+      {!snapshot && error && <p role="alert">{error}</p>}
+      {!snapshot && active && <span>{t("Angemeldet", "Signed in")}</span>}
     </div>
   );
 }
