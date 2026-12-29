@@ -1,0 +1,19 @@
+name: Fehler
+description: Reproduzierbaren Fehler ohne vertrauliche Daten melden
+title: "[Fehler] "
+body:
+  - type: markdown
+    attributes:
+      value: Sicherheitslücken bitte vertraulich gemäß SECURITY.md melden.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Umgebung und Schritte mit synthetischen Testdaten
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Erwartetes und tatsächliches Ergebnis
+    validations:
+      required: true

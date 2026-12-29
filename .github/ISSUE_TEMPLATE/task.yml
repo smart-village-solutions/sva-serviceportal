@@ -1,0 +1,29 @@
+name: Aufgabe
+description: Ein Ergebnis mit überprüfbaren Abnahmekriterien
+title: "[Portal] "
+body:
+  - type: input
+    id: reference
+    attributes:
+      label: Aufgabenkennung und Abhängigkeiten
+      placeholder: "SP-…"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Ziel und Umfang
+      description: Wer benötigt welches Ergebnis? Bitte nur öffentliche Informationen aufnehmen.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Abnahme und Testfälle
+      description: Erwartetes Verhalten, Gegenprobe und Nachweise
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: OpenSpec-Änderung oder ADR
