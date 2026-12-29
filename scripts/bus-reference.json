@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-28",
+  "cases": [
+    {
+      "area": "10577",
+      "service": "101688305",
+      "title": "a5af750da925cdcbddf014cb71acf77b029e23205deb94e098263e557b4bd2ef",
+      "offices": ["108393806"],
+      "labels": "c9ea2edda4316d0da4a3897087b38eff990b36f9f2309ffa5cbad5a7f0a0f864",
+      "links": "28a0a8d3fd499e22f94cf0fd118252154fcc8b135353fe64d84087354a28399c"
+    },
+    {
+      "area": "10688",
+      "service": "101688305",
+      "title": "a5af750da925cdcbddf014cb71acf77b029e23205deb94e098263e557b4bd2ef",
+      "offices": ["108487156"],
+      "labels": "9e038dc1ebe7e6cd7beab3dfe84954a5137ef4d331a58c53e8038f7811ad11bb",
+      "links": "181ee2c92980c0bfe1ad1dbdda2a71fc31b057d04c5b8020cbecf695414e898b"
+    },
+    {
+      "area": "10603",
+      "service": "100036813",
+      "title": "cdc2ece298e3d7cdca1e60e546b3a30120b1271dbae35dc021c01252acde2f41",
+      "offices": ["108230242"],
+      "labels": "1663cedfdb4b009ee689b1f7faeb8c63267a1b681048adb28c9eabfa646c3b4f",
+      "links": "ff8750c111d27bd207919fa87bee2134deef0e75045e48004a0aaa9c20daffa1"
+    },
+    {
+      "area": "10651",
+      "service": "108306159",
+      "title": "8aba5c9c5a83e82592926392ac4b511bc318e691d2664e4c617dcd5e5bebdce1",
+      "offices": ["100050505", "129488124"],
+      "labels": "a6dfe4741cc07566a728da4287a32b1b8c01249515f3d864fb9f2ca7fe97140b",
+      "links": "e5c44146e84ef1a9fce2540edffeb8534a4471e9dc790ed91c28e3dc370e7c9d"
+    }
+  ]
+}

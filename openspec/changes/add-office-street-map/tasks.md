@@ -1,0 +1,4 @@
+- [x] Besuchsanschrift und Kartenkennung an die zuständige Stelle binden.
+- [x] Straßenkarte mit Hausnummernabgleich und Quellenhinweisen einbinden.
+- [x] Eindeutigkeit, Mehrdeutigkeit und Domainbindung testen.
+- [x] Koordinatenvertrag, Vorrang und Portaltrennung prüfen.

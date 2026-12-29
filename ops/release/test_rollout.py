@@ -1,0 +1,127 @@
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import unittest
+from unittest.mock import Mock, patch
+
+from rollout import Deployment, IDENTITY, approve, digest, rollout, run, smoke
+
+IMAGE = "ghcr.io/smart-village-solutions/sva-serviceportal@sha256:" + "1" * 64
+OLD = IMAGE.replace("1", "2")
+
+
+class TestRollout(unittest.TestCase):
+    def setUp(self):
+        self.dep = Mock()
+        self.dep.previous.return_value = OLD
+
+    def test_digest(self):
+        self.assertEqual(digest(IMAGE), IMAGE)
+        for tag in ("portal:latest", IMAGE + "0", IMAGE.replace("ghcr.io", "ghcr-io")):
+            with self.assertRaises(ValueError):
+                digest(tag)
+
+    def test_success(self):
+        rollout(self.dep, IMAGE)
+        self.dep.activate.assert_called_once_with(IMAGE)
+        self.dep.event.assert_called_with("passed", IMAGE, OLD)
+
+    def test_unsigned_candidate_or_rollback(self):
+        for failures in ([ValueError()], [None, ValueError()]):
+            self.dep.verify.side_effect = failures
+            with self.assertRaises(ValueError):
+                rollout(self.dep, IMAGE)
+            self.dep.activate.assert_not_called()
+            self.dep.close.assert_not_called()
+
+    def test_rollback_keeps_failed_exit(self):
+        self.dep.activate.side_effect = [ValueError(), None]
+        with self.assertRaises(ValueError):
+            rollout(self.dep, IMAGE)
+        self.dep.activate.assert_called_with(OLD)
+        self.dep.event.assert_called_with("rolled-back", IMAGE, OLD)
+        self.dep.close.assert_not_called()
+
+    def test_failed_rollback(self):
+        self.dep.activate.side_effect = ValueError()
+        with self.assertRaises(ValueError):
+            rollout(self.dep, IMAGE)
+        self.dep.close.assert_called_once_with(IMAGE)
+        self.dep.event.assert_called_with("rollback-failed", IMAGE, OLD)
+
+    def test_first_install(self):
+        self.dep.previous.return_value = None
+        self.dep.activate.side_effect = ValueError()
+        with self.assertRaises(ValueError):
+            rollout(self.dep, IMAGE)
+        self.dep.close.assert_called_once_with(IMAGE)
+        self.dep.event.assert_called_with("stopped", IMAGE, None)
+
+    def test_signed_approval(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            key = root / "temp"
+            run("openssl", "genrsa", "-out", key, "2048")
+            run("openssl", "rsa", "-in", key, "-pubout", "-out", root / "approval.pub")
+            data = dict(mode="production", image=IMAGE, target="p", order="42", testRun="9")
+            file = root / "approval.json"
+            with self.assertRaises(FileNotFoundError):
+                approve(IMAGE, "p", root)
+            for expiry in (time.time() + 300, 1):
+                file.write_text(json.dumps(dict(data, expires=expiry)))
+                run("openssl", "dgst", "-sha256", "-sign", key, "-out", root / "approval.sig", file)
+                if expiry == 1:
+                    with self.assertRaises(ValueError):
+                        approve(IMAGE, "p", root)
+                else:
+                    self.assertEqual(approve(IMAGE, "p", root), "42")
+                    for image, target in [(OLD, "p"), (IMAGE, "other")]:
+                        with self.assertRaises(ValueError):
+                            approve(image, target, root)
+                file.write_text("{}")
+                with self.assertRaises(subprocess.CalledProcessError):
+                    approve(IMAGE, "p", root)
+
+    @patch("rollout.fetch")
+    def test_every_portal_and_link(self, fetch):
+        ids = ("a", "b")
+        portals = {id: dict(version=1, host=id+".example", title=id, search="/?q=bus", result="hit",
+                            places={"/a": "A", "/b": "B"}, online="https://service.example") for id in ids}
+        ready = json.dumps(dict(ready=True, revision="sha", version="1", portals=[
+            dict(portalId=id, version=1, domains=[id+".example"]) for id in ids]))
+        policy = dict(adminPort=9090, httpsPort=443, portals=portals)
+        page = '<a href="https://service.example">'
+        fetch.side_effect = [ready, "a", "hit", "A"+page, "B"+page, "b", "hit", "A"+page, "B"+page]
+        smoke(policy, "sha", "1")
+        self.assertTrue(all("service.example" not in call.args[0] for call in fetch.call_args_list))
+        fetch.side_effect = [ready, "a", "hit", "A"+page, "B"+page, "b", "hit", "A"+page, "B"]
+        with self.assertRaises(ValueError):
+            smoke(policy, "sha", "1")
+
+    @patch("rollout.run")
+    def test_signature_before_pull(self, cmd):
+        dep = Deployment({})
+        cmd.side_effect = ValueError()
+        with self.assertRaises(ValueError):
+            dep.verify(IMAGE)
+        cmd.assert_called_once_with("cosign", "verify", "--certificate-identity", IDENTITY,
+                                    "--certificate-oidc-issuer", "https://token.actions.githubusercontent.com", IMAGE)
+
+    @patch("rollout.run")
+    @patch("builtins.print")
+    def test_local_record_and_notification(self, output, cmd):
+        with tempfile.TemporaryDirectory() as folder, patch("rollout.STATE", Path(folder)):
+            dep = Deployment({"target": "test"})
+            dep.event("rolled-back", IMAGE, OLD)
+            log = (Path(folder) / "events.jsonl").read_text().strip()
+            self.assertEqual(json.loads(log)["status"], "rolled-back")
+            cmd.assert_called_once_with(Path("/etc/sva-serviceportal/notify"), log, timeout=15)
+            output.assert_called_once_with(log, flush=True)
+
+    @patch("rollout.run")
+    def test_wrong_running_image(self, cmd):
+        cmd.side_effect = ["", "container", "actual", "expected"]
+        with self.assertRaises(ValueError):
+            Deployment({}).activate(IMAGE)

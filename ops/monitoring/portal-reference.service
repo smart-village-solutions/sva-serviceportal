@@ -1,0 +1,9 @@
+[Unit]
+Description=Täglicher BUS-Referenzvergleich Havelland
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=30min
+ExecStart=:/bin/sh -ec 'set -- $(/usr/bin/docker ps -q --filter label=com.docker.compose.project=sva-serviceportal-test --filter label=com.docker.compose.service=portal); test "$#" = 1; exec /usr/bin/docker exec "$1" node /app/scripts/check-references.ts'

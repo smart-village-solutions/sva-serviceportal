@@ -1,0 +1,62 @@
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'portal_reference_timestamp_seconds{job="serviceportal",portal="havelland"}'
+        values: "0x6"
+      - series: 'portal_reference_failed{job="serviceportal",portal="havelland"}'
+        values: "2x6"
+      - series: 'portal_reference_changed{job="serviceportal",portal="havelland"}'
+        values: "1x6"
+      - series: 'up{job="serviceportal"}'
+        values: "0x6"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PortalUnavailable
+        exp_alerts:
+          - exp_labels: { job: serviceportal, severity: critical }
+            exp_annotations: { summary: Serviceportal-Messpunkt nicht erreichbar }
+      - eval_time: 6m
+        alertname: PortalReferenceMissing
+        exp_alerts:
+          - exp_labels: { job: serviceportal, portal: havelland, severity: critical }
+            exp_annotations: { summary: Referenzlauf fehlt oder ist veraltet }
+      - eval_time: 6m
+        alertname: PortalReferenceFailed
+        exp_alerts:
+          - exp_labels: { job: serviceportal, portal: havelland, severity: critical }
+            exp_annotations: { summary: Referenzlauf technisch unvollständig }
+      - eval_time: 6m
+        alertname: PortalReferenceChanged
+        exp_alerts:
+          - exp_labels: { job: serviceportal, portal: havelland, severity: warning }
+            exp_annotations: { summary: Fachliche Abweichung im Referenzbestand prüfen }
+  - interval: 1m
+    input_series:
+      - series: 'portal_ready{job="serviceportal"}'
+        values: "0x12"
+      - series: 'portal_request_duration_seconds_count{portal="second",component="bus",job="serviceportal"}'
+        values: "0+10x12"
+      - series: 'portal_request_errors_total{portal="second",component="bus",job="serviceportal"}'
+        values: "0+1x12"
+      - series: 'portal_request_duration_seconds_bucket{portal="second",component="bus",job="serviceportal",le="5"}'
+        values: "0+10x12"
+      - series: 'portal_request_duration_seconds_bucket{portal="second",component="bus",job="serviceportal",le="+Inf"}'
+        values: "0+10x12"
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: PortalNotReady
+        exp_alerts:
+          - exp_labels: { job: serviceportal, severity: critical }
+            exp_annotations: { summary: Serviceportal ist nicht betriebsbereit }
+      - eval_time: 12m
+        alertname: PortalErrorRate
+        exp_alerts:
+          - exp_labels: { portal: second, component: bus, severity: critical }
+            exp_annotations: { summary: Fehlerquote über fünf Prozent }
+      - eval_time: 12m
+        alertname: PortalSlow
+        exp_alerts:
+          - exp_labels: { portal: second, component: bus, severity: warning }
+            exp_annotations: { summary: "Antwortzeit im 95. Perzentil über 2,5 Sekunden" }

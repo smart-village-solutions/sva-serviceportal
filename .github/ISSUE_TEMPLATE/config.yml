@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vertraulicher Sicherheitshinweis
+    url: https://github.com/smart-village-solutions/sva-serviceportal/security/policy
+    about: Bitte keine Schwachstellen in öffentlichen Issues beschreiben.
+  - name: Hilfe und Zuständigkeiten
+    url: https://github.com/smart-village-solutions/sva-serviceportal/blob/main/SUPPORT.md
+    about: Hier findest du den passenden Kontakt für dein Anliegen.

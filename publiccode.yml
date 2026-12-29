@@ -1,0 +1,61 @@
+publiccodeYmlVersion: "0.8"
+name: SVA Serviceportal
+url: https://github.com/smart-village-solutions/sva-serviceportal.git
+platforms:
+  - web
+categories:
+  - digital-citizenship
+developmentStatus: development
+softwareType: standalone/web
+description:
+  de:
+    shortDescription: Kommunales Serviceportal für Verwaltungsleistungen, örtliche Zuständigkeiten und externe Onlinedienste.
+    longDescription: |
+      Das SVA Serviceportal hilft Bürgerinnen, Bürgern und Unternehmen,
+      Verwaltungsleistungen zu finden und die für einen Ort zuständige Stelle
+      zu erreichen. Die Recherche ist ohne Anmeldung möglich. Nach der Ortswahl
+      führt das Portal Leistungsbeschreibungen, Gebühren, Fristen, Kontaktdaten
+      und Formulare zusammen. Anträge werden im verlinkten Fachverfahren gestellt.
+
+      Kommunen können Erscheinungsbild, Gebiete und Navigation über lokale
+      JSON-Dateien konfigurieren. Der Portalserver liest Verwaltungsdaten über
+      die SVA-BUS-API. Die lokale Vorschau nutzt synthetische Leistungsdaten
+      und funktioniert ohne Zugangsschlüssel. Der erste Pilot ist für den
+      Landkreis Havelland ausgelegt.
+    features:
+      - Volltextsuche, Themen und alphabetisches Verzeichnis
+      - Ortswahl über Karte und Liste
+      - Ortsbezogene Leistungen und Behördenkontakte
+      - Weiterleitung zu Formularen und Onlinediensten
+      - Konfiguration mehrerer Portale über lokale Dateien
+  en:
+    shortDescription: A municipal directory of public services, local authorities, forms and online applications.
+    longDescription: |
+      SVA Serviceportal helps residents and businesses find a public service and
+      identify the responsible authority for a selected location. Visitors can
+      search by keyword, browse topics or use an alphabetical directory. Service
+      pages bring together contact details, deadlines, fees and links to external
+      applications. No sign-in is required to browse the portal.
+
+      Municipalities configure their branding, navigation and geographic scope
+      through local JSON files. A server-side adapter reads the SVA BUS API.
+      Developers can run the local preview with sample service data without
+      credentials. The pilot focuses on the district of Havelland in Germany.
+    features:
+      - Service search and alphabetical directory
+      - Map and list for choosing a location
+      - Location-specific contacts, forms and online services
+legal:
+  license: EUPL-1.2
+organisation:
+  name: Smart Village Solutions SVS GmbH
+  uri: https://smart-village.solutions/
+maintenance:
+  type: internal
+  contacts:
+    - name: Smart Village Solutions SVS GmbH
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - de
+    - en

@@ -1,0 +1,28 @@
+{
+  "hero": "havel.png",
+  "region": {
+    "de": "Havelland",
+    "en": "Havelland"
+  },
+  "headline": {
+    "de": "Was möchten Sie erledigen?",
+    "en": "What would you like to do?"
+  },
+  "intro": {
+    "de": "Verwaltungsleistungen für Bürgerinnen, Bürger und Unternehmen",
+    "en": "Public services for residents and businesses"
+  },
+  "languages": ["de", "en"],
+  "topicRoots": {
+    "privat": "109394461",
+    "unternehmen": "109397139"
+  },
+  "features": {
+    "location": true,
+    "theme": true,
+    "topics": true,
+    "map": true,
+    "offices": true,
+    "popular": true
+  }
+}

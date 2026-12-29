@@ -1,0 +1,147 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { Button, changeArea, orderedAreas, usePortal } from "./navigation";
+import { findAreas } from "./research";
+
+type Suggestions = Awaited<ReturnType<typeof findAreas>>;
+
+export function LocationDialog() {
+  const { area, params, view, t } = usePortal();
+  const navigate = useNavigate({ from: "/" });
+  const dialog = useRef<HTMLDialogElement>(null);
+  const sequence = useRef(0);
+  const [suggestions, setSuggestions] = useState<Suggestions>();
+  const [pending, setPending] = useState(false);
+  const title =
+    area === view.defaultAreaId
+      ? t("Ort wählen", "Choose location")
+      : t("Ort ändern", "Change location");
+  function reset() {
+    sequence.current++;
+    setPending(false);
+    setSuggestions(undefined);
+  }
+  async function search(q: string) {
+    const current = ++sequence.current;
+    setPending(true);
+    setSuggestions(undefined);
+    const next = await findAreas({ data: { q } }).catch(() => null);
+    if (current !== sequence.current) return;
+    setPending(false);
+    setSuggestions(next);
+  }
+  function choose(id: string) {
+    dialog.current?.close();
+    void navigate({ search: changeArea(params, id) });
+  }
+  return (
+    <>
+      <button
+        className="place"
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => {
+          dialog.current?.showModal();
+          dialog.current?.querySelector("input")?.focus();
+        }}
+      >
+        {title}
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby="location-title"
+        onClose={() => {
+          reset();
+          dialog.current?.querySelector("form")?.reset();
+        }}
+      >
+        <div className="stack">
+          <div className="between">
+            <h2 id="location-title">{title}</h2>
+            <button className="dismiss" type="button" onClick={() => dialog.current?.close()}>
+              {t("Schließen", "Close")}
+            </button>
+          </div>
+          <search aria-label={title}>
+            <form
+              className="town-search stack"
+              method="post"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void search(String(new FormData(e.currentTarget).get("town")).trim());
+              }}
+            >
+              <label htmlFor="town">
+                {t("Ort, Ortsteil oder Postleitzahl", "Town, district or postcode")}
+              </label>
+              <div>
+                <input
+                  id="town"
+                  name="town"
+                  type="search"
+                  autoComplete="off"
+                  maxLength={120}
+                  required
+                  pattern=".*\S.*"
+                  onChange={reset}
+                />
+                <Button>{t("Suchen", "Search")}</Button>
+              </div>
+            </form>
+          </search>
+          {pending ? (
+            <p role="status">{t("Orte werden gesucht…", "Searching…")}</p>
+          ) : (
+            <SuggestionsList suggestions={suggestions} choose={choose} />
+          )}
+        </div>
+      </dialog>
+    </>
+  );
+}
+function SuggestionsList({
+  suggestions,
+  choose,
+}: {
+  suggestions: Suggestions | undefined;
+  choose: (id: string) => void;
+}) {
+  const { view, t } = usePortal();
+  if (suggestions === null)
+    return (
+      <p role="alert">
+        {t(
+          "Ortssuche gerade nicht verfügbar. Versuchen Sie es erneut.",
+          "Location search is unavailable. Try again.",
+        )}
+      </p>
+    );
+  const options =
+    suggestions?.items ??
+    orderedAreas(view).map(([id, name]) => ({ id, name, kind: "", parent: "" }));
+  return (
+    <>
+      <p role="status">
+        {suggestions
+          ? options.length
+            ? t("Passende Orte", "Matching locations")
+            : t(
+                "Kein passender Ort im Portal. Prüfen Sie Ihre Eingabe.",
+                "No matching location in this portal. Check your entry.",
+              )
+          : t("Verfügbare Gebiete", "Available areas")}
+      </p>
+      {suggestions?.truncated && (
+        <p>{t("Bitte grenzen Sie Ihre Suche ein.", "Please narrow your search.")}</p>
+      )}
+      <div className="town-options" lang="de">
+        {options.map(({ id, name, kind, parent }) => (
+          <button key={id} type="button" onClick={() => choose(id)}>
+            <strong>{name}</strong>
+            {(kind || parent) && <span>{[kind, parent].filter(Boolean).join(" · ")}</span>}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}

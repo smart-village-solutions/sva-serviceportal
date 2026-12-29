@@ -1,0 +1,12 @@
+{
+  "name": "@sva/bus",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./server": "./src/index.server.ts"
+  },
+  "dependencies": {
+    "parse5": "^8.1.1",
+    "zod": "^4.3.0"
+  }
+}

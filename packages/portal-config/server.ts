@@ -1,0 +1,211 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import Ajv from "ajv/dist/2020.js";
+import formats from "ajv-formats";
+import schema from "../../contracts/v1/config.json" with { type: "json" };
+import maps from "../../contracts/v1/maps.json" with { type: "json" };
+import display from "../../contracts/v1/presentation.json" with { type: "json" };
+import { geography } from "./geography.ts";
+import { images } from "./images.ts";
+import { presentation } from "./presentation.ts";
+import preview from "./preview.json" with { type: "json" };
+import labels from "./preview-areas.json" with { type: "json" };
+import parents from "./preview-parents.json" with { type: "json" };
+
+const ajv = new Ajv({ strict: true });
+formats(ajv);
+ajv.addSchema(maps).addSchema(display);
+type Config = Pick<
+  typeof preview,
+  "portalId" | "domains" | "name" | "defaultAreaId" | "popularServiceIds"
+> & {
+  version: number;
+  areas?: Record<string, string>;
+  parents?: Record<string, string>;
+  maps?: unknown;
+  presentation?: Partial<Record<"hero" | "logo" | "crest", string>>;
+  feedbackEmail: string;
+  feedbackEnabled?: boolean;
+  seo?: { title?: typeof preview.name; description?: typeof preview.name };
+  analytics?: { enabled: boolean; siteId?: number; endpoint?: string };
+  helpContact?: Partial<typeof preview.helpContact>;
+  discovery?: Partial<typeof preview.discovery>;
+  footerLinks?: Partial<typeof preview.footerLinks>;
+  officeCoordinates?: Record<string, { lat: number; lon: number }>;
+  locationPolicy: "before-search" | "before-local-details";
+  branding: Pick<typeof preview.branding, "header" | "footer">;
+};
+const valid = ajv.compile<Config>(schema);
+
+function hostname(host: string | null | undefined) {
+  const match = /^([a-z0-9.-]+)(?::([0-9]{1,5}))?$/i.exec(host ?? "");
+  if (!match?.[1] || (match[2] && (Number(match[2]) < 1 || Number(match[2]) > 65535))) return;
+  return match[1].toLowerCase();
+}
+
+function project(
+  value: unknown,
+  areaList: Record<string, unknown>,
+  bundled: Record<string, string>,
+  sample: boolean,
+) {
+  if (!valid(value))
+    throw Error(
+      "Ungültige Portalkonfiguration: " +
+        (valid.errors?.[0]?.instancePath || "/") +
+        " " +
+        valid.errors?.[0]?.keyword,
+    );
+  const { portalId, domains, defaultAreaId, branding, name, popularServiceIds } = value;
+  const areas = readAreas(value, areaList);
+  const areaParents: Record<string, string> = value.parents ?? (sample ? parents : {});
+  validateTree(areaParents, areas, defaultAreaId);
+  const { media, resolved } = images(value.presentation ?? {}, bundled);
+  const layout = presentation(
+    { ...value, presentation: value.presentation ? resolved : undefined },
+    sample,
+  );
+  const analytics = value.analytics;
+  return {
+    media,
+    domains,
+    portalId,
+    primaryDomain: domains[0] ?? "",
+    discovery: value.discovery ?? {},
+    officeCoordinates: new Map(Object.entries(value.officeCoordinates ?? {})),
+    publicView: Object.freeze({
+      helpContact: Object.freeze(value.helpContact ?? {}),
+      footerLinks: Object.freeze(value.footerLinks ?? {}),
+      locationPolicy: value.locationPolicy,
+      name: name.de,
+      localized: { name, header: branding.header, footer: branding.footer },
+      portalId,
+      version: value.version,
+      feedback: value.feedbackEnabled ? { email: value.feedbackEmail } : undefined,
+      presentation: layout,
+      geography: geography(value.maps, areas, sample),
+      seo: value.seo ?? {},
+      analytics:
+        analytics?.enabled && analytics.siteId && analytics.endpoint
+          ? { siteId: analytics.siteId, endpoint: analytics.endpoint }
+          : null,
+      areaParents: Object.freeze(areaParents),
+      header: branding.header.de,
+      footer: branding.footer.de,
+      defaultAreaId,
+      areas: Object.freeze(areas),
+      popularServiceIds: Object.freeze([...popularServiceIds]),
+    }),
+  };
+}
+
+export function createRegistry(
+  values: unknown[],
+  areaLists: Record<string, unknown> = {},
+  assets: Record<string, string>[] = [],
+  sample = false,
+) {
+  if (!values.length) throw Error("Keine Portalkonfiguration");
+  const byHost = new Map<string, ReturnType<typeof project>>();
+  const ids = new Set<string>();
+  const stats = new Set<string>();
+  for (const [i, value] of values.entries()) {
+    const portal = project(value, areaLists, assets[i] ?? {}, sample);
+    if (ids.has(portal.portalId)) throw Error("Doppelte Portal-ID");
+    ids.add(portal.portalId);
+    if (portal.publicView.analytics) {
+      const key = JSON.stringify(portal.publicView.analytics);
+      if (stats.has(key)) throw Error("Doppelte Matomo-Zuordnung");
+      stats.add(key);
+    }
+    for (const domain of portal.domains) {
+      if (hostname(domain) !== domain || byHost.has(domain))
+        throw Error("Ungültige oder doppelte Domain");
+      byHost.set(domain, portal);
+    }
+  }
+  if (Object.keys(areaLists).some((id) => !ids.has(id)))
+    throw Error("Unbekannte Portal-ID in Gebietsliste");
+  return (host: string | null | undefined) => {
+    const name = hostname(host);
+    const portal = name && byHost.get(name);
+    if (!portal) return;
+    const keyName = `PORTAL_BUS_KEY_${portal.portalId.toUpperCase().replaceAll("-", "_")}`;
+    return {
+      media: (path: string) => portal.media.get(path),
+      primaryDomain: portal.primaryDomain,
+      discovery: portal.discovery,
+      view: portal.publicView,
+      keyName,
+      officeCoordinate: (id: string) => portal.officeCoordinates.get(id),
+    };
+  };
+}
+
+export function loadRegistry(directory: string | undefined) {
+  if (directory === undefined)
+    return createRegistry(
+      [{ ...preview, presentation: { hero: "havel.png" } }],
+      { [preview.portalId]: labels },
+      [
+        {
+          "havel.png": readFileSync(
+            join(
+              process.cwd(),
+              process.cwd().endsWith("/apps/portal") ? "" : "apps/portal",
+              "sample/havel.png",
+            ),
+            "base64",
+          ),
+        },
+      ],
+      true,
+    );
+  if (!directory.trim()) throw Error("Konfigurationspfad fehlt");
+  const entries = readdirSync(directory);
+  const files = entries.filter((name) => name.endsWith(".json") && name !== "areas.json");
+  const lists = entries.includes("areas.json")
+    ? JSON.parse(readFileSync(join(directory, "areas.json"), "utf8"))
+    : {};
+  if (!lists || typeof lists !== "object" || Array.isArray(lists))
+    throw Error("Ungültige Gebietsliste");
+  return createRegistry(
+    files.map((name) => JSON.parse(readFileSync(join(directory, name), "utf8"))),
+    lists,
+  );
+}
+
+function readAreas(value: Config, areaList: Record<string, unknown>) {
+  const { defaultAreaId, branding, portalId } = value;
+  const areas: Record<string, string> = { [defaultAreaId]: branding.header.de };
+  if (value.areas && Object.hasOwn(areaList, portalId)) throw Error("Doppelte Gebietsliste");
+  const extra = value.areas ?? areaList[portalId];
+  if (value.areas || Object.hasOwn(areaList, portalId)) {
+    if (!extra || typeof extra !== "object" || Array.isArray(extra))
+      throw Error("Ungültige Gebietsliste");
+    for (const [id, label] of Object.entries(extra)) {
+      if (!/^\d{1,20}$/.test(id) || typeof label !== "string" || !label.trim())
+        throw Error("Ungültiges Gebiet");
+      areas[id] = label;
+    }
+  }
+  return areas;
+}
+
+function validateTree(
+  areaParents: Record<string, string>,
+  areas: Record<string, string>,
+  defaultAreaId: string,
+) {
+  for (const [id, parent] of Object.entries(areaParents)) {
+    if (id === defaultAreaId || !Object.hasOwn(areas, id) || !Object.hasOwn(areas, parent))
+      throw Error("Unbekannte oder ungültige Gebietsbeziehung");
+    const seen = new Set<string>();
+    let next: string | undefined = id;
+    while (next) {
+      if (seen.has(next)) throw Error("Zyklische Gebietsbeziehung");
+      seen.add(next);
+      next = areaParents[next];
+    }
+  }
+}

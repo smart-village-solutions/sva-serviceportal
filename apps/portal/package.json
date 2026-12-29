@@ -1,0 +1,31 @@
+{
+  "name": "@sva/portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build:references": "node build-references.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort"
+  },
+  "dependencies": {
+    "@fontsource/lato": "^5.3.1",
+    "@kern-ux/native": "2.10.1",
+    "@sva/bus": "workspace:*",
+    "@sva/portal-config": "workspace:*",
+    "@tanstack/react-router": "^1.168.0",
+    "@tanstack/react-start": "1.170.3",
+    "lucide-react": "0.577.0",
+    "maplibre-gl": "6.9.0",
+    "pmtiles": "4.5.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.0.0",
+    "vite": "^8.0.0"
+  }
+}

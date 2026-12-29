@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portal.example/contracts/v1/publish.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uuid"
+    },
+    "config": {
+      "$ref": "./config.json"
+    }
+  },
+  "required": ["jobId", "config"]
+}

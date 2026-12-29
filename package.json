@@ -1,0 +1,42 @@
+{
+  "name": "sva-serviceportal",
+  "private": true,
+  "type": "module",
+  "license": "EUPL-1.2",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @sva/portal dev",
+    "build": "pnpm --filter @sva/portal build",
+    "preview": "pnpm --filter @sva/portal preview",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run packages apps",
+    "test:coverage": "vitest run packages apps --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcovonly --coverage.reporter=text-summary --coverage.include=apps/portal/src/** --coverage.include=packages/** --coverage.exclude=**/routeTree.gen.ts",
+    "test:e2e": "playwright test",
+    "tsa:demo": "pnpm build && cd apps/portal && node test-preview.mjs",
+    "tsa:probe": "pnpm test && pnpm build && node scripts/check-client.mjs && playwright test tests/certification.spec.ts tests/bus-context.spec.ts tests/local.spec.ts tests/detail.spec.ts tests/topics.spec.ts tests/office-directory.spec.ts",
+    "check": "pnpm spec:check && pnpm lint && pnpm typecheck && pnpm check:structure && pnpm test && pnpm build && node scripts/check-client.mjs && pnpm test:e2e",
+    "spec:check": "openspec validate --all --strict",
+    "build:references": "pnpm --filter @sva/portal run build:references",
+    "check:references": "node scripts/check-references.ts",
+    "portal:config": "node scripts/portal-config.ts",
+    "areas:sync": "node --env-file-if-exists=.env.local scripts/sync-areas.ts",
+    "test:bus": "node --env-file=.env.local --experimental-strip-types scripts/check-bus.ts",
+    "check:structure": "fallow dead-code --fail-on-findings && fallow duplication --fail-on-findings && fallow architecture --fail-on-findings"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.11.0",
+    "@biomejs/biome": "^2.4.0",
+    "@fission-ai/openspec": "1.2.0",
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "4.1.12",
+    "fallow": "^4.1.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.1.0"
+  }
+}

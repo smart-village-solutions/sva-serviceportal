@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "portalId": "demo",
+  "version": 2,
+  "domains": ["demo.example"],
+  "discovery": { "index": false, "chatgptSearch": true, "gptBot": false, "llmsTxt": true },
+  "defaultAreaId": "901",
+  "locationPolicy": "before-local-details",
+  "name": {
+    "de": "Beispielstadt",
+    "en": "Example City"
+  },
+  "branding": {
+    "primary": "#123456",
+    "secondary": "#243444",
+    "accent": "#034512",
+    "font": "system",
+    "logo": "mark",
+    "crest": "crest",
+    "titleImages": ["cover"],
+    "header": {
+      "de": "Beispielstadt",
+      "en": "Example City"
+    },
+    "footer": {
+      "de": "Hilfe zur Suche",
+      "en": "Search help"
+    }
+  },
+  "help": {
+    "de": "Hilfe zur Suche",
+    "en": "Search help"
+  },
+  "feedbackEmail": "portal@demo.example",
+  "navigation": ["search", "popular", "topics", "az", "map", "offices", "help"],
+  "officeCoordinates": { "7001": { "lat": 52.51, "lon": 12.35 } },
+  "popularServiceIds": ["101", "102"]
+}

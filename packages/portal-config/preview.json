@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "portalId": "havelland",
+  "version": 1,
+  "domains": ["127.0.0.1", "localhost"],
+  "defaultAreaId": "10547",
+  "locationPolicy": "before-local-details",
+  "name": {
+    "de": "Serviceportal Havelland",
+    "en": "Havelland Service Portal"
+  },
+  "branding": {
+    "primary": "#064569",
+    "secondary": "#00639f",
+    "accent": "#b5cd00",
+    "font": "lato",
+    "titleImages": [],
+    "header": {
+      "de": "Landkreis Havelland",
+      "en": "Havelland district"
+    },
+    "footer": {
+      "de": "Serviceportal Havelland",
+      "en": "Havelland Service Portal"
+    }
+  },
+  "help": {
+    "de": "Hilfe zur Suche",
+    "en": "Search help"
+  },
+  "helpContact": {
+    "phone": "03385 551-0",
+    "email": "landkreis@havelland.de"
+  },
+  "feedbackEmail": "feedback@portal.example",
+  "navigation": ["search", "popular", "topics", "az", "map", "offices", "help"],
+  "discovery": {
+    "index": false,
+    "chatgptSearch": true,
+    "gptBot": false,
+    "llmsTxt": true
+  },
+  "footerLinks": {
+    "homepage": "https://www.havelland.de/",
+    "contact": "https://www.havelland.de/kontakt",
+    "imprint": "https://www.havelland.de/impressum",
+    "privacy": "https://www.havelland.de/datenschutz",
+    "accessibility": "https://www.havelland.de/barrierefreiheit"
+  },
+  "officeCoordinates": {},
+  "popularServiceIds": ["101688305", "100036813", "109331308", "108306159"],
+  "feedbackEnabled": true
+}

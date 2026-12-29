@@ -1,0 +1,25 @@
+services:
+  monitoring:
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    user: "65534:65534"
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    read_only: true
+    mem_limit: 320m
+    pids_limit: 100
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=256MB
+    volumes:
+      - ./monitoring:/etc/prometheus:ro
+      - ${DATA_DIR}/prometheus:/prometheus
+    ports:
+      - "127.0.0.1:${METRICS_PORT:-9091}:9090"
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "2"

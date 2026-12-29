@@ -1,0 +1,17 @@
+{
+  "boundaries": {
+    "zones": [
+      { "name": "ui", "patterns": ["apps/portal/src/**/*.tsx"] },
+      { "name": "bridge", "patterns": ["apps/portal/src/research.ts"] },
+      { "name": "bus", "patterns": ["packages/bus/**/*.ts"] },
+      { "name": "config", "patterns": ["packages/portal-config/**/*.ts"] },
+      { "name": "server", "patterns": ["apps/portal/src/**/*.server.ts"] }
+    ],
+    "rules": [
+      { "from": "ui", "allow": ["bridge"] },
+      { "from": "bus", "allow": [] },
+      { "from": "config", "allow": [] },
+      { "from": "bridge", "allow": ["server", "bus", "config"] }
+    ]
+  }
+}

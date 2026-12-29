@@ -1,0 +1,11 @@
+services:
+  proxy:
+    networks:
+      default:
+      edge:
+        aliases:
+          - sva-serviceportal-test-web
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:?Edge-Netz fehlt}

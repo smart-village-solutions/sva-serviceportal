@@ -1,0 +1,52 @@
+groups:
+  - name: serviceportal
+    rules:
+      - alert: PortalUnavailable
+        expr: up{job="serviceportal"} == 0 or absent(up{job="serviceportal"})
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: Serviceportal-Messpunkt nicht erreichbar
+      - alert: PortalErrorRate
+        expr: |
+          sum by (portal, component) (rate(portal_request_errors_total{job="serviceportal"}[5m]))
+          / sum by (portal, component) (rate(portal_request_duration_seconds_count{job="serviceportal"}[5m])) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: Fehlerquote über fünf Prozent
+      - alert: PortalSlow
+        expr: |
+          histogram_quantile(0.95,
+            sum by (portal, component, le) (rate(portal_request_duration_seconds_bucket{job="serviceportal"}[5m]))
+          ) > 2.5
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: Antwortzeit im 95. Perzentil über 2,5 Sekunden
+      - alert: PortalReferenceMissing
+        expr: |
+          time() - portal_reference_timestamp_seconds{job="serviceportal"} > 26 * 3600
+          or portal_reference_timestamp_seconds{job="serviceportal"} == 0
+          or absent(portal_reference_timestamp_seconds{job="serviceportal", portal="havelland"})
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: Referenzlauf fehlt oder ist veraltet
+      - alert: PortalReferenceFailed
+        expr: portal_reference_failed{job="serviceportal"} > 0
+        labels: { severity: critical }
+        annotations:
+          summary: Referenzlauf technisch unvollständig
+      - alert: PortalReferenceChanged
+        expr: portal_reference_changed{job="serviceportal"} > 0
+        labels: { severity: warning }
+        annotations:
+          summary: Fachliche Abweichung im Referenzbestand prüfen
+
+      - alert: PortalNotReady
+        expr: portal_ready{job="serviceportal"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: Serviceportal ist nicht betriebsbereit

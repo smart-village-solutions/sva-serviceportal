@@ -1,0 +1,163 @@
+{
+  "$id": "https://portal.example/contracts/v1/maps.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "service": {
+      "enum": ["off", "mapstick"]
+    },
+    "style": {
+      "enum": ["standard", "reduced"]
+    },
+    "zoom": {
+      "type": "number",
+      "minimum": 12,
+      "maximum": 18
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "viewBox": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000
+            },
+            {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100000
+            }
+          ],
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "stamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "credit": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "owner": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "pattern": "\\S"
+            },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://[a-zA-Z0-9.-]+(/|$)",
+              "maxLength": 1000
+            },
+            "year": {
+              "type": "integer",
+              "minimum": 1900,
+              "maximum": 9999
+            },
+            "license": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 150,
+              "pattern": "\\S"
+            },
+            "licenseUrl": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://[a-zA-Z0-9.-]+(/|$)",
+              "maxLength": 1000
+            },
+            "sources": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://[a-zA-Z0-9.-]+(/|$)",
+              "maxLength": 1000
+            },
+            "changed": {
+              "type": "boolean"
+            }
+          },
+          "required": ["owner", "url", "year", "license", "licenseUrl", "changed"]
+        },
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150,
+                "pattern": "\\S"
+              },
+              "x": {
+                "type": "number",
+                "minimum": -100000,
+                "maximum": 100000
+              },
+              "y": {
+                "type": "number",
+                "minimum": -100000,
+                "maximum": 100000
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100000
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100000
+              },
+              "cx": {
+                "type": "number",
+                "minimum": -100000,
+                "maximum": 100000
+              },
+              "cy": {
+                "type": "number",
+                "minimum": -100000,
+                "maximum": 100000
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^M[-0-9. MLZ]+Z$",
+                "maxLength": 30000
+              }
+            },
+            "required": ["id", "name", "x", "y", "width", "height", "cx", "cy", "path"]
+          },
+          "minItems": 1,
+          "maxItems": 600
+        }
+      },
+      "required": ["viewBox", "credit", "shapes"]
+    }
+  },
+  "required": []
+}
