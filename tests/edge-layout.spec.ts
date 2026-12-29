@@ -48,8 +48,11 @@ test("Lange Leistungsnamen und Kontaktangaben bleiben bei 320 Pixeln lesbar", as
       .map((node) => node.tagName);
   });
   expect(outside).toEqual([]);
-  const overflow = await page
-    .locator("html")
-    .evaluate((root) => root.scrollWidth - root.clientWidth);
-  expect(overflow).toBe(0);
+  const width = await page.evaluate(() => {
+    const root = document.documentElement;
+    window.scrollTo({ left: root.scrollWidth, behavior: "instant" });
+    return { content: root.scrollWidth, available: root.clientWidth, offset: window.scrollX };
+  });
+  expect(width.content).toBeLessThanOrEqual(width.available);
+  expect(width.offset).toBe(0);
 });

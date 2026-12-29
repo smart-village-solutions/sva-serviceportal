@@ -107,10 +107,13 @@ test("Schmale Ansicht mit großer Schrift und ohne Browserspeicher", async ({ pa
   await expect(page.locator("html")).toHaveAttribute("data-scale", "150");
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press("Escape");
-  const overflow = await page
-    .locator("html")
-    .evaluate((root) => root.scrollWidth - root.clientWidth);
-  expect(overflow).toBe(0);
+  const width = await page.evaluate(() => {
+    const root = document.documentElement;
+    window.scrollTo({ left: root.scrollWidth, behavior: "instant" });
+    return { content: root.scrollWidth, available: root.clientWidth, offset: window.scrollX };
+  });
+  expect(width.content).toBeLessThanOrEqual(width.available);
+  expect(width.offset).toBe(0);
 });
 
 test("Kopfzeile hebt Links beim Überfahren ohne Verschiebung hervor", async ({
