@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import demo from "../contracts/v1/examples/local.json" with { type: "json" };
 import { json } from "../packages/portal-config/bundles.ts";
+import busCache from "../packages/portal-config/havelland-bus-cache.json" with { type: "json" };
 import presentation from "../packages/portal-config/havelland-presentation.json" with {
   type: "json",
 };
@@ -29,6 +30,7 @@ function generateHavelland(dir: string) {
       feedbackEnabled: false,
       help: { de: "Hilfe und Kontakt", en: "Help and contact" },
     },
+    busCache,
     areas,
     parents,
     presentation,

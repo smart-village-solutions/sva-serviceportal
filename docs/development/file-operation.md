@@ -31,6 +31,7 @@ Der Ordnername entspricht der Portal-ID. In `portal.json` stehen mindestens Port
 | navigation.json, popularServiceIds.json | Geordnete Einstiege und BUS-Kennungen. Ein Menülink darf etwa `{"serviceId":"101688305","label":{"de":"Wohngeld","en":"Housing benefit"}}` enthalten. Existenz und Eignung im Gebiet separat gegen SVA-BUS prüfen. |
 | areas.json, parents.json | Gebietsnamen je ID und Eltern-ID je Untergebiet. Das Standardgebiet gehört nicht unter ein anderes Gebiet. |
 | maps.json, officeCoordinates.json | [Geometrien und Karte](../../contracts/v1/maps.md) sowie optionale Koordinaten pro Organisations-ID. Ohne Geometrie bleibt die Liste verfügbar. |
+| busCache.json | Die Havelland-Vorlage aktiviert den [BUS-Cache](../architecture/bus.md#gleichzeitige-abrufe-und-az) mit den freigegebenen Fristen. Bei bestehenden Installationen [die Datei](../../packages/portal-config/havelland-bus-cache.json) ergänzen und eine neue Inhaltsversion aktivieren. Ohne Einstellung bleibt der Cache aus. |
 | help.json, helpContact.json, footerLinks.json | Zweisprachige Hilfe, Kontakt und HTTPS-Ziele. `feedbackEnabled` in portal.json erst mit freigegebener feedbackEmail aktivieren. Der Hinweis öffnet einen Mailentwurf. |
 | seo.json, discovery.json | Startseitentitel und Beschreibung je Sprache sowie Indexierung, Such- und Trainingscrawler und llms.txt. Vorschauen bleiben von der Indexierung ausgeschlossen. |
 | analytics.json | Matomo ist standardmäßig aus. Nur mit freigegebenem Ziel und eigener Site-ID aktivieren. |
