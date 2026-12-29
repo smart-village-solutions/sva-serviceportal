@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import demo from "../../contracts/v1/examples/local.json" with { type: "json" };
+import { images } from "./images.ts";
 import { presentation } from "./presentation.ts";
 import { createRegistry } from "./server.ts";
 
@@ -60,4 +62,19 @@ test("Kontraste, lokale Schriftarten und Ortspflicht vor Aktivierung prüfen", (
       false,
     ),
   ).toThrow();
+});
+
+test("PNG benötigt genau einen Bildkopf und einen vollständigen Abschluss", () => {
+  const png = readFileSync(new URL("../../apps/portal/sample/havel.png", import.meta.url));
+  const load = (bytes: Buffer) =>
+    images({ hero: "test.png" }, { "test.png": bytes.toString("base64") });
+  expect(load(png).media.size).toBe(1);
+  const duplicate = Buffer.concat([png.subarray(0, 33), png.subarray(8)]);
+  for (const invalid of [
+    png.subarray(0, 8),
+    duplicate,
+    png.subarray(0, -1),
+    Buffer.concat([png, Buffer.of(0)]),
+  ])
+    expect(() => load(invalid)).toThrow(/PNG/);
 });

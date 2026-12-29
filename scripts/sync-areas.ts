@@ -31,6 +31,15 @@ function query(label: string) {
   return term;
 }
 
+function mergeArea(rows: Map<string, RecordArea>, seen: Set<string>, item: Area) {
+  if (seen.has(item.id)) throw Error(`Überlappende Suchseiten für Gebiet ${item.id}`);
+  seen.add(item.id);
+  const value = readArea(item);
+  const previous = rows.get(item.id);
+  if (previous && !isDeepStrictEqual(previous, value))
+    throw Error(`Widersprüchliche Gebiets-ID ${item.id}`);
+  rows.set(item.id, value);
+}
 async function collect(lookup: Lookup, terms: Set<string>) {
   const rows = new Map<string, RecordArea>();
   for (const term of terms) {
@@ -42,15 +51,7 @@ async function collect(lookup: Lookup, terms: Set<string>) {
       size ??= total;
       if (total !== size || !items.length || offset + items.length > total || total > 50000)
         throw Error("Unvollständige Gebietssuche");
-      for (const item of items) {
-        if (seen.has(item.id)) throw Error(`Überlappende Suchseiten für Gebiet ${item.id}`);
-        seen.add(item.id);
-        const value = readArea(item);
-        const previous = rows.get(item.id);
-        if (previous && !isDeepStrictEqual(previous, value))
-          throw Error(`Widersprüchliche Gebiets-ID ${item.id}`);
-        rows.set(item.id, value);
-      }
+      for (const item of items) mergeArea(rows, seen, item);
       offset += items.length;
     } while (offset < size);
   }

@@ -84,3 +84,8 @@ test("Abweichende Gemeindeschlüssel verhindern das Schreiben", async () => {
     "Gemeindeschlüssel",
   );
 });
+
+test("Falscher Gebietstyp und ungültiges Kreisgebiet verhindern die Übernahme", async () => {
+  await expect(syncAreas(fake(rows), "2", ["3", "4"], labels)).rejects.toThrow("Landkreis fehlt");
+  await expect(syncAreas(fake(rows), "1", ["2", "4"], labels)).rejects.toThrow("Kartenbezug fehlt");
+});

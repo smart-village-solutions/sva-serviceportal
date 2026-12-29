@@ -62,6 +62,26 @@ export function status(dir: string) {
     domains: config.domains,
   }));
 }
+function checkVersions(
+  data: Bundle[],
+  current: Bundle[],
+  history: Index["highest"] | undefined,
+  rollback: boolean,
+) {
+  const highest = new Map(Object.entries(history ?? {}));
+  const existing = new Map(current.map((item) => [item.config.portalId, item]));
+  for (const item of data) {
+    const id = String(item.config.portalId);
+    const old = existing.get(id);
+    const last = highest.get(id) ?? 0;
+    if (old && isDeepStrictEqual(old, item)) continue;
+    if (rollback) item.config.version = last + 1;
+    const version = Number(item.config.version);
+    if (version <= last) throw Error(`${id}: Inhaltsversion muss größer als ${last} sein`);
+    highest.set(id, version);
+  }
+  return Object.fromEntries(highest);
+}
 export function activate(dir: string, source?: string) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const lock = join(dir, ".busy");
@@ -71,27 +91,13 @@ export function activate(dir: string, source?: string) {
     const current = prev ? snapshot(dir, prev.active) : [];
     if (source === undefined && !prev?.previous) throw Error("Kein vorheriger Stand");
     const data = source === undefined ? snapshot(dir, prev?.previous ?? "") : check(source);
-    const highest = new Map(Object.entries(prev?.highest ?? {}));
-    for (const item of data) {
-      const id = String(item.config.portalId);
-      const old = current.find((x) => x.config.portalId === id);
-      const last = highest.get(id) ?? 0;
-      if (old && isDeepStrictEqual(old, item)) continue;
-      if (source === undefined) item.config.version = last + 1;
-      const version = Number(item.config.version);
-      if (version <= last) throw Error(`${id}: Inhaltsversion muss größer als ${last} sein`);
-      highest.set(id, version);
-    }
+    const highest = checkVersions(data, current, prev?.highest, source === undefined);
     if (isDeepStrictEqual(data, current)) return;
     registry(data);
     const body = JSON.stringify(data);
     const active = digest(body);
     write(dir, `${active}.json`, body);
-    write(
-      dir,
-      "active.json",
-      JSON.stringify({ active, previous: prev?.active, highest: Object.fromEntries(highest) }),
-    );
+    write(dir, "active.json", JSON.stringify({ active, previous: prev?.active, highest }));
   } finally {
     rmdirSync(lock);
   }
