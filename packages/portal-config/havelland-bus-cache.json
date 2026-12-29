@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "maxMiB": 16,
+  "areasSeconds": 86400,
+  "catalogSeconds": 21600,
+  "servicesSeconds": 21600,
+  "officesSeconds": 3600,
+  "responsibilitiesSeconds": 3600,
+  "formsSeconds": 3600,
+  "onlineSeconds": 3600,
+  "revalidateSeconds": 60,
+  "ifErrorSeconds": 900
+}

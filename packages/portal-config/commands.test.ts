@@ -14,7 +14,23 @@ test("Beide Vorlagen ergeben einzeln gültige Pakete und überschreiben keine vo
   for (const id of ["havelland", "musterstadt"]) {
     const output = join(dir, id);
     runConfig(["init", id, output]);
-    expect(check(output)[0]?.config.portalId).toBe(id);
+    const config = check(output)[0]?.config;
+    expect(config?.portalId).toBe(id);
+    if (id === "havelland")
+      expect(config?.busCache).toEqual({
+        enabled: true,
+        maxMiB: 16,
+        areasSeconds: 86400,
+        catalogSeconds: 21600,
+        servicesSeconds: 21600,
+        officesSeconds: 3600,
+        responsibilitiesSeconds: 3600,
+        formsSeconds: 3600,
+        onlineSeconds: 3600,
+        revalidateSeconds: 60,
+        ifErrorSeconds: 900,
+      });
+    else expect(config?.busCache).toBeUndefined();
     expect(() => runConfig(["init", id, output])).toThrow();
   }
 });

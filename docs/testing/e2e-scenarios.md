@@ -112,7 +112,7 @@ In beiden Sprachen die vier Einstiege prüfen. Eine Frage direkt mit Fragment ö
 
 - Die erste Ortsantwort verzögern. Sofort nach Wahl des Ortes in der Kopfzeile mit Enter zu A–Z wechseln. Der Link und die geladene Ansicht müssen den gewählten Ort enthalten.
 - Innerhalb einer bereits angezeigten Buchstabenliste vor- und zurückblättern. Keine weitere fachliche POST-Anfrage beim Blättern erwarten. Bei neuem Aufruf, anderem Ort oder anderem Buchstaben den BUS erneut abfragen.
-- Gleichzeitige identische Lesezugriffe je Portalversion nur bis zum Abschluss der Anfrage zusammenführen. Freie Suchbegriffe und Ortssuchen ausnehmen. Nach Erfolg und Fehler den nächsten unabhängigen Abruf gegen die Quelle ausführen.
+- Gleichzeitige identische Lesezugriffe je Portalversion nur bis zum Abschluss der Anfrage zusammenführen. Freie Suchbegriffe und Ortssuchen ausnehmen. Bei deaktiviertem Cache nach Abschluss erneut die Quelle abfragen. Mit aktivem Cache zehnmal denselben Katalog laden und genau einen BUS-Abruf erwarten. Konfiguration wechseln und den neuen Abruf nachweisen. Hintergrundaktualisierung verzögern, Fehlerfrist überschreiten und einen Zugriffsentzug simulieren. Nach verstrichener Frist oder erkanntem Zugriffsentzug dürfen alte Daten nicht mehr erscheinen.
 - Auf der Leistungsseite müssen Kontakt und vorhandene Formulare per Sprunglink und Tastatur erreichbar sein. Bei fehlenden Formularen entfällt das Sprungziel.
 - Aktivierte Meldelinks für Leistung, Behörde und technische Hilfe in beiden Sprachen kontrollieren. Die allgemeine Kontaktadresse und der Rückmeldeweg zur Barrierefreiheit bleiben getrennt. Nur für die Zustellprüfung ein kontrolliertes Testpostfach verwenden.
 

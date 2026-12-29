@@ -80,7 +80,7 @@ export const findAreas = createServerFn({ method: "POST" })
     const { requestPortal } = await import("./registry.server");
     const { view, connect } = requestPortal();
     try {
-      const response = await connect().areas(data.q, 0, 500);
+      const response = await connect("area-search").areas(data.q, 0, 500);
       const items = response.items
         .filter((x) => Object.hasOwn(view.areas, x.id))
         .map((x) => ({

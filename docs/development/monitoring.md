@@ -40,3 +40,11 @@ Das Containerverzeichnis `/monitor` muss für UID 1000 schreibbar sein. Der Lauf
 ## Lokal prüfen
 
 Im Verzeichnis `ops/monitoring` prüfen `promtool check config prometheus.yml` und `promtool test rules rules.test.yml` die Konfiguration und simulierte Störungen ohne Nachrichtenversand. Die Tests ersetzen keine Prüfung des externen Zugangs und der Alarmzustellung in der Zielumgebung.
+
+## BUS-Cache
+
+`portal_bus_cache_total` zählt pro Portal frische Treffer (hit), Erstabrufe (miss), geteilte Anfragen (shared), Aktualisierungen (refresh), deren Fehler (refresh_error), Rückgaben älterer Daten (stale), verdrängte (eviction) und zu große Einträge (oversize). Der Zähler avoided erfasst vermiedene BUS-Aufrufe einschließlich der Bündelung. Die Ereignisse können sich überschneiden. Der erste Zugriff, der eine Hintergrundaktualisierung startet, spart keinen Aufruf. Suchtexte, Ortsangaben und IDs einzelner Leistungen sind keine Labels.
+
+```promql
+sum by (portal) (increase(portal_bus_cache_total{event="avoided"}[1h]))
+```

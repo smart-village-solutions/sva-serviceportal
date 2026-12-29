@@ -4,6 +4,24 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "busCache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "maxMiB": { "type": "integer", "minimum": 1, "maximum": 128 },
+        "areasSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "catalogSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "servicesSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "officesSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "responsibilitiesSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "formsSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "onlineSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "revalidateSeconds": { "type": "integer", "minimum": 0, "maximum": 3600 },
+        "ifErrorSeconds": { "type": "integer", "minimum": 0, "maximum": 3600 }
+      }
+    },
     "presentation": { "$ref": "presentation.json" },
     "maps": { "$ref": "maps.json" },
     "feedbackEnabled": { "type": "boolean" },
