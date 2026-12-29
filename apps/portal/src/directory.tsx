@@ -101,7 +101,7 @@ export function PendingCatalog({ letter }: { letter?: string }) {
     </>
   );
 }
-function CatalogPages({ offset, total }: { offset: number; total: number }) {
+function CatalogPages({ offset, total }: Readonly<{ offset: number; total: number }>) {
   const { params, t } = usePortal();
   return (
     <nav className="pagination" aria-label={t("Katalogseiten", "Catalogue pages")}>

@@ -17,15 +17,23 @@ function countChanges(last: Visit | null, { result, lang }: Visit) {
     if (last.lang !== lang) count("language_change");
   }
 }
+export function recordVisit(
+  last: Visit | null,
+  result: Visit["result"],
+  lang: string,
+  offset?: string,
+) {
+  if (last?.result === result && last.lang === lang) return last;
+  const current = { area: result.area, lang, result };
+  countChanges(last, current);
+  countResult(result, offset);
+  return current;
+}
 export function Statistics() {
   const { params, result, lang } = usePortal();
   const previous = useRef<Visit | null>(null);
   useEffect(() => {
-    const last = previous.current;
-    if (last?.result === result && last.lang === lang) return;
-    previous.current = { area: result.area, lang, result };
-    countChanges(last, previous.current);
-    countResult(result, params.offset);
+    previous.current = recordVisit(previous.current, result, lang, params.offset);
   }, [lang, result, params.offset]);
   useEffect(() => {
     function click(event: MouseEvent) {

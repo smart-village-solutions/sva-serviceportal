@@ -12,22 +12,8 @@ const {
   PORTAL_VERSION: version,
   PORTAL_REVISION: revision,
 } = process.env;
-if (
-  !PORTAL_STATE_DIR ||
-  PORTAL_CONFIG_DIR !== undefined ||
-  !["live", "fixture"].includes(BUS_DATA_MODE)
-)
-  throw Error("Dateibetrieb oder Datenmodus fehlt");
-if (BUS_DATA_MODE === "live") {
-  const root = "/run/portal-keys";
-  for (const key of readdirSync(root)) {
-    if (!/^PORTAL_BUS_KEY_[A-Z][A-Z0-9_]*$/.test(key)) continue;
-    process.env[key] = readFileSync(join(root, key), "utf8").trim();
-  }
-}
-const { default: app } = await import("./dist/server/server.js");
 const registry = () => globalThis[Symbol.for("portal.registry")]?.();
-const client = fileURLToPath(new URL("./dist/client/", import.meta.url));
+
 const mime = {
   ".css": "text/css",
   ".js": "text/javascript",
@@ -38,11 +24,18 @@ const mime = {
   ".txt": "text/plain",
   ".html": "text/html",
 };
-const files = new Map();
-for (const path of readdirSync(client, { recursive: true })) {
-  const type = mime[extname(path)];
-  if (type && (path !== "beispiel.html" || BUS_DATA_MODE === "fixture"))
-    files.set(`/${path}`, type);
+function indexFiles(client) {
+  const files = new Map();
+  for (const path of readdirSync(client, { recursive: true })) {
+    const type = mime[extname(path)];
+    if (type && (path !== "beispiel.html" || BUS_DATA_MODE === "fixture"))
+      files.set(`/${path}`, {
+        filename: join(client, path),
+        type,
+        immutable: path.startsWith("assets/"),
+      });
+  }
+  return files;
 }
 let stopping = false;
 function reply(res, status, body = "", type = "text/plain; charset=utf-8") {
@@ -89,14 +82,12 @@ function control(req, res) {
   );
 }
 
-function serveFile(res, path, type) {
+function serveFile(res, { filename, type, immutable }) {
   res.writeHead(200, {
     "content-type": type,
-    "cache-control": path.startsWith("/assets/")
-      ? "public, max-age=31536000, immutable"
-      : "no-cache",
+    "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
   });
-  return pipeline(createReadStream(join(client, path)), res);
+  return pipeline(createReadStream(filename), res);
 }
 function requestError(host, path) {
   if (!host || !/^\/(?!\/)/.test(path)) return 400;
@@ -105,7 +96,7 @@ function requestError(host, path) {
   if (!active(host)) return 421;
   return null;
 }
-async function serve(req, res) {
+async function serve(req, res, files, app) {
   const host = req.headers.host;
   const error = requestError(host, req.url);
   if (error)
@@ -114,9 +105,9 @@ async function serve(req, res) {
 
   if (["/readyz", "/healthz", "/metrics"].includes(url.pathname)) return reply(res, 404);
   if (!["GET", "HEAD", "POST"].includes(req.method)) return reply(res, 405);
-  const type = files.get(url.pathname);
-  if (type) return serveFile(res, url.pathname, type);
-  return forward(req, res, url);
+  const file = files.get(url.pathname);
+  if (file) return serveFile(res, file);
+  return forward(req, res, url, app);
 }
 function forwardedHeaders(input) {
   const headers = new Headers();
@@ -128,7 +119,7 @@ function forwardedHeaders(input) {
       headers.set(name, value);
   return headers;
 }
-async function forward(req, res, url) {
+async function forward(req, res, url, app) {
   const abort = new AbortController();
   res.once("close", () => abort.abort());
   const request = new Request(url, {
@@ -143,27 +134,46 @@ async function forward(req, res, url) {
   if (result.body && req.method !== "HEAD") await pipeline(Readable.fromWeb(result.body), res);
   else res.end();
 }
-function listener(port, handle) {
-  const server = createServer(
-    { requestTimeout: 30000, headersTimeout: 10000 },
-    async (req, res) => {
-      try {
-        await handle(req, res);
-      } catch {
-        if (!res.headersSent) reply(res, 500, "Interner Fehler");
-        else res.destroy();
-      }
-    },
+function listener(handle) {
+  return createServer({ requestTimeout: 30000, headersTimeout: 10000 }, async (req, res) => {
+    try {
+      await handle(req, res);
+    } catch {
+      if (!res.headersSent) reply(res, 500, "Interner Fehler");
+      else res.destroy();
+    }
+  });
+}
+export function createServers(client, app) {
+  const files = indexFiles(client);
+  return { main: listener((req, res) => serve(req, res, files, app)), admin: listener(control) };
+}
+if (import.meta.main) {
+  if (
+    !PORTAL_STATE_DIR ||
+    PORTAL_CONFIG_DIR !== undefined ||
+    !["live", "fixture"].includes(BUS_DATA_MODE)
+  )
+    throw new Error("Dateibetrieb oder Datenmodus fehlt");
+  if (BUS_DATA_MODE === "live") {
+    const root = "/run/portal-keys";
+    for (const key of readdirSync(root)) {
+      if (!/^PORTAL_BUS_KEY_[A-Z][A-Z0-9_]*$/.test(key)) continue;
+      process.env[key] = readFileSync(join(root, key), "utf8").trim();
+    }
+  }
+  const { default: app } = await import(new URL("./dist/server/server.js", import.meta.url).href);
+  const { main, admin } = createServers(
+    fileURLToPath(new URL("./dist/client/", import.meta.url)),
+    app,
   );
-  server.listen(port, "0.0.0.0");
-  return server;
+  main.listen(3000, "0.0.0.0");
+  admin.listen(9090, "0.0.0.0");
+  function stop() {
+    stopping = true;
+    main.close(() => admin.close(() => process.exit(0)));
+    setTimeout(() => process.exit(1), 25000).unref();
+  }
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
 }
-const main = listener(3000, serve);
-const admin = listener(9090, control);
-function stop() {
-  stopping = true;
-  main.close(() => admin.close(() => process.exit(0)));
-  setTimeout(() => process.exit(1), 25000).unref();
-}
-process.once("SIGTERM", stop);
-process.once("SIGINT", stop);

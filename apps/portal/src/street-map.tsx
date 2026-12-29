@@ -118,7 +118,7 @@ function style(base: string, reduced: boolean): StyleSpecification {
   return spec;
 }
 type MapStatus = "loading" | "street" | "exact" | "failed";
-function MapCaption({ status }: { status: MapStatus }) {
+export function MapCaption({ status }: Readonly<{ status: MapStatus }>) {
   const { t } = usePortal();
   return (
     <figcaption>

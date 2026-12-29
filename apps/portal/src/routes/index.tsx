@@ -86,6 +86,10 @@ function Portal() {
   const main = useNavigationFocus();
   const { target, preview, busy } = useNavigationProgress(params, result);
 
+  let body = <Content />;
+  if (preview) body = <PendingCatalog letter={preview.letter} />;
+  else if (busy && result.type === "detail")
+    body = <p>{t("Die Auskunft wird aktualisiert…", "Updating service information…")}</p>;
   return (
     <Context.Provider value={{ params, result, displayDialog }}>
       <Statistics />
@@ -102,13 +106,7 @@ function Portal() {
         </div>
       )}
       <main className="wrap" id="inhalt" tabIndex={-1} ref={main} aria-busy={busy} inert={busy}>
-        {preview ? (
-          <PendingCatalog letter={preview.letter} />
-        ) : busy && result.type === "detail" ? (
-          <p>{t("Die Auskunft wird aktualisiert…", "Updating service information…")}</p>
-        ) : (
-          <Content />
-        )}
+        {body}
       </main>
       <Footer />
     </Context.Provider>

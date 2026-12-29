@@ -15,7 +15,7 @@
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run packages apps",
-    "test:coverage": "vitest run packages apps --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcovonly --coverage.reporter=text-summary --coverage.include=apps/portal/src/** --coverage.include=packages/** --coverage.exclude=**/routeTree.gen.ts",
+    "test:coverage": "vitest run packages apps --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcovonly --coverage.reporter=text-summary --coverage.include=apps/portal/src/** --coverage.include=apps/portal/runtime.mjs --coverage.include=scripts/*.ts --coverage.include=scripts/*.mjs --coverage.include=packages/** --coverage.exclude=**/routeTree.gen.ts",
     "test:e2e": "playwright test",
     "tsa:demo": "pnpm build && cd apps/portal && node test-preview.mjs",
     "tsa:probe": "pnpm test && pnpm build && node scripts/check-client.mjs && playwright test tests/certification.spec.ts tests/bus-context.spec.ts tests/local.spec.ts tests/detail.spec.ts tests/topics.spec.ts tests/office-directory.spec.ts",

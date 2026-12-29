@@ -88,7 +88,7 @@ export function TopicsPage() {
     </>
   );
 }
-function TopicHeading({ title }: { title: string }) {
+function TopicHeading({ title }: Readonly<{ title: string }>) {
   const { params, result, t, lang } = usePortal();
   if (result.type !== "page") return null;
   const topic = result.topics[0];

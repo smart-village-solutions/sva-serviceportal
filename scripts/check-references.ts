@@ -38,8 +38,11 @@ function writeStatus(dir: string, counts: { total: number; changed: number; fail
 function referenceExitCode(changed: number, failed: number) {
   return (changed ? 1 : 0) + (failed ? 2 : 0);
 }
-async function main() {
-  const state = dir ? process.env.PORTAL_STATE_DIR : undefined;
+export async function checkReferences(
+  connect: () => ReturnType<typeof configuredBus>,
+  output?: string,
+  state?: string,
+) {
   const total = reference.cases.length + Number(Boolean(state));
   let changed = 0,
     failed = 0;
@@ -48,7 +51,7 @@ async function main() {
     if (status === "unavailable") failed++;
   }
   try {
-    const bus = configuredBus({ BUS_DATA_MODE: "live", BUS_BB_CONNECTOR_API_KEY: key() });
+    const bus = connect();
     console.log(new Date().toISOString(), "Referenz", reference.date);
     for (const entry of reference.cases) {
       const result = await compareCase(bus, entry);
@@ -60,10 +63,18 @@ async function main() {
     console.error(new Date().toISOString(), "Technische Störung · Konfiguration prüfen");
     failed = total - changed;
   }
-  if (dir) writeStatus(dir, { total, changed, failed });
-  process.exitCode = referenceExitCode(changed, failed);
+  if (output) writeStatus(output, { total, changed, failed });
+  return referenceExitCode(changed, failed);
 }
-main().catch(() => {
-  console.error("Referenzstatus konnte nicht gespeichert werden");
-  process.exitCode = 2;
-});
+if (import.meta.main) {
+  try {
+    process.exitCode = await checkReferences(
+      () => configuredBus({ BUS_DATA_MODE: "live", BUS_BB_CONNECTOR_API_KEY: key() }),
+      dir,
+      dir ? process.env.PORTAL_STATE_DIR : undefined,
+    );
+  } catch {
+    console.error("Referenzstatus konnte nicht gespeichert werden");
+    process.exitCode = 2;
+  }
+}

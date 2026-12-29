@@ -126,7 +126,10 @@ function Office({ initial }: { initial: DetailData["officePart"] }) {
   if (!offices.length) return <OfficeHelp help={help} retry={failure === "help" ? retry : null} />;
   return <OfficeRows offices={offices} />;
 }
-function OfficeHelp({ help, retry }: { help: DetailData["officePart"]["help"]; retry: ReactNode }) {
+function OfficeHelp({
+  help,
+  retry,
+}: Readonly<{ help: DetailData["officePart"]["help"]; retry: ReactNode }>) {
   const { t } = usePortal();
   return (
     <>
@@ -194,7 +197,7 @@ function standaloneWebsite(o: OfficeData) {
   if ([o.linkBlocked, o.note, o.appointmentRequired, o.appointment, o.hours].some(Boolean)) return;
   return site.url;
 }
-function OfficeContact({ office: o }: { office: OfficeData }) {
+function OfficeContact({ office: o }: Readonly<{ office: OfficeData }>) {
   const { t } = usePortal();
   if (!o.hours && !o.contacts.length) return null;
   return (
@@ -246,7 +249,7 @@ function OfficeContact({ office: o }: { office: OfficeData }) {
     </div>
   );
 }
-function OfficeLocation({ office: o }: { office: OfficeData }) {
+function OfficeLocation({ office: o }: Readonly<{ office: OfficeData }>) {
   const { result } = usePortal();
   return (
     <>
@@ -285,7 +288,7 @@ function OfficeLocation({ office: o }: { office: OfficeData }) {
     </>
   );
 }
-function OfficeRow({ office: o }: { office: OfficeData }) {
+function OfficeRow({ office: o }: Readonly<{ office: OfficeData }>) {
   const { t } = usePortal();
   const website = standaloneWebsite(o);
   if (website) {
@@ -408,7 +411,10 @@ function SourceHint() {
     </small>
   );
 }
-function ServiceIntro({ result, hasSections }: { result: DetailData; hasSections: boolean }) {
+function ServiceIntro({
+  result,
+  hasSections,
+}: Readonly<{ result: DetailData; hasSections: boolean }>) {
   const { area, params, t } = usePortal();
   return (
     <div className="stack service-intro">
@@ -437,7 +443,10 @@ function ServiceIntro({ result, hasSections }: { result: DetailData; hasSections
     </div>
   );
 }
-function ServiceMetadata({ result, metadata }: { result: DetailData; metadata: ServiceSection[] }) {
+function ServiceMetadata({
+  result,
+  metadata,
+}: Readonly<{ result: DetailData; metadata: ServiceSection[] }>) {
   const { t } = usePortal();
   return (
     <div className="service-meta stack">

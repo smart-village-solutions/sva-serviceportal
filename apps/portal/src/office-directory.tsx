@@ -117,10 +117,10 @@ type PageResult = Extract<Result, { type: "page" }>;
 function OfficeList({
   directory,
   back,
-}: {
+}: Readonly<{
   directory: NonNullable<PageResult["officeDirectory"]>;
   back: Params;
-}) {
+}>) {
   const { t, view, area } = usePortal();
   const { officeLetters, officeTotal, officeItems, officeOffset } = directory;
   return (

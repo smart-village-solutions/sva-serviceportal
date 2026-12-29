@@ -20,7 +20,12 @@ const examples = new Map([
 function actionKey(name: string, url: string, parameters: unknown) {
   return JSON.stringify([name, url, parameters ?? []], (_field, value: unknown) =>
     value && typeof value === "object" && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      ? Object.fromEntries(
+          Object.entries(value).sort(([a], [b]) => {
+            if (a === b) return 0;
+            return a < b ? -1 : 1;
+          }),
+        )
       : value,
   );
 }

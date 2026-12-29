@@ -131,11 +131,11 @@ function Municipalities({
   towns,
   entries,
   map,
-}: {
+}: Readonly<{
   towns: Town[];
   entries: [string, string][];
   map: boolean;
-}) {
+}>) {
   const { view, area, params, t } = usePortal();
   const [highlight, setHighlight] = useState("");
   const rest = entries.filter(([id]) => !towns.some((s) => s.id === id));

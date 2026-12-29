@@ -209,12 +209,21 @@ function source(dir?: string) {
     key,
   };
 }
+export function syncOptions(args: readonly string[]) {
+  const options = [...args];
+  let dir: string | undefined;
+  if (options[0] === "--package") {
+    const path = options[1];
+    if (!path || path.startsWith("--")) throw new Error("Paketordner fehlt");
+    dir = resolve(path);
+    options.splice(0, 2);
+  }
+  if (options.length > 1 || (options.length === 1 && options[0] !== "--write"))
+    throw new Error("Aufruf mit [--package ORDNER] [--write]");
+  return { dir, write: options[0] === "--write" };
+}
 async function main() {
-  const args = process.argv.slice(2);
-  const dir =
-    args[0] === "--package" && args[1] ? resolve(args.splice(0, 2)[1] as string) : undefined;
-  if (args.length > 1 || (args.length && args[0] !== "--write"))
-    throw Error("Aufruf mit [--package ORDNER] [--write]");
+  const { dir, write } = syncOptions(process.argv.slice(2));
   const { ids, root, areas, key, parents } = source(dir);
   const bus = configuredBus({ BUS_DATA_MODE: "live", BUS_BB_CONNECTOR_API_KEY: key });
   const next = await syncAreas(bus.areas, root, ids, areas, dir ? undefined : mapping);
@@ -229,7 +238,7 @@ async function main() {
   );
   if (isDeepStrictEqual({ areas, parents }, next)) {
     console.log("Gebietsstand stimmt überein.");
-  } else if (args[0] === "--write") {
+  } else if (write) {
     replaceFiles(next, dir);
     console.log("Gebiete lokal aktualisiert. Änderungen und Karte prüfen.");
   } else {

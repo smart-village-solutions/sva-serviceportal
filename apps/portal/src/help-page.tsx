@@ -214,7 +214,7 @@ function More({ id }: { id: string }) {
       return <SupportLinks id={id} />;
   }
 }
-function SupportLinks({ id }: { id: string }) {
+function SupportLinks({ id }: Readonly<{ id: string }>) {
   const { t, view } = usePortal();
   const links = view.footerLinks;
   switch (id) {

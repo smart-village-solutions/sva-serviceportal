@@ -104,7 +104,7 @@ function project(
 }
 
 function reserve(keys: Set<string>, key: string, message: string) {
-  if (keys.has(key)) throw Error(message);
+  if (keys.has(key)) throw new Error(message);
   keys.add(key);
 }
 export function createRegistry(
