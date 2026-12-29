@@ -13,8 +13,8 @@ Die Projektleitung gibt Umfang und Ziel vorab frei. Für ein leeres GitHub-Repos
 
 Der Job `sonar` ist bis zur Aktivierung ausgesetzt. Die [Vorgaben](../../sonar-project.properties) orientieren sich an der Organisation des SVA Studio. Vor der ersten Übertragung abgleichen.
 
-1. Das GitHub-Repository nach Freigabe über die SonarQube-Cloud-App importieren. Organisation `smart-village-app` und Projektkennung `smart-village-app_sva-serviceportal` bestätigen oder die Konfiguration anpassen. Hauptzweig und Projektsichtbarkeit prüfen.
-2. CI-basierte Analyse wählen und die parallele automatische Analyse deaktivieren. Ein auf das Projekt beschränktes Analysetoken nur als Actions-Secret `SONAR_TOKEN` hinterlegen. Die Repository-Variable `SONAR_ENABLED` anschließend auf `true` setzen.
+1. Das GitHub-Repository nach Freigabe über die SonarQube-Cloud-App importieren. Organisation `smart-village-app` und Projektkennung `smart-village-solutions_sva-serviceportal` bestätigen oder die Konfiguration anpassen. Hauptzweig und Projektsichtbarkeit prüfen.
+2. CI-basierte Analyse wählen und die parallele automatische Analyse deaktivieren. Nach Möglichkeit ein auf das Projekt beschränktes Organisationstoken verwenden. Falls der Tarif das nicht unterstützt, ein separates persönliches Token mit den nötigen Rechten einsetzen. Das Token nur als Actions-Secret `SONAR_TOKEN` hinterlegen. Die Repository-Variable `SONAR_ENABLED` anschließend auf `true` setzen.
 3. Den ersten vollständigen Lauf auf `main` prüfen. Bei einem neuen Repository mit minimaler Basis ist der Workflow dort erst nach Aufnahme des ersten PRs verfügbar. Danach einen internen Test-PR öffnen. Import der LCOV-Datei, PR-Anmerkungen und Quality Gate kontrollieren. Erst nach erfolgreicher Zuordnung ein [Statusbadge](https://docs.sonarsource.com/sonarqube-cloud) aus dem Projekt übernehmen.
 4. Zum Abschalten die Variable entfernen und bei Bedarf das Token widerrufen. Kein Geheimnis als Workflow-Input, Repository-Variable oder im Quellcode speichern.
 
