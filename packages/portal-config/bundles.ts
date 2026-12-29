@@ -40,6 +40,7 @@ export function readPackages(dir: string): Bundle[] {
           "areas",
           "parents",
           "maps",
+          "busCache",
           "analytics",
           "discovery",
           "seo",

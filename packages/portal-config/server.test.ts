@@ -80,3 +80,20 @@ test("Footerziele sind portalgebunden und akzeptieren nur HTTPS", () => {
     createRegistry([{ ...demo, footerLinks: { homepage: "javascript:alert(1)" } }]),
   ).toThrow();
 });
+
+test("Cache-Einstellungen bleiben im Server und werden pro Portal ergänzt", () => {
+  const resolve = createRegistry([
+    preview,
+    { ...demo, busCache: { enabled: true, formsSeconds: 0 } },
+  ]);
+  const portal = resolve("demo.example");
+  expect(portal?.busCache).toMatchObject({
+    enabled: true,
+    formsSeconds: 0,
+    areasSeconds: 86400,
+    catalogSeconds: 21600,
+    officesSeconds: 3600,
+  });
+  expect(portal?.view).not.toHaveProperty("busCache");
+  expect(resolve("localhost")?.busCache.enabled).toBe(false);
+});

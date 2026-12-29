@@ -22,6 +22,7 @@ Jede Kennung bleibt stabil. Statusfolge „Offen“, „Bereit“, „In Arbeit�
 | SP-016 | Gebietsdaten und Karten entkoppeln | Review | Hierarchie, Kartenressourcen und Standortkorrekturen je Portal austauschen und aktualisieren. |
 | SP-017 | Laufende Konfiguration sicher wechseln | Review | Vollständig prüfen, ohne Neustart aktivieren, Fehler anzeigen, gültigen Stand erhalten und Rücknahme testen. |
 | SP-018 | Nachnutzung im Dateibetrieb belegen | Review | Mit gleichem Image Musterstadt betreiben. Wechsel, Domaintrennung, Cache, lokale Notfallsperre und Fehlerbericht prüfen. |
+| SP-019 | BUS-Abrufe über Seitenaufrufe hinweg reduzieren | Review | [Cache](../architecture/bus.md#gleichzeitige-abrufe-und-az), E2E-08, getrennte Versionen, begrenzte Aktualität und Metriken |
 
 SP-001 bis SP-003 gehören zum [ersten OpenSpec-Change](../../openspec/changes/bootstrap-serviceportal/proposal.md). GitHub-Issues und PRs erst nach Freigabe der jeweiligen Veröffentlichung zuordnen. Sicherheitsmeldungen separat behandeln.
 

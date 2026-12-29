@@ -58,7 +58,7 @@ export function portalContext(portal: Portal, host: string) {
     discovery,
     indexable:
       process.env.PORTAL_STAGE !== "test" && !fixture && !local && discovery.index === true,
-    connect() {
+    connect(mode?: "area-search") {
       const bus = configuredBus(
         {
           BUS_DATA_MODE: process.env.BUS_DATA_MODE,
@@ -83,7 +83,10 @@ export function portalContext(portal: Portal, host: string) {
             );
         },
       );
-      return concurrentReads(bus, view);
+      if (mode === "area-search") return bus;
+      return concurrentReads(bus, view, portal.busCache, (event) =>
+        metrics.cache(view.portalId, event),
+      );
     },
   };
 }

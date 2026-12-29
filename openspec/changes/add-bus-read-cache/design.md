@@ -1,0 +1,1 @@
+Die unveränderliche Portalansicht bestimmt die Lebensdauer des Speichers. Methoden und Argumente trennen Fachkontexte. Der Server verwirft die ältesten ungenutzten Einträge zuerst. ADR 0007 dokumentiert Grenzen und Rückweg.

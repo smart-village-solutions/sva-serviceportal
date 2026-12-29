@@ -105,3 +105,17 @@ test.each([
   expect(valid("config", config)).toBe(false);
   expect(valid("publish", { ...push, config })).toBe(false);
 });
+
+test("Cache-Regeln gelten identisch für Datei und Veröffentlichung", () => {
+  const config = { ...local, busCache: { enabled: true, servicesSeconds: 0, maxMiB: 8 } };
+  expect(valid("config", config)).toBe(true);
+  expect(valid("publish", { ...push, config })).toBe(true);
+  for (const invalid of [
+    { enabled: true, maxMiB: 0 },
+    { enabled: true, searchSeconds: 5 },
+    { enabled: true, ifErrorSeconds: -1 },
+    { areasSeconds: 10 },
+  ]) {
+    expect(valid("config", { ...local, busCache: invalid })).toBe(false);
+  }
+});

@@ -15,10 +15,25 @@ import parents from "./preview-parents.json" with { type: "json" };
 const ajv = new Ajv({ strict: true });
 formats(ajv);
 ajv.addSchema(maps).addSchema(display);
+const defaults = {
+  enabled: false,
+  maxMiB: 16,
+  areasSeconds: 86400,
+  catalogSeconds: 21600,
+  servicesSeconds: 21600,
+  officesSeconds: 3600,
+  responsibilitiesSeconds: 3600,
+  formsSeconds: 3600,
+  onlineSeconds: 3600,
+  revalidateSeconds: 60,
+  ifErrorSeconds: 900,
+};
+export const cacheDefaults = Object.freeze(defaults);
 type Config = Pick<
   typeof preview,
   "portalId" | "domains" | "name" | "defaultAreaId" | "popularServiceIds"
 > & {
+  busCache?: Partial<typeof cacheDefaults>;
   version: number;
   areas?: Record<string, string>;
   parents?: Record<string, string>;
@@ -77,6 +92,7 @@ function project(
     media,
     domains,
     portalId,
+    busCache: Object.freeze({ ...cacheDefaults, ...value.busCache }),
     primaryDomain: domains[0] ?? "",
     discovery: value.discovery ?? {},
     officeCoordinates: new Map(Object.entries(value.officeCoordinates ?? {})),
@@ -137,6 +153,7 @@ export function createRegistry(
     const keyName = `PORTAL_BUS_KEY_${portal.portalId.toUpperCase().replaceAll("-", "_")}`;
     return {
       media: (path: string) => portal.media.get(path),
+      busCache: portal.busCache,
       primaryDomain: portal.primaryDomain,
       discovery: portal.discovery,
       view: portal.publicView,

@@ -23,8 +23,25 @@ class Duration {
     ];
   }
 }
+const cacheEvents = [
+  "hit",
+  "miss",
+  "shared",
+  "refresh",
+  "refresh_error",
+  "stale",
+  "avoided",
+  "eviction",
+  "oversize",
+] as const;
+export type CacheEvent = (typeof cacheEvents)[number];
 function counters() {
-  return { portal: new Duration(), bus: new Duration(), usage: actions.map(() => 0) };
+  return {
+    cache: new Map<CacheEvent, number>(),
+    portal: new Duration(),
+    bus: new Duration(),
+    usage: actions.map(() => 0),
+  };
 }
 
 export class Metrics {
@@ -36,6 +53,10 @@ export class Metrics {
       this.portals.set(id, item);
     }
     return item;
+  }
+  cache(id: string, event: CacheEvent) {
+    const values = this.get(id).cache;
+    values.set(event, (values.get(event) ?? 0) + 1);
   }
   measure(id: string, component: "bus" | "portal", seconds: number, error: boolean) {
     this.get(id)[component].record(seconds, error);
@@ -73,7 +94,12 @@ export class Metrics {
     const durations = ["# TYPE portal_request_duration_seconds histogram"];
     const errors = ["# TYPE portal_request_errors_total counter"];
     const counts = ["# TYPE portal_usage_total counter"];
+    const cache = ["# TYPE portal_bus_cache_total counter"];
     for (const [id, item] of this.portals) {
+      for (const event of cacheEvents)
+        cache.push(
+          `portal_bus_cache_total{portal="${id}",event="${event}"} ${item.cache.get(event) ?? 0}`,
+        );
       for (const component of ["portal", "bus"] as const) {
         const labels = `portal="${id}",component="${component}"`;
         durations.push(...item[component].render(labels));
@@ -83,7 +109,7 @@ export class Metrics {
         counts.push(`portal_usage_total{portal="${id}",action="${action}"} ${item.usage[i]}`);
       }
     }
-    return [...durations, ...errors, ...counts, ...references(dir), ""].join("\n");
+    return [...durations, ...errors, ...cache, ...counts, ...references(dir), ""].join("\n");
   }
 }
 

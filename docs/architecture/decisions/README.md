@@ -8,5 +8,6 @@
 | [0004](0004-domainbindung.md) | Serverseitige Domainbindung und Einzelbetrieb | Festgelegt |
 | [0005](0005-auffindbarkeit.md) | Ortsbezogene Adressen, Metadaten und Sitemap | Im Review |
 | [0006](0006-testbetrieb.md) | Testbetrieb und Freigabe | Im Review |
+| [0007](0007-bus-cache.md) | Serverseitiger BUS-Cache | Im Review |
 
 Neue Entscheidungen fortlaufend nummerieren. Problem, Alternativen, Entscheidung, Folgen und Nachweise festhalten. Eine abgelöste Entscheidung verweist auf ihren Nachfolger. Ein Vorschlag wird erst nach dokumentierter Zustimmung zur Arbeitsgrundlage.

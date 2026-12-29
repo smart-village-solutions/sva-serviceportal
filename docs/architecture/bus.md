@@ -69,7 +69,29 @@ Ein [konfigurierter Standort](../../contracts/v1/README.md#koordinaten-einer-org
 
 ## Gleichzeitige Abrufe und A–Z
 
-Für jede unveränderliche Portalkonfiguration teilt der Server gleichzeitig laufende identische Abrufe öffentlicher Fachdaten. Methode und sämtliche Argumente einschließlich Gebiet und Seitengrenzen bestimmen die Zuordnung. Der Eintrag entfällt bei Erfolg und Fehler sofort. Freitext- und Ortssuchen sind ausgenommen. Ein unabhängiger Abruf fragt erneut die SVA-BUS-API ab.
+Für jede unveränderliche Portalkonfiguration teilt der Server gleichzeitig laufende identische Abrufe öffentlicher Fachdaten. Methode und sämtliche Argumente einschließlich Gebiet und Seitengrenzen bestimmen die Zuordnung. Freie Orts- und Leistungssuchen sind ausgenommen. Ohne Aktivierung endet die Wiederverwendung mit dem laufenden Abruf.
+
+Nach fachlicher Freigabe lässt sich der Speicher mit einer neuen Konfigurationsversion über `busCache` in portal.json oder separat in busCache.json einschalten. Das folgende Beispiel zeigt die vorgeschlagenen Laufzeiten in Sekunden. Nur `enabled` ist im Objekt erforderlich.
+
+```json
+{
+  "enabled": true,
+  "maxMiB": 16,
+  "areasSeconds": 86400,
+  "catalogSeconds": 21600,
+  "servicesSeconds": 21600,
+  "officesSeconds": 3600,
+  "responsibilitiesSeconds": 3600,
+  "formsSeconds": 3600,
+  "onlineSeconds": 3600,
+  "revalidateSeconds": 60,
+  "ifErrorSeconds": 900
+}
+```
+
+Gebietsdaten betreffen BUS-Abfragen anhand konfigurierter Ortsnamen für die Verwaltungshilfe. Die lokalen Ortslisten folgen weiterhin der Paketversion. Katalog, Themen und A–Z verwenden dieselbe Frist. Behörden und sichtbare Kontakte folgen officesSeconds. Für eine Gruppe deaktiviert 0 die Speicherung. Je Version gelten bis zu 2048 Einträge und 1 bis 128 MiB für serialisierte Nutzdaten und Schlüssel. Bei Platzbedarf weichen die am längsten ungenutzten Einträge zuerst.
+
+Beide Zusatzfristen zählen ab dem Ende der jeweiligen regulären Laufzeit. Innerhalb der ersten Minute startet der nächste Zugriff eine Hintergrundaktualisierung und erhält den bisherigen Stand. Bis 15 Minuten nach Ablauf kann bei Timeout, Transportfehler, HTTP 429 oder 5xx noch der letzte Stand zurückgegeben werden. Eine Wartezeit nach Drosselung gilt pro Eintrag innerhalb dieser Grenze. Andere Fehler verwerfen den Eintrag. Neue Portalversionen starten leer. Siehe [ADR 0007](decisions/0007-bus-cache.md).
 
 Bei einer mehrseitigen Buchstabenliste gehören die bereits ermittelten IDs und Namen dieses Buchstabens zur aktuellen Ansicht. Der Browser zeigt davon jeweils 20 Einträge. Ein Direktaufruf fragt die Daten erneut ab. Die Liste wird beim Verlassen der Ansicht verworfen.
 
