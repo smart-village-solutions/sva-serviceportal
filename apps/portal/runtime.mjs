@@ -50,9 +50,7 @@ function reply(res, status, body = "", type = "text/plain; charset=utf-8") {
   res.end(body);
 }
 
-function control(req, res) {
-  if (req.method !== "GET") return reply(res, 405);
-  if (req.url === "/healthz") return reply(res, stopping ? 503 : 200, "ok");
+function readiness() {
   const active = registry();
   const portals = active?.portals ?? [];
   const ready =
@@ -61,6 +59,12 @@ function control(req, res) {
     portals.every(
       (p) => BUS_DATA_MODE === "fixture" || Boolean(process.env[active(p.domains[0]).keyName]),
     );
+  return { portals, ready };
+}
+function control(req, res) {
+  if (req.method !== "GET") return reply(res, 405);
+  if (req.url === "/healthz") return reply(res, stopping ? 503 : 200, "ok");
+  const { portals, ready } = readiness();
   if (req.url === "/metrics") {
     const metrics = globalThis[Symbol.for("portal.metrics")];
     return metrics
@@ -81,6 +85,15 @@ function control(req, res) {
   );
 }
 
+function serveFile(res, path, type) {
+  res.writeHead(200, {
+    "content-type": type,
+    "cache-control": path.startsWith("/assets/")
+      ? "public, max-age=31536000, immutable"
+      : "no-cache",
+  });
+  return pipeline(createReadStream(join(client, path)), res);
+}
 async function serve(req, res) {
   const host = req.headers.host;
   if (!host || !/^\/(?!\/)/.test(req.url)) return reply(res, 400);
@@ -91,15 +104,10 @@ async function serve(req, res) {
   if (["/readyz", "/healthz", "/metrics"].includes(url.pathname)) return reply(res, 404);
   if (!["GET", "HEAD", "POST"].includes(req.method)) return reply(res, 405);
   const type = files.get(url.pathname);
-  if (type) {
-    res.writeHead(200, {
-      "content-type": type,
-      "cache-control": url.pathname.startsWith("/assets/")
-        ? "public, max-age=31536000, immutable"
-        : "no-cache",
-    });
-    return pipeline(createReadStream(join(client, url.pathname)), res);
-  }
+  if (type) return serveFile(res, url.pathname, type);
+  return forward(req, res, url);
+}
+async function forward(req, res, url) {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers))
     if (
