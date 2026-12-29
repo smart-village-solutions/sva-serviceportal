@@ -78,3 +78,10 @@ test("PNG benötigt genau einen Bildkopf und einen vollständigen Abschluss", ()
   ])
     expect(() => load(invalid)).toThrow(/PNG/);
 });
+
+test("Chat ist optional und akzeptiert keine beliebige Einbettungsadresse", () => {
+  const neurabot = { name: "Assistenz", id: "11111111-2222-4333-8444-555555555555" };
+  expect(local({})?.neurabot).toBeNull();
+  expect(local({ neurabot })?.neurabot).toEqual(neurabot);
+  expect(() => local({ neurabot: { ...neurabot, id: "https://example.org/" } })).toThrow();
+});

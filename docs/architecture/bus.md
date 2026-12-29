@@ -108,3 +108,7 @@ Das Standortprofil verlinkt eine Elternstelle nur im aktuellen Verzeichnis. Verk
 Die Vorschläge ab drei Zeichen verwenden einen einzelnen Anfangsbuchstaben, Gebiet und Sprache. Die ersten maximal 500 BUS-Titel des Buchstabens werden im Browser auf höchstens sechs Präfixtreffer eingegrenzt. Der vollständige Suchbegriff wird erst beim Absenden übertragen. Die Hauptsuche bleibt unabhängig.
 
 [Technische TSA-Probe und Referenzvergleich](../testing/tsa.md)
+
+## Zusätzliche Ziele in der Trefferliste
+
+Bei gewähltem Ort lädt der Browser für sichtbare Suchergebnisse und thematische Leistungskacheln höchstens zwei Ergänzungen gleichzeitig. Der Server kombiniert dafür die örtliche Leistung und die Antragslinks über die bestehenden Lese-Caches. Fehlt eine Antwort, bleibt die normale Navigation erhalten. Nur ein eindeutiger Webantrag ohne ungeklärte oder gesperrte Alternativen erhält einen Direktlink. Der optionale boolesche Wert `fullyOnline` am Leistungsobjekt wird ausschließlich bei explizitem `true` als Hinweis ausgegeben. Die Verfügbarkeit dieses Feldes im produktiven BUS ist ungeklärt.

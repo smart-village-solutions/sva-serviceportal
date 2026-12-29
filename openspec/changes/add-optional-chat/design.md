@@ -1,0 +1,1 @@
+Ein natives Dialogfenster enthält die externe Chatansicht in einem eigenen Frame. Der Ursprung ist fest vorgegeben. Die Konfiguration enthält nur den Anzeigenamen und die öffentliche Konfigurations-ID. Beim Schließen wird der Frame entfernt. Ein separater Link öffnet dieselbe Ansicht bei Ladeproblemen. Der Anbieter verwaltet den Gesprächsverlauf selbst.

@@ -1326,6 +1326,11 @@ header nav .active {
 .service-detail {
   gap: 26px;
 }
+.service-tiles .row {
+  font-weight: 700;
+  font-size: 1.12rem;
+  background: var(--map);
+}
 ul.rows {
   list-style: none;
   padding: 0;
@@ -1334,4 +1339,68 @@ ul.rows {
 .rows > li > .row {
   height: 100%;
   text-decoration: none;
+}
+
+ul.service-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+ul.service-tiles > li {
+  background: var(--paper);
+  border-radius: 8px;
+}
+.rows > li:has(.list-access:not(:empty)) {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rows > li:has(.list-access:not(:empty)) > .row {
+  height: auto;
+  border: 0;
+}
+.list-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  background: var(--ice);
+  border-radius: 0 0 8px 8px;
+  overflow-wrap: anywhere;
+}
+.rows .list-access a {
+  padding-block: 8px;
+  font-weight: 700;
+}
+.list-access:empty {
+  display: none;
+}
+
+.service-tiles .list-access {
+  flex: 1;
+  align-content: flex-start;
+  background: var(--paper);
+  padding: 14px;
+  gap: 12px;
+}
+.service-summary,
+.service-office {
+  width: 100%;
+  line-height: 1.5;
+  color: var(--text);
+}
+.service-office {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.service-tiles .list-access strong {
+  font-size: 0.94rem;
+  color: var(--ink);
+  background: var(--ice);
+  padding: 6px 10px;
+  border-radius: 6px;
 }

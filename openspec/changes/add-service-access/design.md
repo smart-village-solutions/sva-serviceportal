@@ -1,0 +1,3 @@
+Die Liste bleibt unabhängig vom Zusatzabruf nutzbar. Nur sichtbare örtliche Einträge lösen begrenzte parallele Abrufe aus. Detail- und Verweisquelle müssen erfolgreich sein. Dieselbe Auflösung und Notfallsperre wie auf der Detailseite gelten. Die optionale boolesche Angabe fullyOnline ist eine Adapterannahme für Testdaten, die Verfügbarkeit im Quellsystem ist offen.
+
+POST /einstieg nimmt nur ein kleines Formular entgegen und verweist per 303 auf interne Pfade. Nur eindeutige Orte aus der aktiven Konfiguration werden vorausgewählt. Externe Verfahren bleiben eine bewusste Auswahl auf der Leistungsseite.

@@ -1,6 +1,6 @@
 import { createBus } from "@sva/bus/server";
 import { expect, test } from "vitest";
-import { readTopics } from "./topics.server";
+import { readTopics, topicPreview } from "./topics.server";
 
 test("Ortsfilter, BUS-Reihenfolge und getrennte Themenwurzeln", async () => {
   const bus = createBus({ mode: "fixture" });
@@ -30,7 +30,12 @@ test("Direkte Leistungen bleiben auf Zwischenebenen erhalten und werden nach ID 
     catalog: async () => ({ items, total: items.length }),
   };
   const [topic] = await readTopics(bus, "10577", "109394461", "10", 20);
-  expect(topic?.children).toEqual([{ id: "11", name: "Unterthema" }]);
+  expect(topic?.children).toMatchObject([{ id: "11", name: "Unterthema", count: 21 }]);
+  const preview = await topicPreview(bus, "10577", { privat: "109394461", unternehmen: "9999" });
+  expect(preview.privat).toEqual([
+    { id: "10", name: "Thema", count: 21, examples: ["Unterthema"] },
+  ]);
+  expect(preview.unternehmen).toEqual([]);
   expect(topic?.total).toBe(21);
   expect(topic?.items.map((c) => c.id)).toEqual(["20"]);
 });

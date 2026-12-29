@@ -46,6 +46,7 @@ const service = entity.extend({
   documents: records,
   textBlocks: records,
   onlineServices: records,
+  fullyOnline: z.boolean().optional().catch(undefined),
   teaser: z.unknown().optional(),
   lastUpdated: z.unknown().optional(),
 });
@@ -353,7 +354,7 @@ function checkResponse(res: Response, path: string) {
 
 export { formView, officeView, serviceView } from "./detail.ts";
 export { collectPages, directoryInitial, directoryPage } from "./pages.ts";
-export { busLink } from "./service-targets.ts";
+export { applications, busLink } from "./service-targets.ts";
 
 function transportError(err: unknown, signal: AbortSignal): BusError {
   if (signal.aborted || (err instanceof Error && err.name === "TimeoutError"))

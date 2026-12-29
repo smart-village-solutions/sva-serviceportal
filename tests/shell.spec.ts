@@ -7,7 +7,7 @@ test("Startseite, Sprunglink und Hilfe", async ({ page }) => {
   await expect(page.getByText("Zum Inhalt")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
-  await expect(page.getByRole("heading", { name: "Für Unternehmen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Für Unternehmen" })).toBeVisible();
   await expect(page.locator(".popular .row")).toHaveCount(4);
   await page.getByRole("link", { name: "Hilfe", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Hilfe und Kontakt" })).toBeVisible();

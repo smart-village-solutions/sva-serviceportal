@@ -1,5 +1,6 @@
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 import { discoveryFile } from "./discovery.server";
+import { entry } from "./entry.server";
 import { metrics } from "./monitoring.server";
 import { mapResponse } from "./office-map.server";
 import { portalContext, resolvePortal, withRegistry } from "./registry.server";
@@ -22,6 +23,7 @@ export default createServerEntry({
         if (!portal || !host) return reject(421);
         const id = portal.view.portalId;
         const path = new URL(request.url).pathname;
+        if (path === "/einstieg") return entry(request, portal.view);
         if (path === "/_usage") return metrics.usage(id, request);
         return metrics.request(id, async () => {
           if (path.startsWith("/portal-assets/")) {

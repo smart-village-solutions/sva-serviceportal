@@ -62,11 +62,7 @@ export const findInitials = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { requestPortal } = await import("./registry.server");
     const { view, connect } = requestPortal();
-    if (
-      !Object.hasOwn(view.areas, data.area) ||
-      (view.locationPolicy === "before-search" && view.defaultAreaId === data.area)
-    )
-      return [];
+    if (!searchAreaAllowed(view, data.area)) return [];
     try {
       const result = await connect().initials(data.letter, data.area, data.language);
       return [...new Set(result.items.map((x) => x.name).filter((name) => name.length <= 120))];
@@ -115,6 +111,12 @@ export function availablePage(view: View, page?: Page) {
   }
 }
 type Bus = ReturnType<typeof import("@sva/bus/server").configuredBus>;
+function searchAreaAllowed(view: View, area: string) {
+  return (
+    Object.hasOwn(view.areas, area) &&
+    (view.locationPolicy !== "before-search" || area !== view.defaultAreaId)
+  );
+}
 function requiresLocation(view: View, area: string, data: Params & { q: string }) {
   return (
     view.locationPolicy === "before-search" &&
@@ -417,4 +419,40 @@ export const retryPart = createServerFn({ method: "POST" })
       return { forms: await readForms(bus, data.service, data.area, true, fixture) };
     const name = hierarchy(view, data.area).at(-1) ?? "";
     return { office: await readOffices(bus, data.service, data.area, true, name, fixture) };
+  });
+
+const id = z.string().regex(/^\d{1,20}$/);
+export const loadAccess = createServerFn({ method: "POST" })
+  .validator(z.object({ area: id, service: id, topic: z.boolean() }))
+  .handler(async ({ data }) => {
+    const { requestPortal } = await import("./registry.server");
+    const { listAccess, topicAccess } = await import("./list-access.server");
+    const { view, connect, fixture } = requestPortal();
+    if (!Object.hasOwn(view.areas, data.area)) return null;
+    const local = data.area !== view.defaultAreaId || !view.presentation.features.location;
+    if (data.topic) {
+      if (!view.presentation.features.topics || (!local && view.locationPolicy === "before-search"))
+        return null;
+      return topicAccess(connect(), data.area, data.service, view.portalId, fixture, local);
+    }
+    if (!local || !view.presentation.features.location) return null;
+    const link = await listAccess(connect(), data.area, data.service, view.portalId, fixture).catch(
+      () => null,
+    );
+    return link ? { ...link, intro: "", office: "", multipleOffices: false } : null;
+  });
+
+export const loadTopics = createServerFn({ method: "POST" })
+  .validator(z.object({ area: id }))
+  .handler(async ({ data }) => {
+    const { requestPortal } = await import("./registry.server");
+    const { view, connect } = requestPortal();
+    if (
+      !searchAreaAllowed(view, data.area) ||
+      !availableRequest(view, data.area, "privat") ||
+      !view.presentation.navigation.includes("topics")
+    )
+      return null;
+    const { topicPreview } = await import("./topics.server");
+    return topicPreview(connect(), data.area, view.presentation.topicRoots);
   });

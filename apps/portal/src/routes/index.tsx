@@ -1,5 +1,6 @@
 import { createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
+import { Chat } from "../chat";
 import { PendingCatalog } from "../directory";
 import { HeaderTools } from "../header-tools";
 import { LocationDialog } from "../location-dialog";
@@ -125,6 +126,7 @@ function RegionBar() {
             : (view.areas[area] ?? "–")}
         </span>
         {config.features.location && <LocationDialog key={area} />}
+        <Chat key={view.portalId} />
       </div>
     </div>
   );

@@ -1,0 +1,1 @@
+Die Startseite lädt beide Themenwurzeln gemeinsam nach. Übersicht und Vorschau verwenden dieselbe lokale Schnittmenge. Pro Zweig werden eindeutige Leistungs-IDs gezählt. Direkt zugeordnete Leistungen bleiben auf ihrer Ebene. Sichtbare Karten ergänzen Details und Zuständigkeiten begrenzt parallel. Der Link zur Leistung bleibt bei Ausfall erhalten.
