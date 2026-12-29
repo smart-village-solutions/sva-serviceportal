@@ -1,0 +1,50 @@
+# Testportal mit Docker Compose
+
+Für die lokale Probe Docker mit Compose, OpenSSL, Node, die Projektabhängigkeiten und Playwright Chromium bereitstellen. Auf einem sauberen Quellstand aus dem Projektverzeichnis ausführen.
+
+```sh
+export IMAGE=sva-serviceportal:probe
+docker build --build-arg REVISION="$(git rev-parse HEAD)" --build-arg VERSION=probe -t "$IMAGE" .
+node ops/probe.mjs
+python3 -B -m unittest discover -s ops/release
+```
+
+Die Probe startet ein temporäres Projekt mit synthetischen Daten. Sie prüft TLS, Portalwechsel und Rücksicherung. Die Laufzeiten dienen als Vergleichswerte für dieses System.
+
+## Testhost einrichten
+
+In `ops/.env` nur Betriebsparameter hinterlegen. Für den regulären [Release](release.md) einen geprüften Image-Digest einsetzen. Die folgende Installation nutzt Linux und einen lokalen TLS-Zugang.
+
+```dotenv
+COMPOSE_PROJECT_NAME=sva-serviceportal-test
+COMPOSE_FILE=compose.yaml:monitor.yaml
+IMAGE=sva-serviceportal:probe
+DATA_DIR=/srv/portal/data
+PORTAL_STAGE=test
+BUS_DATA_MODE=fixture
+```
+
+1. Unter DATA_DIR getrennte Ordner anlegen. Zugriff für fremde Benutzer sperren. UID 1000 liest `state`, `policy/blocklist.json`, `secrets` und `tls` mit `privkey.pem` und `fullchain.pem`. Nur `monitor` braucht Schreibrechte für UID 1000. Prometheus schreibt als UID 65534 in `prometheus`.
+2. Im [Dateibetrieb](file-operation.md) PORTAL_STATE_DIR auf den absoluten Pfad zu `state` setzen. Domains und Medien prüfen, die vollständige Quelle aktivieren und die Sperrdatei bereitstellen. Den Ordner als Ganzes einbinden, damit atomare Wechsel sichtbar werden.
+3. Für echte Daten je Portal eine Datei `secrets/PORTAL_BUS_KEY_<ID>` mit dem Schlüssel für die SVA-BUS-API bereitstellen. ID großschreiben und Bindestriche durch Unterstriche ersetzen. BUS_DATA_MODE auf `live` setzen. Test und Produktion brauchen unabhängige Zugänge. Nach Schlüsselwechsel den Portalcontainer neu erstellen. Schlüssel aus Git, Images, Sicherungsarchiven und Ausgaben fernhalten.
+4. In `ops` mit `docker compose config --quiet` prüfen und mit `docker compose up -d` starten. Über Loopback HTTPS auf 8443 mit passendem Hostnamen und Vertrauenskette prüfen. Auf Port 9090 Prozess über `/healthz`, aktive Version und Schlüsselverfügbarkeit über `/readyz` kontrollieren. Anschließend eine Suche und einen Ortswechsel im Browser prüfen.
+5. Für einen vorhandenen Traefik optional `:edge.yaml` an COMPOSE_FILE anhängen und EDGE_NETWORK setzen. Nur der Proxy tritt dem Netz bei. Ausschließlich die konfigurierte Domain per HTTPS mit gültigem Zertifikat an `http://sva-serviceportal-test-web:8080` weiterleiten. Host erhalten, HTTP auf HTTPS umleiten, Zugriffsprotokolle ohne Suchtexte führen. Öffentlich müssen die drei Betriebswege einschließlich `/metrics` gesperrt bleiben. Testhinweis und Indexierungssperre prüfen. Die Vorschau ist öffentlich zugänglich.
+6. [Überwachung](monitoring.md) lokal auf Port 9091 prüfen. Aufbewahrung bis zu sieben Tage und 256 MB. Für den Havelland-Prüfsatz die zusammengehörigen systemd-Vorlagen aus `ops/monitoring` mit gleichem Basisnamen installieren und den Timer aktivieren. Der Dienst erwartet den oben genannten Projektnamen. Täglich um 04:15 UTC mit bis zu fünf Minuten Verzögerung ausführen. Ersten Lauf, ausbleibende Messungen und Alarmzustellung getrennt prüfen.
+
+## Konfiguration sichern und Rückkehr proben
+
+Während der Sicherung Änderungen pausieren. Aus dem Installationsordner mit Unterordnern data und ops ausführen. Für jede Sicherung einen neuen Namen verwenden. Die prüfende Stelle muss Herkunft und Prüfsumme des Archivs unabhängig absichern.
+
+```sh
+umask 077
+mkdir -p backups
+backup="backups/state-$(date -u +%Y%m%dT%H%M%SZ).tar"
+tar -cf "$backup" data/state data/policy
+sha256sum "$backup" > "$backup.sha256"
+sha256sum -c "$backup.sha256"
+python3 -B ops/release/restore_drill.py "$backup" "$VERIFIED_IMAGE_ID"
+```
+
+VERIFIED_IMAGE_ID bezeichnet die vollständige lokal geprüfte Docker-Image-ID. Die Probe liest den aktiven Stand und die Sperrliste, prüft den Datenhash und startet isolierte Container mit Testdaten. Sie prüft je Domain die Hilfe, provoziert fehlende Konfiguration und erwartet 503 mit automatischer Rückkehr. Zeiten und Versionen protokollieren. Für den vollständigen Wiederaufbau zusätzlich bearbeitbare Quelle und Medien extern sichern, leeres Ziel mit neuen Schlüsseln und Zertifikaten einrichten und den signierten Stand über das Releaseverfahren einspielen. Anschließend Datenverlust, Wiederanlaufzeit, externe Erreichbarkeit und Benachrichtigung prüfen.
+
+[Technische TSA-Probe und Referenzvergleich](../testing/tsa.md)

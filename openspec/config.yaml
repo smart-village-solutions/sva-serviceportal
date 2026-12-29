@@ -1,0 +1,9 @@
+schema: spec-driven
+context: |
+  SVA Serviceportal ist ein öffentliches Rechercheportal für Verwaltungsleistungen.
+  Spezifikationen und Aufgaben auf Deutsch verfassen. Portal, Gebiet und zuständige Stelle trennen.
+  Das Studio veröffentlicht die Konfiguration. BUS-Zugriffe erfolgen serverseitig über SVA.
+  Anträge bleiben extern. Nur synthetische Beispiele ohne Schlüssel und private Daten verwenden.
+  Werkzeugentscheidungen und bestehende Architekturentscheidungen in docs/architecture beachten.
+  Node 24, pnpm Workspaces, TypeScript strict, React, TanStack Start, KERN UX und Zod verwenden.
+  Prüfkette mit Biome, Vitest, Playwright und axe über pnpm check ausführen.

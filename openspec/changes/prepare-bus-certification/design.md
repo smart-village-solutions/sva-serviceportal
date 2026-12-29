@@ -1,0 +1,1 @@
+Nur fest vorgegebene technische Fehlermerkmale gelangen in das lokale Betriebsprotokoll. Rohdaten, Zugangsdaten und Suchwerte werden ausgelassen. Prüfdaten für Sonderfälle bleiben im Testdienst. Der automatisierte Lauf ersetzt keine Abnahme.

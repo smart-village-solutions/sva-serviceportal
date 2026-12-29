@@ -1,0 +1,1 @@
+Die deutsche Leistung bleibt Grundlage für Zuständigkeiten und örtliche Ergänzungen. Englische Fachtexte stammen ausschließlich aus der zweiten Sprachfassung derselben ID im selben Gebiet. Optionale Abfragen werden getrennt behandelt. Suchvorschläge übertragen nur den Anfangsbuchstaben. Keine Mitarbeiterdaten ohne gesicherte Sichtbarkeit.
