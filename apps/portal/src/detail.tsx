@@ -359,9 +359,9 @@ function Actions() {
                   .join(" · ")}
               </small>
             )}
-            <small id={action.key} className={result.fixture ? undefined : "sr"}>
+            <small id={action.key} className="sr">
               {result.fixture
-                ? t("Lokales Testziel · keine Antragstellung", "Local example · no application")
+                ? t("Beispiel für einen Onlinedienst", "Example online service")
                 : `${t("Externer Dienst", "External service")} · ${new URL(action.url).hostname || action.name}`}
             </small>
           </div>
@@ -425,11 +425,6 @@ export function Detail() {
         ) : (
           params.lang &&
           result.language === "de" && <p>Service information is currently available in German.</p>
-        )}
-        {result.fixture && (
-          <strong className="example">
-            {t("Beispieldaten · keine amtliche Auskunft", "Sample data · not official information")}
-          </strong>
         )}
         {result.intro && (
           <p className="official lead" lang={result.introLang}>

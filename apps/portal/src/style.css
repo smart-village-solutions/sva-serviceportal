@@ -184,11 +184,8 @@ header nav {
 .compact {
   display: none;
 }
-footer nav,
-footer small {
-  font-size: 0.875rem;
-}
 footer nav {
+  font-size: 0.875rem;
   gap: 0.5rem 1.25rem;
 }
 .license-links {
@@ -1046,10 +1043,6 @@ header nav .active {
 .lead {
   font-size: 1.125rem;
   max-width: 70ch;
-}
-.example {
-  color: var(--muted);
-  font-size: 0.92rem;
 }
 .application {
   min-width: 0;

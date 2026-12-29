@@ -18,8 +18,8 @@ function Info() {
       </h1>
       <p>
         {t(
-          "Diese lokale Vorschau enthält noch keine freigegebenen Angaben für den Betrieb. Bitte verwenden Sie nur Beispieldaten.",
-          "This local preview has no published information for production use. Please use sample data only.",
+          "Diese Informationen sind derzeit nicht verfügbar.",
+          "This information is currently unavailable.",
         )}
       </p>
       <Go>{t("Zur Startseite", "Home")}</Go>

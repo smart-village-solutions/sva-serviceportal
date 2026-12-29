@@ -1,7 +1,11 @@
 ## ADDED Requirements
 
 ### Requirement: Separate public and operational routes
-The test deployment SHALL identify the preview, prevent indexing and restrict operational endpoints to internal access.
+The test deployment SHALL prevent indexing and restrict operational endpoints to internal access without showing deployment status in the public interface.
+
+#### Scenario: Public portal view
+- **WHEN** a visitor opens a service in either supported language on the test deployment
+- **THEN** the page omits deployment and approval notices and remains excluded from indexing
 
 #### Scenario: Public monitoring request
 - **WHEN** a visitor requests metrics through the public proxy

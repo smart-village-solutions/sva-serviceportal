@@ -74,15 +74,6 @@ function Portal() {
       <Context.Provider value={{ params: target ?? params, result, displayDialog }}>
         <Header />
       </Context.Provider>
-      {result.view.testStage && !result.fixture && (
-        <div className="wrap" role="note">
-          <strong>
-            {params.lang
-              ? "Test portal · Not yet approved for official use"
-              : "Testbetrieb · Noch nicht für die amtliche Nutzung freigegeben"}
-          </strong>
-        </div>
-      )}
       {pending && !catalog && (
         <div role="status" className="loading">
           {params.lang ? "Loading…" : "Wird geladen…"}
@@ -184,7 +175,7 @@ function FooterLink({
   return page ? <Go to={{ page }}>{children}</Go> : null;
 }
 function Footer() {
-  const { t, view, lang, result } = usePortal();
+  const { t, view, lang } = usePortal();
   const links = view.footerLinks;
   return (
     <footer>
@@ -214,14 +205,6 @@ function Footer() {
             (<a href="/EUPL-1.2.txt">EUPL-1.2</a>)
           </span>
         </nav>
-        {result.fixture && (
-          <small>
-            {t(
-              "Vorschau mit Beispieldaten · keine amtliche Auskunft",
-              "Preview with sample data · no official information",
-            )}
-          </small>
-        )}
       </div>
     </footer>
   );

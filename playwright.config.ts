@@ -19,7 +19,7 @@ export default defineConfig({
       command: "node test-preview.mjs",
       url: "http://127.0.0.1:4194",
       reuseExistingServer: false,
-      env: { BUS_BB_CONNECTOR_API_KEY: "" },
+      env: { BUS_BB_CONNECTOR_API_KEY: "", PORTAL_STAGE: "test" },
     },
   ],
 });

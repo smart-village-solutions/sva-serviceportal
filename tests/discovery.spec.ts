@@ -47,3 +47,19 @@ test("Vorschau sperrt Crawler und gibt eine bereinigte Sitemap aus", async ({ re
   expect(xml).toContain("/de/orte/10577-rathenow/");
   expect(xml).not.toMatch(/ref=|suche\/|b\.localhost/);
 });
+
+test("Testbetrieb bleibt ohne sichtbaren Freigabehinweis und ohne Indexierung", async ({
+  page,
+}) => {
+  for (const host of ["http://127.0.0.1:4193", "http://127.0.0.1:4194"]) {
+    for (const lang of ["de", "en"]) {
+      await page.goto(`${host}/?area=10577&service=101688305${lang === "en" ? "&lang=en" : ""}`);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator("article h1")).toBeVisible();
+      await expect(page.locator("body")).not.toContainText(
+        /Testbetrieb|Test portal|amtliche Auskunft|official information|official use|lokales Testziel/i,
+      );
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    }
+  }
+});

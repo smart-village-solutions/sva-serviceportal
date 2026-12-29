@@ -45,7 +45,6 @@ export function portalContext(
   return {
     view: {
       ...view,
-      testStage: process.env.PORTAL_STAGE === "test",
       analytics:
         view.analytics &&
         process.env[keyName.replace("PORTAL_BUS_KEY_", "PORTAL_MATOMO_")] ===

@@ -4,7 +4,7 @@ Der Dateibetrieb benötigt eine erreichbare Teststufe und eine kontrollierte Rü
 
 ## What Changes
 
-- OCI-Image, Proxy und Testkennzeichnung
+- OCI-Image, Proxy und Indexierungssperre im Testbetrieb
 - Interne Messwerte und tägliche Referenzprüfung
 - Freigabeprüfung, Wiederanlauf und Rückkehrprobe
 
