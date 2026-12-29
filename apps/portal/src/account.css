@@ -25,7 +25,7 @@
   justify-content: center;
   max-width: 100%;
 }
-.personal-button:where(:enabled:hover) {
+.personal-button:where(:enabled:hover, a:hover) {
   background: var(--action-hover);
 }
 .personal-button:disabled {
@@ -40,6 +40,7 @@
   height: 1.25rem;
 }
 .personal-count {
+  text-align: center;
   min-width: 1.65rem;
   line-height: 1.65rem;
   border-radius: 1rem;
