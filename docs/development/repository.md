@@ -7,7 +7,7 @@ Die Projektleitung gibt Umfang und Ziel vorab frei. Für ein leeres GitHub-Repos
 - In GitHub die Beschreibung, die Themen und die Verweise auf [Support](../../SUPPORT.md) und [Sicherheit](../../SECURITY.md) prüfen. Die zuständige Rolle bestätigt vorab, dass vertrauliche Meldungen das benannte Postfach erreichen.
 - Den [CI-Workflow](../../.github/workflows/ci.yml) und [CodeQL](../../.github/workflows/codeql.yml) auf dem ersten PR prüfen. Bei parallelem CodeQL-Standardsetup die Analyseart in GitHub abstimmen. Für Forks bleiben die normalen Tests ohne Projektschlüssel nutzbar.
 - Nach dem ersten erfolgreichen Lauf die tatsächlich angezeigten Checks für `main` als Pflichtprüfungen einrichten. PRs verlangen, Force-Push und Löschung des Hauptzweigs sperren. Im aktuellen Teammodell dokumentiert die Projektleitung die Entscheidung gemäß [Reviewverfahren](release.md).
-- Dependabot prüft pnpm, GitHub Actions und Docker wöchentlich. Automatisches Zusammenführen ist nicht vorgesehen. Vor dem ersten Release die geschützten Umgebungen, Runner und den Trivy-Digest gemäß Betriebsanleitung einrichten.
+- Dependabot prüft pnpm, GitHub Actions und Docker wöchentlich. Reguläre Versionsupdates für GitHub Actions werden in einem gemeinsamen Pull Request geprüft. Sicherheitsupdates bleiben separat. Automatisches Zusammenführen ist nicht vorgesehen. Vor dem ersten Release die geschützten Umgebungen, Runner und den Trivy-Digest gemäß Betriebsanleitung einrichten.
 
 ## SonarQube Cloud
 
