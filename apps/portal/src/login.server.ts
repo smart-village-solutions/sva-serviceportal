@@ -123,8 +123,19 @@ function callback(s: Settings, url: URL, key: string, session?: Session) {
   if (url.searchParams.has("error")) return redirect(`${p.back}#login-error`);
   return complete(s, url, p);
 }
+function localForm(headers: Headers, origin: string) {
+  const source = headers.get("origin");
+  if (source === origin) return true;
+  // With Referrer-Policy: no-referrer, browser form navigations send Origin: null.
+  return (
+    source === "null" &&
+    headers.get("sec-fetch-site") === "same-origin" &&
+    headers.get("sec-fetch-mode") === "navigate" &&
+    headers.get("sec-fetch-dest") === "document"
+  );
+}
 async function action(request: Request, s: Settings, path: string, key: string) {
-  if (request.method !== "POST" || request.headers.get("origin") !== s.origin) return response(403);
+  if (request.method !== "POST" || !localForm(request.headers, s.origin)) return response(403);
   if (
     !request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") ||
     !(Number(request.headers.get("content-length")) <= 8192) ||

@@ -61,12 +61,19 @@ function handle(path: string, cookie = "", init: RequestInit = {}) {
     host,
   );
 }
-function post(path: string, cookie = "", returnTo = back, source = origin) {
+function post(
+  path: string,
+  cookie = "",
+  returnTo = back,
+  source = origin,
+  metadata: Record<string, string> = {},
+) {
   const body = new URLSearchParams({ back: returnTo }).toString();
   return handle(path, cookie, {
     method: "POST",
     body,
     headers: {
+      ...metadata,
       origin: source,
       "content-type": "application/x-www-form-urlencoded",
       "content-length": String(body.length),
@@ -146,4 +153,25 @@ test("Abbruch und Ausfall führen zurück zur Recherche", async () => {
     throw Error("offline");
   });
   expect((await post("login")).headers.get("location")).toBe(`${back}#login-error`);
+});
+
+test("Bei no-referrer nur eindeutige Formularnavigation aus derselben Origin zulassen", async () => {
+  const metadata = {
+    "sec-fetch-site": "same-origin",
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-dest": "document",
+  };
+  const send = (extra: Record<string, string>) => post("login", "", back, "null", extra);
+  const valid = await send(metadata);
+  expect(new URL(valid.headers.get("location") ?? "").origin).toBe(issuer);
+  for (const headers of [
+    {},
+    { ...metadata, "sec-fetch-site": "same-site" },
+    { ...metadata, "sec-fetch-site": "cross-site" },
+    { ...metadata, "sec-fetch-mode": "cors" },
+    { ...metadata, "sec-fetch-dest": "iframe" },
+  ]) {
+    expect((await send(headers)).status).toBe(403);
+  }
+  expect((await post("logout", "", back, "https://other.example.org", metadata)).status).toBe(403);
 });
