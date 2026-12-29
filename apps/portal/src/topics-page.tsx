@@ -1,6 +1,6 @@
-import { ArrowRight, BriefcaseBusiness, Users } from "lucide-react";
+import { BriefcaseBusiness, Users } from "lucide-react";
 import { Go, Rows, usePortal } from "./navigation";
-import "./topics.css";
+import { TopicGrid } from "./topic-grid";
 
 function TopicNavigation({ offset, total }: { offset: number; total: number }) {
   const { params, t } = usePortal();
@@ -54,16 +54,7 @@ export function TopicsPage() {
             </p>
           )}
           {topic.children.length > 0 && (
-            <ul className="topic-grid" lang="de">
-              {topic.children.map((child) => (
-                <li key={child.id}>
-                  <Go className="topic-link" to={{ page, topic: child.id }}>
-                    {child.name}
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Go>
-                </li>
-              ))}
-            </ul>
+            <TopicGrid items={topic.children} page={page === "privat" ? "privat" : "unternehmen"} />
           )}
           {topic.total > 0 && (
             <section className="stack">

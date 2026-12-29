@@ -6,6 +6,7 @@ import { MapPage } from "./map-page";
 import { Button, Go, PlaceSelector, Rows, usePortal } from "./navigation";
 import { findInitials, recall, remember } from "./research";
 import { Retry } from "./retry";
+import { TopicPreview } from "./topic-grid";
 
 function Suggestions({ text }: { text: string }) {
   const { area, lang } = usePortal();
@@ -144,28 +145,8 @@ function Home() {
           <Rows items={result.popular} />
         </section>
       )}
+      {visible("topics") && <TopicPreview />}
       {visible("az") && <Directory />}
-      {visible("topics") && (
-        <div className="pair">
-          <section className="panel stack">
-            <h2>{t("Für Bürgerinnen und Bürger", "For residents")}</h2>
-            <p>{t("Familie, Wohnen und Mobilität", "Family, housing and transport")}</p>
-            <Go to={{ page: "privat" }}>{t("Lebenslagen ansehen", "Browse life events")}</Go>
-          </section>
-          <section className="panel stack">
-            <h2>{t("Für Unternehmen", "For businesses")}</h2>
-            <p>
-              {t(
-                "Gründung, Betrieb und Genehmigungen",
-                "Starting a business, operations and permits",
-              )}
-            </p>
-            <Go to={{ page: "unternehmen" }}>
-              {t("Unternehmenslagen ansehen", "Browse business topics")}
-            </Go>
-          </section>
-        </div>
-      )}
       <LocalSupport />
     </>
   );

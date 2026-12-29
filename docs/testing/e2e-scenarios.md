@@ -138,3 +138,9 @@ Für Datenabweichungen den betroffenen Ort und die Kennung an die Fachprüfung g
 ## Direkter Antrag und externer Einstieg
 
 [Browserfälle](../../tests/service-access.spec.ts) für SP-006, SP-007 und SP-009 prüfen den [Formulareinstieg](../development/external-entry.md), die Gebietsauswahl, Themenkacheln und die Trennung von Leistungs- und Antragslink. Der Testdienst liefert bei Wohngeld zusätzlich zu Miet- und Lastenzuschuss ein weiteres Testziel. Daher beide Zwecke anhand der Linknamen und die fehlende Vorauswahl prüfen. Die positive Angabe zur vollständigen Online-Erledigung stammt ausschließlich aus einem synthetischen Beispiel. Die reale Feldbelegung bleibt zu bestätigen.
+
+## Lebenslagen und Unternehmenslagen
+
+SP-009 · [Themenwege](../../tests/topics.spec.ts) prüfen, ob der Einstieg über die Startseite ohne Kenntnis der Leistungsbezeichnung gelingt. Die ersten sechs örtlich verfügbaren Themen je Zielgruppe folgen der Reihenfolge des BUS. Beide Übersichten bleiben auch ohne die nachgeladene Vorschau verlinkt. Die [Testfälle zum Themenbaum](../../apps/portal/src/topics.test.ts) prüfen verschachtelte Zuordnungen, Doppelungen und Gebietsfremde. Eine Leistung kann in mehreren Themen vorkommen. Innerhalb eines Zweigs zählt jede ID einmal.
+
+Auf einer Leistungsübersicht mit gewähltem Ort Kurztext und Stelle mit der Detailseite vergleichen, den Ort wechseln und die neue Zuordnung prüfen. Ein ausgefallener Zusatzabruf lässt den Leistungslink erhalten. Bei mehreren Stellen zeigt die Karte einen Verweis auf die Details. [Gegenproben](../../apps/portal/src/list-access.server.test.ts) decken auch die kreisweite Ansicht und mehrdeutige Anträge ab. Ein automatisierter Durchlauf belegt keine Verbesserung der Erstauswahl durch Testpersonen.

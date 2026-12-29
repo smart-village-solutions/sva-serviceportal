@@ -28,12 +28,14 @@ export function Go({
   children,
   className,
   label,
+  description,
   title,
 }: {
   to?: Params;
   children: ReactNode;
   className?: string;
   label?: string;
+  description?: string;
   title?: string;
 }) {
   const { params, result } = usePortal();
@@ -46,7 +48,14 @@ export function Go({
   if (params.publicPath && !search.ref && !search.service)
     search.publicPath = publicPath(result.view, search);
   return (
-    <Link to="/" search={search} className={className} aria-label={label} title={title}>
+    <Link
+      to="/"
+      search={search}
+      className={className}
+      aria-label={label}
+      aria-describedby={description}
+      title={title}
+    >
       {children}
     </Link>
   );
@@ -145,11 +154,19 @@ export function Rows({ items }: { items: readonly { id: string; name: string }[]
           >
             {item.name}
           </Go>
-          {(topicPage || result.type === "results") &&
-            area !== view.defaultAreaId &&
-            view.presentation.features.location && (
-              <ListAccess key={area} area={area} service={item.id} name={item.name} lang={lang} />
-            )}
+          {(topicPage ||
+            (result.type === "results" &&
+              area !== view.defaultAreaId &&
+              view.presentation.features.location)) && (
+            <ListAccess
+              key={`${area}:${topicPage}`}
+              topic={topicPage}
+              area={area}
+              service={item.id}
+              name={item.name}
+              lang={lang}
+            />
+          )}
         </li>
       ))}
     </ul>
