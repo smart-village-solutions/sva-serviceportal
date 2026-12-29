@@ -11,6 +11,7 @@ import { createRuntime } from "@sva/portal-config/state";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { blockedTargets } from "./blocked-targets.server";
 import { concurrentReads } from "./concurrent-reads.server";
+import { loginView } from "./login.server";
 import { metrics } from "./monitoring.server";
 import { registerMap } from "./office-map.server";
 import {
@@ -51,6 +52,7 @@ export function portalContext(portal: Portal, host: string) {
   return {
     view: {
       ...view,
+      ...loginView(view.portalId, host),
       analytics: enabledAnalytics(portal),
     },
     fixture,

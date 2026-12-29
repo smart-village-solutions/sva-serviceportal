@@ -11,6 +11,7 @@ for (const file of files) {
   if (
     [
       "PORTAL_BUS_KEY_",
+      "PORTAL_OIDC_",
       "PORTAL_CONFIG_DIR",
       "BUS_BB_CONNECTOR_API_KEY",
       "bus-api.smart-village.app",

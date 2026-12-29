@@ -1404,3 +1404,18 @@ ul.service-tiles > li {
   padding: 6px 10px;
   border-radius: 6px;
 }
+
+.region .account button.place::after {
+  content: none;
+}
+.account button.place {
+  border-color: currentColor;
+  background: transparent;
+  color: var(--ink);
+  white-space: normal;
+}
+@media (max-width: 640px) {
+  .account {
+    width: 100%;
+  }
+}

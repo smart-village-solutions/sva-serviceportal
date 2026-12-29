@@ -5,6 +5,8 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
+import { parseEnv } from "node:util";
+
 const {
   PORTAL_STATE_DIR,
   PORTAL_CONFIG_DIR,
@@ -122,9 +124,14 @@ function forwardedHeaders(input) {
 async function forward(req, res, url, app) {
   const abort = new AbortController();
   res.once("close", () => abort.abort());
+  const headers = forwardedHeaders(req.headers);
+  if (url.pathname.startsWith("/auth/")) {
+    const session = req.headers.cookie?.match(/(?:^|;\s*)(__Host-portal=[\w-]+)/)?.[1];
+    if (session) headers.set("cookie", session);
+  }
   const request = new Request(url, {
     method: req.method,
-    headers: forwardedHeaders(req.headers),
+    headers,
     body: req.method === "POST" ? Readable.toWeb(req) : undefined,
     duplex: "half",
     signal: abort.signal,
@@ -148,6 +155,23 @@ export function createServers(client, app) {
   const files = indexFiles(client);
   return { main: listener((req, res) => serve(req, res, files, app)), admin: listener(control) };
 }
+export function loadLoginFile(root) {
+  const name = "portal-login.env";
+  if (!readdirSync(root).includes(name)) return;
+  const config = parseEnv(readFileSync(join(root, name), "utf8"));
+  for (const key of [
+    "PORTAL",
+    "ISSUER",
+    "CLIENT_ID",
+    "CLIENT_SECRET",
+    "REDIRECT_URI",
+    "LABEL",
+    "REGISTRATION",
+  ]) {
+    const field = `PORTAL_OIDC_${key}`;
+    process.env[field] = config[field] ?? "";
+  }
+}
 if (import.meta.main) {
   if (
     !PORTAL_STATE_DIR ||
@@ -157,6 +181,7 @@ if (import.meta.main) {
     throw new Error("Dateibetrieb oder Datenmodus fehlt");
   if (BUS_DATA_MODE === "live") {
     const root = "/run/portal-keys";
+    loadLoginFile(root);
     for (const key of readdirSync(root)) {
       if (!/^PORTAL_BUS_KEY_[A-Z][A-Z0-9_]*$/.test(key)) continue;
       process.env[key] = readFileSync(join(root, key), "utf8").trim();

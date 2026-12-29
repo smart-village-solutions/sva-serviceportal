@@ -4,6 +4,7 @@ Die [EUPL-1.2](LICENSE) gilt für den eigenen Projektcode. Prüfe bei Weitergabe
 
 | Bestandteil | Herkunft und Hinweise |
 | --- | --- |
+| Anmeldung | [openid-client](https://github.com/panva/openid-client), MIT. Die gepflegte serverseitige Bibliothek übernimmt Discovery, Codeaustausch und Prüfung signierter ID-Token. |
 | Oberfläche | KERN UX Native, [EUPL-1.2](apps/portal/public/EUPL-1.2.txt). Die Abhängigkeit enthält weitere Bestandteile wie [Fira Sans](apps/portal/public/Fira-LICENSE.txt). |
 | Schrift und Symbole | [Lato](apps/portal/public/Lato-LICENSE.txt) und [Lucide](apps/portal/public/Lucide-LICENSE.txt) |
 | Kartenprogramm | [MapLibre GL JS](apps/portal/public/MapLibre-LICENSE.txt) und [PMTiles](apps/portal/public/PMTiles-LICENSE.txt). Kartendaten und Dienste haben eigene Bedingungen. |

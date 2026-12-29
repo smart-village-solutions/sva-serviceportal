@@ -48,3 +48,23 @@ python3 -B ops/release/restore_drill.py "$backup" "$VERIFIED_IMAGE_ID"
 VERIFIED_IMAGE_ID bezeichnet die vollständige lokal geprüfte Docker-Image-ID. Die Probe liest den aktiven Stand und die Sperrliste, prüft den Datenhash und startet isolierte Container mit Testdaten. Sie prüft je Domain die Hilfe, provoziert fehlende Konfiguration und erwartet 503 mit automatischer Rückkehr. Zeiten und Versionen protokollieren. Für den vollständigen Wiederaufbau zusätzlich bearbeitbare Quelle und Medien extern sichern, leeres Ziel mit neuen Schlüsseln und Zertifikaten einrichten und den signierten Stand über das Releaseverfahren einspielen. Anschließend Datenverlust, Wiederanlaufzeit, externe Erreichbarkeit und Benachrichtigung prüfen.
 
 [Technische TSA-Probe und Referenzvergleich](../testing/tsa.md)
+
+## Optionale Anmeldung im Einzelprozess (SP-020)
+
+Der Testbetrieb ist standardmäßig anonym. Zum Aktivieren ausschließlich dem Serverprozess die folgenden Variablen zur Laufzeit übergeben. Weder in Portalpakete noch in Build-Argumente übernehmen.
+
+| Variable | Wert |
+| --- | --- |
+| PORTAL_OIDC_PORTAL | Genau eine Portal-ID aus der aktiven Konfiguration |
+| PORTAL_OIDC_ISSUER | Fester HTTPS-Issuer mit OIDC Discovery |
+| PORTAL_OIDC_CLIENT_ID | Vertraulicher Client mit Authorization Code und PKCE S256 |
+| PORTAL_OIDC_CLIENT_SECRET | Vom Betrieb geschütztes Secret für client_secret_basic |
+| PORTAL_OIDC_REDIRECT_URI | Exakt https://portal.example.org/auth/callback mit der registrierten Domain des Portals |
+| PORTAL_OIDC_LABEL | Optionaler öffentlicher Name des Zugangs |
+| PORTAL_OIDC_REGISTRATION | Nur bei bestätigter Selbstregistrierung auf 1 setzen. Die Registrierung erfolgt im Anmeldeformular des Anbieters. |
+
+Im Compose-Testbetrieb mit Live-Daten liest der Server beim Start optional `DATA_DIR/secrets/portal-login.env` aus dem vorhandenen schreibgeschützten Verzeichnis. Nur die oben genannten Felder werden übernommen. Datei außerhalb der Sicherungsarchive mit Leserecht für den Containerbenutzer verwalten. Zum Abschalten die Datei aus dem Verzeichnis nehmen und den Portalprozess neu starten.
+
+Der Proxy muss Host, Origin, Cookie und Set-Cookie erhalten. Anmeldeparameter und Cookies aus Protokollen ausschließen. Nur der Portal-Cookie wird intern an /auth/ weitergegeben. Testfälle mit und ohne Sitzung, abgebrochenem Login, falscher Domain, Rücknavigation und Kontowechsel prüfen.
+
+Anmeldevorgänge gelten fünf Minuten, Sitzungen 30 Minuten ab Anmeldung. Der Prozess hält die pseudonyme Kennung im Arbeitsspeicher. Ein Neustart beendet alle Sitzungen. Zur Deaktivierung PORTAL_OIDC_PORTAL entfernen und neu starten. Die Abmeldung gilt nur für das Portal. Eine aktive Sitzung beim Anbieter kann zur sofortigen Wiederanmeldung führen. Kein Mehrinstanzbetrieb oder dauerhafter Profilspeicher in dieser Etappe.

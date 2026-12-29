@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { createServers } from "./runtime.mjs";
+import { createServers, loadLoginFile } from "./runtime.mjs";
 
 async function listen(server) {
   server.listen(0, "127.0.0.1");
@@ -51,6 +51,10 @@ test("Statische Inhalte kommen nur aus dem Build-Index, Betriebsdaten nur vom Ko
   expect((await fetch(base, { method: "PUT" })).status).toBe(405);
   expect(await (await fetch(base, { method: "HEAD" })).text()).toBe("");
   expect(await (await fetch(base, { method: "POST", body: "test" })).text()).toBe("POST");
+  await fetch(`${base}/auth/session`, {
+    headers: { cookie: "unrelated=secret; __Host-portal=test_session" },
+  });
+  expect(app.fetch.mock.lastCall[0].headers.get("cookie")).toBe("__Host-portal=test_session");
   app.fetch.mockRejectedValueOnce(new Error("offline"));
   expect((await fetch(base)).status).toBe(500);
   vi.stubGlobal(Symbol.for("portal.registry"), () => () => undefined);
@@ -65,4 +69,33 @@ test("Statische Inhalte kommen nur aus dem Build-Index, Betriebsdaten nur vom Ko
   }
   expect((await fetch(`${control}/unknown`)).status).toBe(404);
   expect((await fetch(control, { method: "POST" })).status).toBe(405);
+});
+
+test("Die optionale Login-Datei übernimmt nur erlaubte Felder", ({ onTestFinished }) => {
+  const dir = mkdtempSync(join(tmpdir(), "portal-oidc-"));
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  for (const field of [
+    "PORTAL",
+    "ISSUER",
+    "CLIENT_ID",
+    "CLIENT_SECRET",
+    "REDIRECT_URI",
+    "LABEL",
+    "REGISTRATION",
+  ])
+    vi.stubEnv(`PORTAL_OIDC_${field}`, undefined);
+  vi.stubEnv("BUS_DATA_MODE", "fixture");
+  loadLoginFile(dir);
+  expect(process.env.PORTAL_OIDC_PORTAL).toBeUndefined();
+  writeFileSync(
+    join(dir, "portal-login.env"),
+    'PORTAL_OIDC_PORTAL=sample\nPORTAL_OIDC_LABEL="Test Login"\nBUS_DATA_MODE=live',
+  );
+  loadLoginFile(dir);
+  expect(process.env.PORTAL_OIDC_PORTAL).toBe("sample");
+  expect(process.env.PORTAL_OIDC_LABEL).toBe("Test Login");
+  expect(process.env.BUS_DATA_MODE).toBe("fixture");
 });

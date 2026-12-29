@@ -13,6 +13,6 @@ test("HTTP-Testdienst unterscheidet Störungen und leere Listen", async ({ page 
   await page.goto("/");
   await page.getByLabel("Ihr Anliegen").fill("test-delay");
   await page.getByLabel("Ihr Anliegen").press("Enter");
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Wird geladen…" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Wohngeld erstmalig/ })).toBeVisible();
 });
