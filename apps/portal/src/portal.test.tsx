@@ -184,7 +184,7 @@ test("Kopfzeile und Ladezustand folgen dem Ziel der Navigation", async () => {
   const html = shell(result, params);
   expect(html).toContain("Hauptnavigation");
   expect(html).toContain("Rathenow");
-  expect(html).toContain("Verfügbare Gebiete");
+  expect(html).toContain("<output>Verfügbare Gebiete</output>");
   expect(html).toContain("Dunklen Modus einschalten");
   expect(html).toContain("English");
   const target = { ...params, page: "az", letter: "W" } as const;

@@ -90,7 +90,9 @@ export function LocationDialog() {
             </form>
           </search>
           {pending ? (
-            <p role="status">{t("Orte werden gesucht…", "Searching…")}</p>
+            <p>
+              <output>{t("Orte werden gesucht…", "Searching…")}</output>
+            </p>
           ) : (
             <SuggestionsList suggestions={suggestions} choose={choose} />
           )}
@@ -112,7 +114,11 @@ function SuggestionStatus({
           "No matching location in this portal. Check your entry.",
         );
   }
-  return <p role="status">{message}</p>;
+  return (
+    <p>
+      <output>{message}</output>
+    </p>
+  );
 }
 function SuggestionsList({
   suggestions,
