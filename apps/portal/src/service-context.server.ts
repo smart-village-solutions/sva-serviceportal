@@ -23,14 +23,24 @@ function generated(matches: Row[], link: Target, url: string) {
   const original = matches.length === 1 ? matches[0] : undefined;
   return { ...original, url, name: link.name || original?.name };
 }
+function remainingTargets(rows: Row[], blocked: (url: string) => boolean) {
+  const chosen: Row[] = [];
+  let linkBlocked = false,
+    unresolved = false;
+  for (const row of rows) {
+    if (blocked(busLink(row.url))) linkBlocked = true;
+    else if (dynamic(row)) unresolved = true;
+    else chosen.push(row);
+  }
+  return { chosen, linkBlocked, unresolved };
+}
 export function resolveTargets(
   rows: Row[],
   links: Target[] | null,
   blocked: (url: string) => boolean,
 ) {
   const chosen: Row[] = [];
-  let linkBlocked = false,
-    unresolved = false;
+  let linkBlocked = false;
   const handled = new Set<Row>();
   for (const link of links ?? []) {
     const url = busLink(link.url);
@@ -43,13 +53,15 @@ export function resolveTargets(
     }
     chosen.push(generated(matches, link, url));
   }
-  for (const row of rows) {
-    if (handled.has(row)) continue;
-    if (blocked(busLink(row.url))) linkBlocked = true;
-    else if (dynamic(row)) unresolved = true;
-    else chosen.push(row);
-  }
-  return { chosen, linkBlocked, unresolved };
+  const remaining = remainingTargets(
+    rows.filter((row) => !handled.has(row)),
+    blocked,
+  );
+  return {
+    chosen: chosen.concat(remaining.chosen),
+    linkBlocked: linkBlocked || remaining.linkBlocked,
+    unresolved: remaining.unresolved,
+  };
 }
 
 export function onlineInfo(items: Online[], ids: string[]) {

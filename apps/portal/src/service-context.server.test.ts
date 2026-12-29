@@ -110,3 +110,17 @@ test("Fehlende Übersetzung, zentrale Links und regionale Ergänzungen bleiben e
   ]);
   expect(result.sections[0]?.references[0]?.url).toBe("https://example.org/");
 });
+
+test("Aufgelöste Ziele bleiben vor statischen Angeboten, Sperren und offene Parameter bleiben sichtbar", () => {
+  const other = { url: "https://other.example/", name: "Weitere Hilfe" };
+  const denied = { url: "https://blocked.example/", name: "Gesperrt" };
+  const dynamic = { url: "https://forms.example/{id}", name: "Offen" };
+  const result = resolveTargets(
+    [other, denied, source, dynamic],
+    [target],
+    (url) => url === denied.url,
+  );
+  expect(result.chosen.map((item) => item.url)).toEqual([target.url, other.url]);
+  expect(result.linkBlocked).toBe(true);
+  expect(result.unresolved).toBe(true);
+});

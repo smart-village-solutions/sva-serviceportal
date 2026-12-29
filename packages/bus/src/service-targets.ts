@@ -17,6 +17,13 @@ const examples = new Map([
   ["8010", "gewerbe"],
 ]);
 
+function actionKey(name: string, url: string, parameters: unknown) {
+  return JSON.stringify([name, url, parameters ?? []], (_field, value: unknown) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : value,
+  );
+}
 export function applications(
   rows: readonly Record<string, unknown>[],
   area: string,
@@ -28,27 +35,16 @@ export function applications(
     if (!url) continue;
     const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : url;
     const id = typeof row.id === "string" ? row.id : "";
-    const key = JSON.stringify(
-      [name, url, row.configurationParameters ?? []],
-      (_field, value: unknown) =>
-        value && typeof value === "object" && !Array.isArray(value)
-          ? Object.fromEntries(
-              Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-            )
-          : value,
-    );
-    const existing = unique.get(key);
-    if (existing) {
-      if (id && !existing.sourceIds.includes(id)) existing.sourceIds.push(id);
-      continue;
-    }
-    unique.set(key, {
+    const key = actionKey(name, url, row.configurationParameters);
+    const action: Action = unique.get(key) ?? {
       name,
       url: preview
         ? `/beispiel.html?art=${encodeURIComponent(examples.get(id) ?? id)}&area=${encodeURIComponent(area)}`
         : url,
-      sourceIds: id ? [id] : [],
-    });
+      sourceIds: [],
+    };
+    if (id && !action.sourceIds.includes(id)) action.sourceIds.push(id);
+    unique.set(key, action);
   }
   return { actions: [...unique.values()] };
 }
