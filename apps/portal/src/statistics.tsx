@@ -9,18 +9,22 @@ function countResult(result: ReturnType<typeof usePortal>["result"], offset?: st
     if (result.list.total === 0) count("search_empty");
   }
 }
+type Visit = { area: string; lang: string; result: ReturnType<typeof usePortal>["result"] };
+function countChanges(last: Visit | null, { result, lang }: Visit) {
+  if (!last) count("portal_open");
+  else {
+    if (last.area !== result.area && result.type !== "invalid-area") count("location_change");
+    if (last.lang !== lang) count("language_change");
+  }
+}
 export function Statistics() {
-  const { view, params, result, lang } = usePortal();
-  const previous = useRef<{ area: string; lang: string; result: typeof result } | null>(null);
+  const { params, result, lang } = usePortal();
+  const previous = useRef<Visit | null>(null);
   useEffect(() => {
     const last = previous.current;
     if (last?.result === result && last.lang === lang) return;
     previous.current = { area: result.area, lang, result };
-    if (!last) count("portal_open");
-    else {
-      if (last.area !== result.area && result.type !== "invalid-area") count("location_change");
-      if (last.lang !== lang) count("language_change");
-    }
+    countChanges(last, previous.current);
     countResult(result, params.offset);
   }, [lang, result, params.offset]);
   useEffect(() => {
@@ -33,13 +37,24 @@ export function Statistics() {
     document.addEventListener("click", click);
     return () => document.removeEventListener("click", click);
   }, []);
+  useMatomo();
+  return null;
+}
+// Nur die Seitenart, keine Orts-, Such-, Dienst- oder sonstigen URL-Parameter.
+function analyticsPage(params: ReturnType<typeof usePortal>["params"]) {
+  if (params.service) return "leistung";
+  if (params.office) return "behoerde";
+  return params.page ?? "start";
+}
+function useMatomo() {
+  const { view, params, result, lang } = usePortal();
   const endpoint = view.analytics?.endpoint;
   const site = view.analytics?.siteId;
-  const page = params.service ? "leistung" : params.office ? "behoerde" : (params.page ?? "start");
+  const page = analyticsPage(params);
   const valid = result.type === "page" || result.type === "detail";
+
   useEffect(() => {
     if (!valid || !site || !endpoint || navigator.doNotTrack === "1") return;
-    // Nur die Seitenart, keine Orts-, Such-, Dienst- oder sonstigen URL-Parameter.
     const body = new URLSearchParams({
       idsite: String(site),
       rec: "1",
@@ -56,5 +71,4 @@ export function Statistics() {
       mode: "cors",
     }).catch(() => {});
   }, [valid, site, endpoint, page, lang]);
-  return null;
 }

@@ -99,6 +99,21 @@ export function LocationDialog() {
     </>
   );
 }
+function SuggestionStatus({ suggestions }: { suggestions: NonNullable<Suggestions> | undefined }) {
+  const { t } = usePortal();
+  return (
+    <p role="status">
+      {suggestions
+        ? suggestions.items.length
+          ? t("Passende Orte", "Matching locations")
+          : t(
+              "Kein passender Ort im Portal. Prüfen Sie Ihre Eingabe.",
+              "No matching location in this portal. Check your entry.",
+            )
+        : t("Verfügbare Gebiete", "Available areas")}
+    </p>
+  );
+}
 function SuggestionsList({
   suggestions,
   choose,
@@ -121,16 +136,7 @@ function SuggestionsList({
     orderedAreas(view).map(([id, name]) => ({ id, name, kind: "", parent: "" }));
   return (
     <>
-      <p role="status">
-        {suggestions
-          ? options.length
-            ? t("Passende Orte", "Matching locations")
-            : t(
-                "Kein passender Ort im Portal. Prüfen Sie Ihre Eingabe.",
-                "No matching location in this portal. Check your entry.",
-              )
-          : t("Verfügbare Gebiete", "Available areas")}
-      </p>
+      <SuggestionStatus suggestions={suggestions} />
       {suggestions?.truncated && (
         <p>{t("Bitte grenzen Sie Ihre Suche ein.", "Please narrow your search.")}</p>
       )}

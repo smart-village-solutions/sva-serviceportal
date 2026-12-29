@@ -3,7 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OfficeRows } from "./detail";
 import { Context } from "./navigation";
-import { loadPortal, type Params, type Result, remember } from "./research";
+import {
+  loadPortal,
+  type Params,
+  type Result,
+  remember,
+  sameCatalogContext,
+  trackLetter,
+} from "./research";
 import { seoHead, statusOf } from "./seo";
 import { Content } from "./views";
 
@@ -107,4 +114,43 @@ test("Ein gesperrter Terminlink darf bei einer einzelnen Website den Warnhinweis
   expect(html).toContain("vorübergehend deaktiviert");
   expect(html).toContain(url);
   expect(html).not.toContain("office-link");
+});
+
+test("A–Z blättert nur im sichtbaren Orts- und Sprachkontext", async () => {
+  const params = { page: "az", area: "10577", letter: "W" } as const;
+  const result = await loadPortal(params);
+  if (result.type !== "page") throw Error("Katalog fehlt");
+  const rows = Array.from({ length: 21 }, (_, i) => ({ id: String(i), name: `W${i}` }));
+  const dispose = trackLetter(params, {
+    ...result,
+    catalog: { ...result.catalog, letterRows: rows, total: 21 },
+  });
+  expect(dispose).toBeDefined();
+  const next = { ...params, offset: "20" };
+  try {
+    expect(await loadPortal(next)).toMatchObject({ catalog: { items: [rows[20]], offset: 20 } });
+    for (const change of [
+      { area: "10688" },
+      { lang: "en" },
+      { service: "1" },
+      { office: "1" },
+      { ref: "x" },
+      { page: "orte" },
+    ] as const)
+      expect(sameCatalogContext(params, { ...next, ...change })).toBe(false);
+    expect(await loadPortal({ ...next, letter: "G" })).not.toMatchObject({
+      catalog: { items: [rows[20]] },
+    });
+  } finally {
+    dispose?.();
+  }
+  expect(await loadPortal(next)).not.toMatchObject({ catalog: { items: [rows[20]] } });
+});
+test("Allgemeine Hilfe ist an den Ort gebunden", async () => {
+  const local = { area: "10678", service: "109331308" };
+  const html = render(await loadPortal(local), local);
+  expect(html).toContain("Beispielverwaltung Wustermark");
+  expect(html).toContain("/beispiel.html?art=hilfe");
+  const other = { area: "10640", service: "100036813" };
+  expect(render(await loadPortal(other), other)).not.toContain("Allgemeine Hilfe");
 });

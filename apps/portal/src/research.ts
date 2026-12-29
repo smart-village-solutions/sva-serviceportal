@@ -316,14 +316,19 @@ export function trackLetter(params: Params, result: Result) {
     if (visibleLetter === active) visibleLetter = undefined;
   };
 }
-function isLetterPageChange(params: Params, next: Params) {
+export function sameCatalogContext(params: Params, next: Params) {
   return (
     next.page === "az" &&
     !next.service &&
     !next.ref &&
     !next.office &&
     params.lang === next.lang &&
-    params.area === next.area &&
+    params.area === next.area
+  );
+}
+function isLetterPageChange(params: Params, next: Params) {
+  return (
+    sameCatalogContext(params, next) &&
     params.letter === next.letter &&
     params.offset !== next.offset
   );
