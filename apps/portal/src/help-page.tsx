@@ -172,8 +172,7 @@ function ContactLink({ children, feedback = false }: { children: string; feedbac
   return <a href={href}>{children}</a>;
 }
 function More({ id }: { id: string }) {
-  const { t, view } = usePortal();
-  const links = view.footerLinks;
+  const { t } = usePortal();
   switch (id) {
     case "suche":
       return (
@@ -211,6 +210,14 @@ function More({ id }: { id: string }) {
       );
     case "online-problem":
       return <a href="#fehler-melden">{t("Fehler melden", "Report a problem")}</a>;
+    default:
+      return <SupportLinks id={id} />;
+  }
+}
+function SupportLinks({ id }: { id: string }) {
+  const { t, view } = usePortal();
+  const links = view.footerLinks;
+  switch (id) {
     case "einstellungen":
       return <Settings />;
     case "barriere-melden":

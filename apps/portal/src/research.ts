@@ -114,6 +114,63 @@ export function availablePage(view: View, page?: Page) {
       return true;
   }
 }
+type Bus = ReturnType<typeof import("@sva/bus/server").configuredBus>;
+function requiresLocation(view: View, area: string, data: Params & { q: string }) {
+  return (
+    view.locationPolicy === "before-search" &&
+    area === view.defaultAreaId &&
+    Boolean(
+      data.q ||
+        data.service ||
+        ["az", "privat", "unternehmen", "suche", "start"].includes(data.page ?? "start"),
+    )
+  );
+}
+async function serviceDetail(
+  bus: Bus,
+  view: View,
+  area: string,
+  id: string,
+  fixture: boolean,
+  english: boolean,
+) {
+  const { readService } = await import("./registry.server");
+  const read = (target: string) =>
+    readService(
+      bus,
+      id,
+      target,
+      target !== view.defaultAreaId || !view.presentation.features.location,
+      fixture,
+      hierarchy(view, target),
+      english,
+    );
+  const parent = view.areaParents[area];
+  const compare =
+    parent && view.areas[area]?.endsWith(")") && !view.areas[parent]?.startsWith("Amt ");
+  const [detail, other] = await Promise.all([
+    read(area),
+    compare ? read(parent).catch(() => null) : null,
+  ]);
+  const canonicalArea = parent && other && identical(detail, other) ? parent : area;
+  return { canonicalArea, ...detail };
+}
+async function searchServices(bus: Bus, area: string, data: Params & { q: string }) {
+  const offset = Number(data.offset ?? 0);
+  const response = await bus.search(data.q, area, offset, 20, data.lang);
+  return {
+    total: response.total,
+    items: [...new Map(response.items.map((item) => [item.id, item])).values()],
+    offset,
+    received: response.items.length,
+  };
+}
+function availableRequest(view: View, area: string, page?: Page) {
+  return (
+    availablePage(view, page) &&
+    (view.presentation.features.location || area === view.defaultAreaId)
+  );
+}
 const queryPortal = createServerFn({ method: "POST" })
   .validator(schema.extend({ q: z.string().trim().max(120) }))
   .handler(async ({ data }) => {
@@ -122,59 +179,25 @@ const queryPortal = createServerFn({ method: "POST" })
     const { waitTime, missingService } = await import("./registry.server");
     const area = data.area ?? view.defaultAreaId;
     const context = { view, area, fixture, origin, indexable };
-    if (
-      !availablePage(view, data.page) ||
-      (!view.presentation.features.location && area !== view.defaultAreaId)
-    )
+    if (!availableRequest(view, area, data.page))
       return { ...context, type: "failure", missing: true, wait: 0, attempt: Date.now() } as const;
     if (!Object.hasOwn(view.areas, area)) return { ...context, type: "invalid-area" } as const;
     try {
       const bus = connect();
-      if (
-        view.locationPolicy === "before-search" &&
-        area === view.defaultAreaId &&
-        (data.q ||
-          data.service ||
-          data.page === "az" ||
-          data.page === "privat" ||
-          data.page === "unternehmen" ||
-          data.page === "suche" ||
-          !data.page ||
-          data.page === "start")
-      )
-        return { ...context, type: "required" } as const;
+      if (requiresLocation(view, area, data)) return { ...context, type: "required" } as const;
       if (data.service) {
-        const { readService } = await import("./registry.server");
-        const id = data.service;
-        const read = (target: string) =>
-          readService(
-            bus,
-            id,
-            target,
-            target !== view.defaultAreaId || !view.presentation.features.location,
-            fixture,
-            hierarchy(view, target),
-            data.lang === "en",
-          );
-        const parent = view.areaParents[area];
-        const compare =
-          parent && view.areas[area]?.endsWith(")") && !view.areas[parent]?.startsWith("Amt ");
-        const [detail, other] = await Promise.all([
-          read(area),
-          compare ? read(parent).catch(() => null) : null,
-        ]);
-        const canonicalArea = parent && other && identical(detail, other) ? parent : area;
-        return { ...context, type: "detail", canonicalArea, ...detail } as const;
+        const detail = await serviceDetail(
+          bus,
+          view,
+          area,
+          data.service,
+          fixture,
+          data.lang === "en",
+        );
+        return { ...context, type: "detail", ...detail } as const;
       }
       if (data.q) {
-        const offset = Number(data.offset ?? 0);
-        const response = await bus.search(data.q, area, offset, 20, data.lang);
-        const list = {
-          total: response.total,
-          items: [...new Map(response.items.map((item) => [item.id, item])).values()],
-          offset,
-          received: response.items.length,
-        };
+        const list = await searchServices(bus, area, data);
         return { ...context, type: "results", list } as const;
       }
       const directory = await getDirectory(bus, area, data, view);
@@ -199,14 +222,10 @@ function identical(a: Information, b: Information) {
 }
 export type Result = Awaited<ReturnType<typeof queryPortal>>;
 
-async function getDirectory(
-  bus: ReturnType<typeof import("@sva/bus/server").configuredBus>,
-  area: string,
-  params: Params,
-  view: View,
-) {
+async function readCatalog(bus: Bus, area: string, params: Params) {
   const { page } = params;
   const { directoryPage } = await import("@sva/bus/server");
+
   const catalog =
     page === "az"
       ? await directoryPage(
@@ -222,14 +241,12 @@ async function getDirectory(
           letters: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"],
           offset: 0,
         };
-  const ids = view.presentation.navigation.includes("popular") ? view.popularServiceIds : [];
-  const popular: { id: string; name: string }[] = [];
-  if (!page || page === "start") {
-    for (const id of new Set(ids)) {
-      const entry = catalog.items.find((item) => item.id === id) ?? (await bus.service(id, area));
-      popular.push({ id, name: entry.name });
-    }
-  }
+  return catalog;
+}
+async function getDirectory(bus: Bus, area: string, params: Params, view: View) {
+  const { page } = params;
+  const catalog = await readCatalog(bus, area, params);
+  const popular = await popularServices(bus, area, page, view, catalog.items);
   const offset = Number(params.offset ?? 0);
   const topics =
     page === "privat" || page === "unternehmen"
@@ -253,6 +270,35 @@ async function getDirectory(
       : null;
   return { catalog, popular, topics, officeDirectory };
 }
+
+async function popularService(bus: Bus, id: string, area: string) {
+  const { missingService } = await import("./registry.server");
+  try {
+    return await bus.service(id, area);
+  } catch (error) {
+    // Eine gelöschte Empfehlung macht die Startseite nicht zur fehlenden Seite.
+    if (!missingService(error)) throw error;
+    return null;
+  }
+}
+async function popularServices(
+  bus: Bus,
+  area: string,
+  page: Params["page"],
+  view: View,
+  items: ReadonlyArray<{ id: string; name: string }>,
+) {
+  const ids = view.presentation.navigation.includes("popular") ? view.popularServiceIds : [];
+
+  const popular: { id: string; name: string }[] = [];
+  if (!page || page === "start") {
+    for (const id of new Set(ids)) {
+      const entry = items.find((item) => item.id === id) ?? (await popularService(bus, id, area));
+      if (entry) popular.push({ id, name: entry.name });
+    }
+  }
+  return popular;
+}
 // Only the rendered letter list can be paged without a new server request.
 // On unmount, reload, letter change or location change we always read fresh data.
 let visibleLetter: { params: Params; result: Extract<Result, { type: "page" }> } | undefined;
@@ -270,16 +316,21 @@ export function trackLetter(params: Params, result: Result) {
     if (visibleLetter === active) visibleLetter = undefined;
   };
 }
+function isLetterPageChange(params: Params, next: Params) {
+  return (
+    next.page === "az" &&
+    !next.service &&
+    !next.ref &&
+    !next.office &&
+    params.lang === next.lang &&
+    params.area === next.area &&
+    params.letter === next.letter &&
+    params.offset !== next.offset
+  );
+}
 function turnPage(next: Params) {
-  if (!visibleLetter || next.page !== "az" || next.service || next.ref || next.office) return;
-  const { params, result } = visibleLetter;
-  if (
-    params.lang !== next.lang ||
-    params.area !== next.area ||
-    params.letter !== next.letter ||
-    params.offset === next.offset
-  )
-    return;
+  if (!visibleLetter || !isLetterPageChange(visibleLetter.params, next)) return;
+  const { result } = visibleLetter;
   const rows = result.catalog.letterRows;
   const offset = Number(next.offset ?? 0);
   if (!rows || offset % 20 !== 0 || offset >= rows.length) return;
@@ -298,7 +349,14 @@ export async function loadPortal(params: Params): Promise<Result> {
   const key = `${result.area}-${params.lang ?? "de"}`;
   const visited = recent.pages.get(key) ?? new Map<number, string[]>();
   recent.pages.set(key, visited);
+  return filterVisited(result, visited);
+}
+function filterVisited(
+  result: Extract<Result, { type: "results" }>,
+  visited: Map<number, string[]>,
+) {
   const { list } = result;
+
   const seen = new Set<string>();
   for (const [offset, ids] of visited) {
     if (offset < list.offset) for (const id of ids) seen.add(id);

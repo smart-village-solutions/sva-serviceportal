@@ -21,7 +21,7 @@ function TopicNavigation({ offset, total }: { offset: number; total: number }) {
 }
 
 export function TopicsPage() {
-  const { params, result, t, lang } = usePortal();
+  const { params, result, t } = usePortal();
   if (result.type !== "page") return null;
   const topic = result.topics[0];
   const page = params.page;
@@ -29,22 +29,10 @@ export function TopicsPage() {
     page === "privat"
       ? t("Für Bürgerinnen und Bürger", "For residents")
       : t("Für Unternehmen", "For businesses");
-  const Icon = page === "privat" ? Users : BriefcaseBusiness;
+
   return (
     <>
-      {topic?.ancestors.length ? (
-        <nav className="topic-trail" aria-label={t("Themenpfad", "Topic path")}>
-          {topic.ancestors.map(({ id, name }, index) => (
-            <Go key={id} to={{ page, topic: index ? id : undefined }}>
-              <span lang={index ? "de" : lang}>{index ? name : title}</span>
-            </Go>
-          ))}
-        </nav>
-      ) : null}
-      <h1 className="with-icon">
-        <Icon aria-hidden="true" />
-        {topic?.ancestors.length ? <span lang="de">{topic.name}</span> : title}
-      </h1>
+      <TopicHeading title={title} />
       {!topic ? (
         <section className="info stack">
           <p>
@@ -97,6 +85,30 @@ export function TopicsPage() {
         <Go to={{ page: "suche" }}>{t("Leistung suchen", "Find a service")}</Go>
         <Go to={{ page: "az" }}>{t("Leistungen von A–Z", "Services A–Z")}</Go>
       </section>
+    </>
+  );
+}
+function TopicHeading({ title }: { title: string }) {
+  const { params, result, t, lang } = usePortal();
+  if (result.type !== "page") return null;
+  const topic = result.topics[0];
+  const page = params.page;
+  const Icon = page === "privat" ? Users : BriefcaseBusiness;
+  return (
+    <>
+      {topic?.ancestors.length ? (
+        <nav className="topic-trail" aria-label={t("Themenpfad", "Topic path")}>
+          {topic.ancestors.map(({ id, name }, index) => (
+            <Go key={id} to={{ page, topic: index ? id : undefined }}>
+              <span lang={index ? "de" : lang}>{index ? name : title}</span>
+            </Go>
+          ))}
+        </nav>
+      ) : null}
+      <h1 className="with-icon">
+        <Icon aria-hidden="true" />
+        {topic?.ancestors.length ? <span lang="de">{topic.name}</span> : title}
+      </h1>
     </>
   );
 }

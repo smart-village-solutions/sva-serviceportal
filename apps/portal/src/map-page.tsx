@@ -74,18 +74,18 @@ function Locations({ entries, selected }: { entries: Entry[]; selected: string }
     </div>
   );
 }
-export function MapPage() {
-  const { view, area, params, t } = usePortal();
-  const [highlight, setHighlight] = useState("");
-  const entries = Object.entries(view.areas)
+function locationEntries(view: Result["view"]) {
+  return Object.entries(view.areas)
     .filter(([id]) => id !== view.defaultAreaId)
     .sort((a, b) => a[1].localeCompare(b[1], "de"));
+}
+export function MapPage() {
+  const { view, area, params, t } = usePortal();
+
+  const entries = locationEntries(view);
   const towns = view.geography.geometry?.shapes ?? [];
   const map = params.page === "karte" && towns.length > 0;
-  const rest = entries.filter(([id]) => !towns.some((s) => s.id === id));
-  const offices = rest.filter(([, name]) => name.startsWith("Amt "));
-  const villages = rest.filter(([, name]) => !name.startsWith("Amt "));
-  const selected = towns.some((s) => s.id === area) ? area : (view.areaParents[area] ?? "");
+
   return (
     <>
       <h1>
@@ -100,52 +100,7 @@ export function MapPage() {
         )}
       </p>
       {towns.length > 0 ? (
-        <>
-          <div className={map ? "map-layout" : undefined}>
-            {map && (
-              <MunicipalMap
-                towns={towns}
-                selected={selected}
-                highlight={highlight}
-                setHighlight={setHighlight}
-              />
-            )}
-            <section className="info stack">
-              <h2>{t("Städte und Gemeinden", "Towns and municipalities")}</h2>
-              <div className="town-list" lang="de">
-                {towns.map(({ id, name }, i) => (
-                  <Link
-                    to="/"
-                    search={{ area: id, lang: params.lang }}
-                    key={id}
-                    onMouseEnter={() => setHighlight(id)}
-                    onMouseLeave={() => setHighlight("")}
-                    onFocus={() => setHighlight(id)}
-                    onBlur={() => setHighlight("")}
-                    className={
-                      highlight === id ? "highlight" : selected === id ? "selected" : undefined
-                    }
-                  >
-                    {map && <span aria-hidden="true">{i + 1}</span>}
-                    {name}
-                  </Link>
-                ))}
-              </div>
-            </section>
-          </div>
-          {offices.length > 0 && (
-            <section className="stack">
-              <h2>{t("Ämter", "Administrative associations")}</h2>
-              <Locations entries={offices} selected={area} />
-            </section>
-          )}
-          {villages.length > 0 && (
-            <section className="stack">
-              <h2>{t("Weitere Orte und Ortsteile", "Other locations and districts")}</h2>
-              <Locations entries={villages} selected={area} />
-            </section>
-          )}
-        </>
+        <Municipalities towns={towns} entries={entries} map={map} />
       ) : (
         <>
           <p>
@@ -168,6 +123,70 @@ export function MapPage() {
         <Go to={{ area: view.defaultAreaId }}>
           {t("Ohne Ortsauswahl fortfahren", "Continue without a location")}
         </Go>
+      )}
+    </>
+  );
+}
+function Municipalities({
+  towns,
+  entries,
+  map,
+}: {
+  towns: Town[];
+  entries: [string, string][];
+  map: boolean;
+}) {
+  const { view, area, params, t } = usePortal();
+  const [highlight, setHighlight] = useState("");
+  const rest = entries.filter(([id]) => !towns.some((s) => s.id === id));
+  const offices = rest.filter(([, name]) => name.startsWith("Amt "));
+  const villages = rest.filter(([, name]) => !name.startsWith("Amt "));
+  const selected = towns.some((s) => s.id === area) ? area : (view.areaParents[area] ?? "");
+  return (
+    <>
+      <div className={map ? "map-layout" : undefined}>
+        {map && (
+          <MunicipalMap
+            towns={towns}
+            selected={selected}
+            highlight={highlight}
+            setHighlight={setHighlight}
+          />
+        )}
+        <section className="info stack">
+          <h2>{t("Städte und Gemeinden", "Towns and municipalities")}</h2>
+          <div className="town-list" lang="de">
+            {towns.map(({ id, name }, i) => (
+              <Link
+                to="/"
+                search={{ area: id, lang: params.lang }}
+                key={id}
+                onMouseEnter={() => setHighlight(id)}
+                onMouseLeave={() => setHighlight("")}
+                onFocus={() => setHighlight(id)}
+                onBlur={() => setHighlight("")}
+                className={
+                  highlight === id ? "highlight" : selected === id ? "selected" : undefined
+                }
+              >
+                {map && <span aria-hidden="true">{i + 1}</span>}
+                {name}
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+      {offices.length > 0 && (
+        <section className="stack">
+          <h2>{t("Ämter", "Administrative associations")}</h2>
+          <Locations entries={offices} selected={area} />
+        </section>
+      )}
+      {villages.length > 0 && (
+        <section className="stack">
+          <h2>{t("Weitere Orte und Ortsteile", "Other locations and districts")}</h2>
+          <Locations entries={villages} selected={area} />
+        </section>
       )}
     </>
   );

@@ -6,6 +6,7 @@ import {
   formView,
   officeView,
 } from "@sva/bus/server";
+
 import { createRuntime } from "@sva/portal-config/state";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { blockedTargets } from "./blocked-targets.server";
@@ -29,10 +30,15 @@ export function requestPortal() {
   if (!portal) throw Error("Portal nicht verfügbar");
   return portalContext(portal, getRequestHeader("host") ?? "");
 }
-export function portalContext(
-  portal: NonNullable<ReturnType<NonNullable<typeof resolvePortal>>>,
-  host: string,
-) {
+type Portal = NonNullable<ReturnType<NonNullable<typeof resolvePortal>>>;
+function enabledAnalytics({ view, keyName }: Portal) {
+  return view.analytics &&
+    process.env[keyName.replace("PORTAL_BUS_KEY_", "PORTAL_MATOMO_")] ===
+      `${view.analytics.endpoint}#${view.analytics.siteId}`
+    ? view.analytics
+    : null;
+}
+export function portalContext(portal: Portal, host: string) {
   const { view, keyName, primaryDomain, discovery } = portal;
   const local =
     primaryDomain === "127.0.0.1" ||
@@ -45,12 +51,7 @@ export function portalContext(
   return {
     view: {
       ...view,
-      analytics:
-        view.analytics &&
-        process.env[keyName.replace("PORTAL_BUS_KEY_", "PORTAL_MATOMO_")] ===
-          `${view.analytics.endpoint}#${view.analytics.siteId}`
-          ? view.analytics
-          : null,
+      analytics: enabledAnalytics(portal),
     },
     fixture,
     origin,
@@ -167,6 +168,34 @@ async function helpFor(
     website: site && fixture ? "/beispiel.html?art=hilfe" : site,
   };
 }
+function officeMapId(
+  host: string,
+  fixture: boolean,
+  source: Parameters<typeof registerMap>[0] | null,
+) {
+  const mapView = resolvePortal?.(host)?.view;
+  return source &&
+    !fixture &&
+    process.env.PORTAL_OFFICE_MAPS !== "off" &&
+    mapView?.geography.service === "mapstick"
+    ? registerMap(source, host, mapView)
+    : "";
+}
+function filterOfficeLinks(
+  office: ReturnType<typeof officeView>,
+  blocked: ReturnType<typeof emergencyFilter>,
+) {
+  let linkBlocked = false;
+  function filter(value: string) {
+    if (!blocked(value)) return value;
+    linkBlocked = true;
+    return "";
+  }
+  office.appointment = filter(office.appointment);
+  for (const c of office.contacts) c.url = filter(c.url);
+  for (const a of office.addresses) a.directionsUrl = filter(a.directionsUrl);
+  return linkBlocked;
+}
 export function withOfficeMap(
   office: ReturnType<typeof officeView>,
   host: string,
@@ -174,28 +203,11 @@ export function withOfficeMap(
   fixture: boolean,
   blocked = emergencyFilter(),
 ) {
-  let linkBlocked = blocked(office.appointment) || office.contacts.some((c) => blocked(c.url));
-  if (linkBlocked) {
-    if (blocked(office.appointment)) office.appointment = "";
-    for (const contact of office.contacts) if (blocked(contact.url)) contact.url = "";
-  }
-  for (const a of office.addresses)
-    if (blocked(a.directionsUrl)) {
-      a.directionsUrl = "";
-      linkBlocked = true;
-    }
+  const linkBlocked = filterOfficeLinks(office, blocked);
   const address = office.addressArea
     ? office.addresses.find((a) => a.visitAddress)?.visitAddress
     : null;
-  const mapView = resolvePortal?.(host)?.view;
-  const source = point ?? (address?.postcode ? address : null);
-  const mapId =
-    source &&
-    !fixture &&
-    process.env.PORTAL_OFFICE_MAPS !== "off" &&
-    mapView?.geography.service === "mapstick"
-      ? registerMap(source, host, mapView)
-      : "";
+  const mapId = officeMapId(host, fixture, point ?? (address?.postcode ? address : null));
   const mapTarget = point && address ? `${point.lat},${point.lon}` : "";
   return {
     ...office,

@@ -2,6 +2,13 @@ import { useEffect, useRef } from "react";
 import { usePortal } from "./navigation";
 import { count } from "./usage";
 
+function countResult(result: ReturnType<typeof usePortal>["result"], offset?: string) {
+  if (result.type === "detail") count("service_view");
+  if (result.type === "results" && !offset) {
+    count("search");
+    if (result.list.total === 0) count("search_empty");
+  }
+}
 export function Statistics() {
   const { view, params, result, lang } = usePortal();
   const previous = useRef<{ area: string; lang: string; result: typeof result } | null>(null);
@@ -10,14 +17,11 @@ export function Statistics() {
     if (last?.result === result && last.lang === lang) return;
     previous.current = { area: result.area, lang, result };
     if (!last) count("portal_open");
-    if (last && last.area !== result.area && result.type !== "invalid-area")
-      count("location_change");
-    if (last && last.lang !== lang) count("language_change");
-    if (result.type === "detail") count("service_view");
-    if (result.type === "results" && !params.offset) {
-      count("search");
-      if (result.list.total === 0) count("search_empty");
+    else {
+      if (last.area !== result.area && result.type !== "invalid-area") count("location_change");
+      if (last.lang !== lang) count("language_change");
     }
+    countResult(result, params.offset);
   }, [lang, result, params.offset]);
   useEffect(() => {
     function click(event: MouseEvent) {

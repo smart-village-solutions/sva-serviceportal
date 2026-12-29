@@ -33,11 +33,8 @@ function guide({ view, origin }: Context) {
 function xml(url: string) {
   return `<url><loc>${url.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</loc></url>`;
 }
-async function sitemap({ view, origin, connect }: Context) {
+function addLocations(view: Context["view"], add: (params: Params) => void) {
   const root = view.defaultAreaId;
-  const urls = new Set<string>();
-  const add = (p: Params, name = "") => urls.add(origin + publicPath(view, p, name));
-  addGeneral(view, add);
   const { features } = view.presentation;
   for (const area of Object.keys(view.areas)) {
     if (!features.location || area === root) continue;
@@ -45,6 +42,14 @@ async function sitemap({ view, origin, connect }: Context) {
     add({ area, page: "az" });
   }
   if (features.offices) add({ page: "behoerden" });
+}
+async function sitemap({ view, origin, connect }: Context) {
+  const root = view.defaultAreaId;
+  const urls = new Set<string>();
+  const add = (p: Params, name = "") => urls.add(origin + publicPath(view, p, name));
+  addGeneral(view, add);
+  const { features } = view.presentation;
+  addLocations(view, add);
   if (view.locationPolicy !== "before-search") {
     if (features.topics) {
       add({ page: "privat" });

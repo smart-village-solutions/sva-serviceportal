@@ -100,6 +100,13 @@ function serviceEntity(r: Detail, url: string) {
       : undefined,
   };
 }
+function listRows(r: Extract<Result, { type: "page" }>, p: Params) {
+  return (
+    r.officeDirectory?.officeItems ??
+    r.topics[0]?.items ??
+    (p.page === "az" ? r.catalog.items : r.popular)
+  );
+}
 function listEntity(r: Result, p: Params) {
   if (r.type === "page" && r.officeDirectory?.officeDetail)
     return officeEntity(r.officeDirectory.officeDetail, r.origin + publicPath(r.view, p));
@@ -108,10 +115,7 @@ function listEntity(r: Result, p: Params) {
     (p.page && !["az", "behoerden", "privat", "unternehmen", "start"].includes(p.page))
   )
     return;
-  const rows =
-    r.officeDirectory?.officeItems ??
-    r.topics[0]?.items ??
-    (p.page === "az" ? r.catalog.items : r.popular);
+  const rows = listRows(r, p);
   if (!rows.length) return;
   return {
     "@type": "ItemList",
@@ -131,10 +135,7 @@ function listEntity(r: Result, p: Params) {
     })),
   };
 }
-export function machineData(r: Result, p: Params, url: string, title: string, description: string) {
-  const language = p.lang ?? "de";
-  const root = r.origin + publicPath(r.view, { lang: p.lang });
-  const site = r.view.localized.name[language];
+function breadcrumbs(r: Result, p: Params, url: string, title: string, site: string, root: string) {
   const crumbs = [{ name: site, item: root }];
   if (r.type === "detail")
     crumbs.push({
@@ -142,6 +143,13 @@ export function machineData(r: Result, p: Params, url: string, title: string, de
       item: r.origin + publicPath(r.view, { area: r.canonicalArea, lang: p.lang, page: "az" }),
     });
   if (url !== root) crumbs.push({ name: r.type === "detail" ? r.name : title, item: url });
+  return crumbs;
+}
+export function machineData(r: Result, p: Params, url: string, title: string, description: string) {
+  const language = p.lang ?? "de";
+  const root = r.origin + publicPath(r.view, { lang: p.lang });
+  const site = r.view.localized.name[language];
+  const crumbs = breadcrumbs(r, p, url, title, site, root);
   const page = {
     "@type": "WebPage",
     url,

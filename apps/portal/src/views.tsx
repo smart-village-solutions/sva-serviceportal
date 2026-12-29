@@ -86,6 +86,27 @@ function Search() {
     </search>
   );
 }
+function LocalSupport() {
+  const { view, t } = usePortal();
+  const visible = (item: string) => view.presentation.navigation.includes(item);
+  if (!["map", "offices", "help"].some(visible)) return null;
+  return (
+    <section className="local stack">
+      <h2>{t("Vor Ort und persönlich", "Local support")}</h2>
+      {visible("map") && (
+        <Go to={{ page: "karte" }}>{t("Orte auf der Karte", "Locations on the map")}</Go>
+      )}
+      {visible("offices") && (
+        <Go to={{ page: "behoerden" }}>
+          {t("Behörden und Einrichtungen", "Offices and institutions")}
+        </Go>
+      )}
+      {visible("help") && (
+        <Go to={{ page: "hilfe" }}>{t("Hilfe und Kontakt", "Help and contact")}</Go>
+      )}
+    </section>
+  );
+}
 function Home() {
   const { result, t, view, lang } = usePortal();
   const config = view.presentation;
@@ -145,22 +166,37 @@ function Home() {
           </section>
         </div>
       )}
-      {["map", "offices", "help"].some(visible) && (
-        <section className="local stack">
-          <h2>{t("Vor Ort und persönlich", "Local support")}</h2>
-          {visible("map") && (
-            <Go to={{ page: "karte" }}>{t("Orte auf der Karte", "Locations on the map")}</Go>
-          )}
-          {visible("offices") && (
-            <Go to={{ page: "behoerden" }}>
-              {t("Behörden und Einrichtungen", "Offices and institutions")}
-            </Go>
-          )}
-          {visible("help") && (
-            <Go to={{ page: "hilfe" }}>{t("Hilfe und Kontakt", "Help and contact")}</Go>
-          )}
-        </section>
-      )}
+      <LocalSupport />
+    </>
+  );
+}
+function Failure() {
+  const { result, params, t } = usePortal();
+  if (result.type !== "failure") return null;
+  if (result.missing)
+    return (
+      <>
+        <h1>
+          {params.service
+            ? t("Leistung nicht gefunden", "Service not found")
+            : t("Seite nicht gefunden", "Page not found")}
+        </h1>
+        <Go to={{ page: "suche" }}>{t("Neue Suche", "New search")}</Go>
+      </>
+    );
+  return (
+    <>
+      <section role="alert" className="stack">
+        <h1>{t("Auskunft vorübergehend nicht verfügbar", "Service temporarily unavailable")}</h1>
+        <p>
+          {result.wait > 0
+            ? t("Bitte warten Sie vor der nächsten Abfrage.", "Please wait before trying again.")
+            : t("Versuchen Sie es später erneut.", "Please try again later.")}
+        </p>
+      </section>
+      <Retry key={result.attempt} wait={result.wait} />
+      {result.wait === 0 && <Search />}
+      <Go to={{ page: "hilfe" }}>{t("Hilfe", "Help")}</Go>
     </>
   );
 }
@@ -190,37 +226,11 @@ export function Content() {
       </>
     );
   if (result.type === "detail") return <Detail />;
-  if (result.type === "failure" && result.missing)
-    return (
-      <>
-        <h1>
-          {params.service
-            ? t("Leistung nicht gefunden", "Service not found")
-            : t("Seite nicht gefunden", "Page not found")}
-        </h1>
-        <Go to={{ page: "suche" }}>{t("Neue Suche", "New search")}</Go>
-      </>
-    );
-  if (result.type === "failure")
-    return (
-      <>
-        <section role="alert" className="stack">
-          <h1>{t("Auskunft vorübergehend nicht verfügbar", "Service temporarily unavailable")}</h1>
-          <p>
-            {result.wait > 0
-              ? t("Bitte warten Sie vor der nächsten Abfrage.", "Please wait before trying again.")
-              : t("Versuchen Sie es später erneut.", "Please try again later.")}
-          </p>
-        </section>
-        <Retry key={result.attempt} wait={result.wait} />
-        {result.wait === 0 && <Search />}
-        <Go to={{ page: "hilfe" }}>{t("Hilfe", "Help")}</Go>
-      </>
-    );
-  if (params.page === "suche") return <SearchPage />;
-  if (params.page === "karte" || params.page === "orte") return <MapPage />;
-  if (params.page && params.page !== "start") return <Directory />;
-  return <Home />;
+  if (result.type === "failure") return <Failure />;
+  const page = params.page ?? "start";
+  if (page === "suche") return <SearchPage />;
+  if (["karte", "orte"].includes(page)) return <MapPage />;
+  return page === "start" ? <Home /> : <Directory />;
 }
 
 function SearchPage() {

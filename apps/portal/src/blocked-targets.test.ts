@@ -1,8 +1,10 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { officeView } from "@sva/bus/server";
 import { expect, test, vi } from "vitest";
 import { blockedTargets } from "./blocked-targets.server";
+import { withOfficeMap } from "./registry.server";
 
 test("Notfallsperre wird erneut aus der Betriebsdatei geladen und trennt Portal und URL", ({
   onTestFinished,
@@ -26,4 +28,24 @@ test("Notfallsperre wird erneut aus der Betriebsdatei geladen und trennt Portal 
   writeFileSync(file, JSON.stringify({ a: ["javascript:alert()"] }));
   expect(blockedTargets("a", file)(url)).toBe(true);
   expect(report).toHaveBeenCalledTimes(3);
+});
+
+test("Termin sperren und Website der Stelle beibehalten", () => {
+  const url = "https://office.example/";
+  const appointment = "https://appointment.example/";
+  const office = withOfficeMap(
+    officeView({
+      id: "1",
+      name: "Büro",
+      communications: [{ type: { name: "WWW" }, value: url }],
+      onlineAppointment: { link: appointment },
+    }),
+    "localhost",
+    undefined,
+    true,
+    (target) => target === appointment,
+  );
+  expect(office.linkBlocked).toBe(true);
+  expect(office.appointment).toBe("");
+  expect(office.contacts[0]?.url).toBe(url);
 });
