@@ -92,7 +92,7 @@ test("Merkliste, Gemeinde und Anzeige bleiben nach dem nächsten Einstieg erhalt
   await page.goto(`${base}/de/`);
   await expect(page).toHaveURL(/en\/orte\/10688/);
   await expect(page.locator("html")).toHaveAttribute("data-scale", "125");
-  await account.click();
+  await page.locator(".header-tools").getByRole("link", { name: "Personal account" }).click();
   await expect(panel.locator("li a").first()).toHaveAttribute("href", /10688.*101688305/);
   await expect(panel.locator("li a").last()).toHaveAttribute("href", /10577.*behoerden/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
