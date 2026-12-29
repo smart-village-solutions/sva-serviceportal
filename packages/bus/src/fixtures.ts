@@ -275,6 +275,7 @@ function examples(id: string, area: string | null) {
   if (id === "101688305") return localExample(area);
   if (id === "100036813" && area === "10640")
     return {
+      fullyOnline: true,
       onlineServices: [
         {
           id: "8010",

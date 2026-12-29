@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext } from "react";
+import { ListAccess } from "./list-access";
 import { publicPath } from "./public-path";
 import { availablePage, type Params, type Result } from "./research";
 
@@ -114,10 +115,13 @@ export function PlaceSelector({ requiredLocal = false }: { requiredLocal?: boole
   );
 }
 export function Rows({ items }: { items: readonly { id: string; name: string }[] }) {
-  const { params, result } = usePortal();
+  const { params, result, area, view, lang } = usePortal();
   const topicPage = params.page === "privat" || params.page === "unternehmen";
   return (
-    <ul className="rows" lang={result.type === "results" && params.lang ? "en" : "de"}>
+    <ul
+      className={topicPage ? "rows service-tiles" : "rows"}
+      lang={result.type === "results" && params.lang ? "en" : "de"}
+    >
       {items.map((item) => (
         <li key={item.id}>
           <Go
@@ -141,6 +145,11 @@ export function Rows({ items }: { items: readonly { id: string; name: string }[]
           >
             {item.name}
           </Go>
+          {(topicPage || result.type === "results") &&
+            area !== view.defaultAreaId &&
+            view.presentation.features.location && (
+              <ListAccess key={area} area={area} service={item.id} name={item.name} lang={lang} />
+            )}
         </li>
       ))}
     </ul>

@@ -418,3 +418,19 @@ export const retryPart = createServerFn({ method: "POST" })
     const name = hierarchy(view, data.area).at(-1) ?? "";
     return { office: await readOffices(bus, data.service, data.area, true, name, fixture) };
   });
+
+const id = z.string().regex(/^\d{1,20}$/);
+export const loadAccess = createServerFn({ method: "POST" })
+  .validator(z.object({ area: id, service: id }))
+  .handler(async ({ data }) => {
+    const { requestPortal } = await import("./registry.server");
+    const { listAccess } = await import("./list-access.server");
+    const { view, connect, fixture } = requestPortal();
+    if (
+      !Object.hasOwn(view.areas, data.area) ||
+      data.area === view.defaultAreaId ||
+      !view.presentation.features.location
+    )
+      return null;
+    return listAccess(connect(), data.area, data.service, view.portalId, fixture).catch(() => null);
+  });

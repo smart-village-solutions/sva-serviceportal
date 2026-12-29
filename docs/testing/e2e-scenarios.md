@@ -134,3 +134,7 @@ Für Datenabweichungen den betroffenen Ort und die Kennung an die Fachprüfung g
 ## BUS-Ergänzungen
 
 `tests/bus-context.spec.ts` prüft englische Fachtexte mit deutschen örtlichen Ergänzungen, kanonische URLs, Zugang und Anfahrt, übergeordnete Stellen und Vorschläge beim Wechsel des Anfangsbuchstabens. `service-context.server.test.ts` prüft ausgefallene Linkerzeugung, Sperren, statische Alternativen, Sichtbarkeit von Personen und unvollständige Übersetzungen.
+
+## Direkter Antrag und externer Einstieg
+
+[Browserfälle](../../tests/service-access.spec.ts) für SP-006, SP-007 und SP-009 prüfen den [Formulareinstieg](../development/external-entry.md), die Gebietsauswahl, Themenkacheln und die Trennung von Leistungs- und Antragslink. Der Testdienst liefert bei Wohngeld zusätzlich zu Miet- und Lastenzuschuss ein weiteres Testziel. Daher beide Zwecke anhand der Linknamen und die fehlende Vorauswahl prüfen. Die positive Angabe zur vollständigen Online-Erledigung stammt ausschließlich aus einem synthetischen Beispiel. Die reale Feldbelegung bleibt zu bestätigen.

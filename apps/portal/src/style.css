@@ -1335,3 +1335,43 @@ ul.rows {
   height: 100%;
   text-decoration: none;
 }
+
+ul.service-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+ul.service-tiles > li {
+  background: var(--map);
+  border-radius: 8px;
+}
+.rows > li:has(.list-access a) {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rows > li:has(.list-access a) > .row {
+  height: auto;
+  flex: 1;
+  border: 0;
+}
+.list-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  background: var(--ice);
+  border-radius: 0 0 8px 8px;
+  overflow-wrap: anywhere;
+}
+.rows .list-access a {
+  padding-block: 8px;
+  font-weight: 700;
+}
+.list-access:empty {
+  display: none;
+}
