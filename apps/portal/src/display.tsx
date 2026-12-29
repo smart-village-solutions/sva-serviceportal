@@ -1,14 +1,9 @@
 import { type RefObject, useEffect, useState } from "react";
-import { z } from "zod";
+import type { z } from "zod";
 import { usePortal } from "./navigation";
+import { usePersonal } from "./personal";
+import { preferences } from "./preferences";
 
-const preferences = z.object({
-  size: z.enum(["100", "125", "150"]).default("100"),
-  dark: z.boolean().optional(),
-  contrast: z.boolean().optional(),
-  links: z.boolean().default(false),
-  motion: z.boolean().optional(),
-});
 type Preferences = z.infer<typeof preferences>;
 const key = "portal-display";
 const defaults = preferences.parse({});
@@ -36,8 +31,16 @@ function useSystem(query: string) {
 }
 export function useDisplay() {
   const { view } = usePortal();
-  const [choice, setChoice] = useState<Preferences>(defaults);
-  useEffect(() => setChoice(restore()), []);
+  const { snapshot, active } = usePersonal();
+  const [local, setLocal] = useState<Preferences>(defaults);
+  const [temporary, setTemporary] = useState<{ owner: string; choice: Preferences }>();
+  useEffect(() => setLocal(restore()), []);
+  const identity = JSON.stringify([snapshot?.binding, snapshot?.profile.display]);
+  const choice =
+    snapshot && temporary?.owner === identity
+      ? temporary.choice
+      : (snapshot?.profile.display ?? local);
+
   const systemDark = useSystem("(prefers-color-scheme: dark)");
   const systemContrast = useSystem("(prefers-contrast: more)");
   const systemMotion = useSystem("(prefers-reduced-motion: reduce)");
@@ -53,7 +56,12 @@ export function useDisplay() {
     root.classList.toggle("reduce-motion", motion);
   }, [dark, choice, contrast, motion]);
   function change(next: Preferences) {
-    setChoice(next);
+    if (snapshot) {
+      setTemporary({ owner: identity, choice: next });
+      return;
+    }
+    setLocal(next);
+    if (active) return;
     try {
       sessionStorage.removeItem("portal-theme");
       if (next === defaults) sessionStorage.removeItem(key);
@@ -64,6 +72,7 @@ export function useDisplay() {
   }
   return {
     ...choice,
+    choice,
     dark,
     contrast,
     motion,
@@ -81,6 +90,7 @@ export function DisplayDialog({
   display: ReturnType<typeof useDisplay>;
 }) {
   const { t, view } = usePortal();
+  const { snapshot, save, saving, error, notice } = usePersonal();
   const settings = [
     ["contrast", t("Kontrast erhöhen", "Increase contrast")],
     ["dark", t("Dunkelmodus", "Dark mode")],
@@ -131,6 +141,19 @@ export function DisplayDialog({
               </label>
             ))}
         </div>
+        {snapshot && (
+          <>
+            <button
+              type="button"
+              className="personal-button"
+              disabled={saving}
+              onClick={() => void save({ ...snapshot.profile, display: display.choice })}
+            >
+              {t("Anzeige im Konto speichern", "Save display settings to account")}
+            </button>
+            <p role="status">{error || notice}</p>
+          </>
+        )}
         <button type="button" className="dismiss" onClick={display.reset}>
           {t("Zurücksetzen", "Restore defaults")}
         </button>

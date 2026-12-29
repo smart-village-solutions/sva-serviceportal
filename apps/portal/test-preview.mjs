@@ -117,7 +117,11 @@ globalThis.fetch = (input, init) => {
 };
 try {
   const app = await preview({
-    preview: { host: "127.0.0.1", port: multi ? 4193 : 4194, strictPort: true },
+    preview: {
+      host: "127.0.0.1",
+      port: multi ? 4193 : process.argv.includes("--profiles") ? 4195 : 4194,
+      strictPort: true,
+    },
   });
   app.httpServer.once("close", close);
 } catch (error) {

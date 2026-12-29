@@ -1,0 +1,7 @@
+services:
+  portal:
+    environment:
+      PORTAL_PROFILE_DB: /profiles/preferences.sqlite
+      PORTAL_PROFILE_NAME: ${PORTAL_PROFILE_NAME:-}
+    volumes:
+      - ${DATA_DIR:?Datenpfad fehlt}/profiles:/profiles

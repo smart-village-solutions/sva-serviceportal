@@ -24,7 +24,7 @@ export default createServerEntry({
         if (!portal || !host) return reject(421);
         const id = portal.view.portalId;
         const path = new URL(request.url).pathname;
-        if (path.startsWith("/auth/")) return login(request, id, host);
+        if (path.startsWith("/auth/")) return login(request, id, host, portal.view.areas);
         if (path === "/einstieg") return entry(request, portal.view);
         if (path === "/_usage") return metrics.usage(id, request);
         return metrics.request(id, async () => {

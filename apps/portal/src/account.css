@@ -1,0 +1,190 @@
+.personal-button,
+.personal-heading,
+.benefits li,
+.remember button,
+.account,
+.personal-dialog li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.account,
+.personal-heading {
+  flex-wrap: wrap;
+}
+.personal-button {
+  background: var(--action);
+  color: white;
+  border: 2px solid transparent;
+  padding: 0.55rem 0.95rem;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  justify-content: center;
+  max-width: 100%;
+}
+.personal-button:where(:enabled:hover) {
+  background: var(--action-hover);
+}
+.personal-button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.personal-button svg,
+.benefits svg,
+.remember svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.personal-count {
+  min-width: 1.65rem;
+  line-height: 1.65rem;
+  border-radius: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.benefits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 30%);
+  align-items: center;
+  gap: 1.5rem;
+  background: var(--ice);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: 12px;
+  border-inline-start: 6px solid var(--green);
+}
+.benefits ul,
+.personal-dialog ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.benefits h2,
+.personal-dialog h2,
+.personal-dialog h3 {
+  margin: 0;
+  color: var(--ink);
+}
+.benefits li {
+  margin-top: 0.65rem;
+}
+.benefits li svg {
+  color: var(--link);
+}
+.benefits p,
+.personal-dialog small {
+  font-size: 0.95rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.benefits p {
+  margin: 0.5rem 0 0;
+}
+.personal-dialog {
+  width: min(38rem, 100% - 24px);
+  font-weight: 400;
+  max-height: 88dvh;
+}
+.personal-heading,
+.personal-dialog li {
+  justify-content: space-between;
+}
+.personal-dialog li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.personal-dialog small {
+  display: block;
+}
+.personal-dialog .dismiss {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+.personal-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+.personal-body :is(p, h3) {
+  margin: 0;
+}
+.personal-body h3 {
+  margin-top: 0.75rem;
+}
+.personal-body label {
+  font-weight: bold;
+}
+.personal-body select {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  min-height: 44px;
+  padding: 0.4rem;
+  font: inherit;
+  background: var(--paper);
+  color: var(--text);
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+}
+.region .personal-dialog a,
+.region .personal-dialog a:hover {
+  display: inline;
+  background: transparent;
+  color: var(--link);
+  padding: 0;
+  border: 0;
+  text-decoration: underline;
+  min-height: 0;
+}
+.remember .dismiss {
+  min-height: 44px;
+  color: var(--link);
+  font-weight: 700;
+}
+.remember button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--ice);
+}
+.personal-hint {
+  background: var(--ice);
+  padding: 1rem;
+  max-width: 25rem;
+  border-radius: 8px;
+}
+.personal-hint p {
+  margin: 0 0 0.75rem;
+}
+@media (max-width: 640px) {
+  .benefits {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .account > .personal-button,
+  .account > form,
+  .account > form > button,
+  .benefits .personal-button {
+    width: 100%;
+  }
+}
+
+.privacy-note {
+  padding: 0.75rem 1rem;
+  background: var(--ice);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+.personal-body button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.personal-dialog li > div {
+  min-width: 0;
+}
+.personal-dialog .personal-body a::before {
+  display: none;
+}

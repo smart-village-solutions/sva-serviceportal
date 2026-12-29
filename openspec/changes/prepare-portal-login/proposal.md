@@ -16,4 +16,4 @@ Ein eigener Portalclient bindet einen bestehenden OpenID-Connect-Anbieter an. Di
 
 ## Impact
 
-Betroffen sind Seitenkopf, serverseitige Sitzungen, Ortsermittlung und ein neuer Datenspeicher. Externe Dienste behalten ihre eigenen Zugänge. Die erste Etappe implementiert den optionalen Login und die lokale Abmeldung im Einzelprozess. Der öffentliche Konfigurationsvertrag bleibt unverändert. Persönliche Funktionen und Registrierungshinweise im Seiteninhalt folgen separat.
+Betroffen sind Seitenkopf, serverseitige Sitzungen, Ortsermittlung und ein neuer Datenspeicher. Externe Dienste behalten ihre eigenen Zugänge. Die erste Etappe implementiert den optionalen Login und die lokale Abmeldung im Einzelprozess. Der öffentliche Konfigurationsvertrag bleibt unverändert. Ein optionaler Profilspeicher aktiviert die persönlichen Funktionen und die Hinweise für Gäste.

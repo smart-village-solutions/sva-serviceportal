@@ -9,3 +9,8 @@
 - [ ] 2.2 Merkliste und Ortspräferenz mit Konto- und Gerätewechsel sowie Löschung testen.
 - [ ] 2.3 E2E-01 und E2E-02 mit deaktiviertem und ausgefallenem Login prüfen. Abbruch, Rückweg und Abmeldung mobil und per Tastatur abnehmen.
 - [ ] 2.4 Startseite und Leistungsansicht auf Deutsch und Englisch mobil sowie per Tastatur prüfen. Anmeldung, Registrierung, Abbruch, bestehende Sitzung und deaktivierte Selbstregistrierung getrennt testen.
+
+## 3. Persönlicher Bereich
+- [x] 3.1 Speicher und Kontotrennung mit zwei synthetischen Identitäten, neuer Sitzung, konkurrierender Änderung und vollständiger Löschung prüfen.
+- [x] 3.2 Gästehinweis, Merkliste, bevorzugten Ort, Sprache, Darstellung und Löschung in der Browserprobe mit simulierten Profilantworten prüfen.
+- [ ] 3.3 Echte Geräte- und Kontowechsel sowie Löschung mit Testidentitäten im Testbetrieb abnehmen.

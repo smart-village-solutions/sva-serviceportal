@@ -12,6 +12,7 @@ import {
   Printer,
 } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
+import { Remember } from "./account";
 import { Contents, OfficeMap, SectionIcon } from "./detail-guide";
 import { EmergencyNotice, Feedback } from "./feedback";
 import { Go, Rows, usePortal } from "./navigation";
@@ -422,6 +423,7 @@ function ServiceIntro({
         <h1 id="service-title" lang={result.language}>
           {result.name}
         </h1>
+        <Remember item={{ kind: "service", id: result.id, name: result.name }} />
         <Share key={JSON.stringify([area, result.id, params.lang])} />
       </div>
       {!result.intro && !hasSections ? (

@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { Remember } from "./account";
 import { Button, changeArea, orderedAreas, usePortal } from "./navigation";
 import { findAreas } from "./research";
 
@@ -62,6 +63,7 @@ export function LocationDialog() {
               {t("Schließen", "Close")}
             </button>
           </div>
+          <Remember key={area} />
           <search aria-label={title}>
             <form
               className="town-search stack"

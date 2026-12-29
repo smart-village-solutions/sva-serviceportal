@@ -68,3 +68,11 @@ Im Compose-Testbetrieb mit Live-Daten liest der Server beim Start optional `DATA
 Der Proxy muss Host, Origin, Cookie und Set-Cookie erhalten. Anmeldeparameter und Cookies aus Protokollen ausschließen. Nur der Portal-Cookie wird intern an /auth/ weitergegeben. Testfälle mit und ohne Sitzung, abgebrochenem Login, falscher Domain, Rücknavigation und Kontowechsel prüfen.
 
 Anmeldevorgänge gelten fünf Minuten, Sitzungen 30 Minuten ab Anmeldung. Der Prozess hält die pseudonyme Kennung im Arbeitsspeicher. Ein Neustart beendet alle Sitzungen. Zur Deaktivierung PORTAL_OIDC_PORTAL entfernen und neu starten. Die Abmeldung gilt nur für das Portal. Eine aktive Sitzung beim Anbieter kann zur sofortigen Wiederanmeldung führen. Kein Mehrinstanzbetrieb oder dauerhafter Profilspeicher in dieser Etappe.
+
+### Persönliche Einstellungen und Merkliste
+
+Für den optionalen Profilbetrieb `ops/profiles.yaml` als zusätzliche Compose-Datei einbinden. Zuvor das separate Verzeichnis `DATA_DIR/profiles` mit Eigentümer 1000 und Modus 0700 einrichten. `PORTAL_PROFILE_NAME` legt den öffentlichen Namen des Bereichs fest. `PORTAL_PROFILE_DB` verweist im Container auf die SQLite-Datei unter /profiles. Die Datei enthält personenbezogene Daten und gehört weder in Konfigurationspakete noch in Diagnosearchive. Kein Zugriff durch Proxy oder Monitoring.
+
+Der Profilendpunkt nutzt die aktuelle Portalsitzung. Gäste erhalten keine Profildaten. Beim ersten Speichern entsteht ein Datensatz mit pseudonymer Kennung, ausgewählten Einstellungen und maximal 100 Merkeinträgen. Der Benutzer kann die Einträge selbst entfernen oder das ganze Profil löschen. Gespeicherte Bezeichnungen stammen vom Zeitpunkt des Merkens. Die Zielseite ruft aktuelle Daten ab.
+
+Rücknahme durch Entfernen der zusätzlichen Compose-Datei und Neuerstellen des Portalcontainers. Das Verzeichnis bleibt erhalten. Vor Produktivbetrieb sind Aufbewahrung, Zugriff, gesicherte Wiederherstellung und Löschung nach externer Kontoschließung zu klären. Der SQLite-Betrieb ist auf einen Portalprozess ausgelegt.

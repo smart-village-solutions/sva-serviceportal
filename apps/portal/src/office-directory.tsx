@@ -1,4 +1,5 @@
 import { Building2, MapPin } from "lucide-react";
+import { Remember } from "./account";
 import { OfficeRows } from "./detail";
 import { Feedback } from "./feedback";
 import { Go, usePortal } from "./navigation";
@@ -57,7 +58,7 @@ function Pages({ offset, total }: { offset: number; total: number }) {
 }
 
 export function OfficeDirectory() {
-  const { result, t, params } = usePortal();
+  const { result, t, params, area } = usePortal();
   if (result.type !== "page" || !result.officeDirectory) return null;
   const { officeDetail, officeMissing, officeOffset } = result.officeDirectory;
   const title = t("Behörden und Einrichtungen", "Offices and institutions");
@@ -95,6 +96,9 @@ export function OfficeDirectory() {
                   </Go>
                 </p>
               )}
+              <Remember
+                item={{ kind: "office", area, id: officeDetail.id, name: officeDetail.name }}
+              />
               <OfficeRows offices={[officeDetail]} />
               <Feedback />
             </section>

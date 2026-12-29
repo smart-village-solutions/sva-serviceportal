@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Benefits } from "./account";
 import { Detail } from "./detail";
 import { Directory, LocalHint } from "./directory";
 import { MapPage } from "./map-page";
@@ -145,6 +146,7 @@ function Home() {
           <Rows items={result.popular} />
         </section>
       )}
+      <Benefits />
       {visible("topics") && <TopicPreview />}
       {visible("az") && <Directory />}
       <LocalSupport />

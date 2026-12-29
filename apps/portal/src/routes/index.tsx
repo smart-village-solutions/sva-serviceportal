@@ -6,6 +6,7 @@ import { PendingCatalog } from "../directory";
 import { HeaderTools } from "../header-tools";
 import { LocationDialog } from "../location-dialog";
 import { Context, Go, usePortal } from "../navigation";
+import { PersonalProvider } from "../personal";
 import { PortalBranding } from "../portal-branding";
 import {
   loadPortal,
@@ -94,23 +95,25 @@ function Portal() {
     body = <p>{t("Die Auskunft wird aktualisiert…", "Updating service information…")}</p>;
   return (
     <Context.Provider value={{ params, result, displayDialog }}>
-      <Statistics />
-      <PortalBranding />
-      <a className="skip" href="#inhalt">
-        {t("Zum Inhalt", "Skip to content")}
-      </a>
-      <Context.Provider value={{ params: target ?? params, result, displayDialog }}>
-        <Header />
-      </Context.Provider>
-      {busy && (
-        <div role="status" className="loading">
-          {t("Wird geladen…", "Loading…")}
-        </div>
-      )}
-      <main className="wrap" id="inhalt" tabIndex={-1} ref={main} aria-busy={busy} inert={busy}>
-        {body}
-      </main>
-      <Footer />
+      <PersonalProvider key={result.view.portalId}>
+        <Statistics />
+        <PortalBranding />
+        <a className="skip" href="#inhalt">
+          {t("Zum Inhalt", "Skip to content")}
+        </a>
+        <Context.Provider value={{ params: target ?? params, result, displayDialog }}>
+          <Header />
+        </Context.Provider>
+        {busy && (
+          <div role="status" className="loading">
+            {t("Wird geladen…", "Loading…")}
+          </div>
+        )}
+        <main className="wrap" id="inhalt" tabIndex={-1} ref={main} aria-busy={busy} inert={busy}>
+          {body}
+        </main>
+        <Footer />
+      </PersonalProvider>
     </Context.Provider>
   );
 }

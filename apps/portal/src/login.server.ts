@@ -3,7 +3,10 @@ import * as oidc from "openid-client";
 const cookie = "__Host-portal";
 const lifetime = 1800;
 type Pending = { verifier: string; state: string; nonce: string; back: string };
-type Session = { owner: string; expires: number } & ({ pending: Pending } | { subject: string });
+type Session = { owner: string; expires: number } & (
+  | { pending: Pending }
+  | { subject: string; binding: string }
+);
 const sessions = new Map<string, Session>();
 
 function settings(id: string, host: string) {
@@ -32,9 +35,15 @@ function settings(id: string, host: string) {
   };
 }
 type Settings = NonNullable<ReturnType<typeof settings>>;
-export function loginView(id: string, host: string): { login?: string; registration?: boolean } {
+export function loginView(
+  id: string,
+  host: string,
+): { login?: string; registration?: boolean; profileName?: string } {
   if (!settings(id, host)) return {};
   return {
+    ...(process.env.PORTAL_PROFILE_DB
+      ? { profileName: process.env.PORTAL_PROFILE_NAME || "" }
+      : {}),
     login: process.env.PORTAL_OIDC_LABEL || "",
     registration: process.env.PORTAL_OIDC_REGISTRATION === "1",
   };
@@ -103,7 +112,12 @@ async function complete(s: Settings, url: URL, p: Pending) {
     const subject = result.claims()?.sub;
     if (!subject) throw Error();
     return store(
-      { owner: s.owner, expires: Date.now() + lifetime * 1000, subject },
+      {
+        owner: s.owner,
+        expires: Date.now() + lifetime * 1000,
+        binding: oidc.randomState(),
+        subject,
+      },
       p.back,
       lifetime,
     );
@@ -155,16 +169,39 @@ async function action(request: Request, s: Settings, path: string, key: string) 
     return redirect(`${local}#login-error`);
   }
 }
-export async function login(request: Request, id: string, host: string) {
+function currentSession(key: string, s: Settings) {
+  const now = Date.now();
+  for (const [k, v] of sessions) if (v.expires <= now) sessions.delete(k);
+  const record = sessions.get(key);
+  const session = record?.owner === s.owner ? record : undefined;
+  return session;
+}
+function anonymousProfile(request: Request) {
+  return response(request.method === "GET" ? 204 : 401);
+}
+export async function login(
+  request: Request,
+  id: string,
+  host: string,
+  areas: Readonly<Record<string, string>> = {},
+) {
   const s = settings(id, host);
   if (!s) return response(404);
   const url = new URL(request.url);
   if (url.origin !== s.origin) return response(403);
   const key = request.headers.get("cookie")?.match(/(?:^|;\s*)__Host-portal=([\w-]+)/)?.[1] ?? "";
-  const now = Date.now();
-  for (const [k, v] of sessions) if (v.expires <= now) sessions.delete(k);
-  const record = sessions.get(key);
-  const session = record?.owner === s.owner ? record : undefined;
+  const session = currentSession(key, s);
+  if (url.pathname === "/auth/profile") {
+    if (!process.env.PORTAL_PROFILE_DB) return response(404);
+    if (!session || !("subject" in session)) return anonymousProfile(request);
+    const { profileResponse } = await import("./profile.server");
+    return profileResponse(
+      request,
+      { ...session, portal: id, issuer: s.issuer, origin: s.origin },
+      areas,
+      () => sessions.get(key) === session,
+    );
+  }
   if (url.pathname === "/auth/session" && request.method === "GET")
     return response(session && "subject" in session ? 200 : 204);
   if (url.pathname === "/auth/callback" && request.method === "GET")

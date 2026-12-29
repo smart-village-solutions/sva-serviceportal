@@ -1,33 +1,60 @@
-import { useEffect, useState } from "react";
-import { usePortal } from "./navigation";
+import { Bookmark, BookmarkCheck, MapPin, Settings2, UserRound, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { orderedAreas, usePortal } from "./navigation";
+import { usePersonal } from "./personal";
+import { bookmarkKey, type Bookmark as Item, type Profile } from "./preferences";
+import { publicPath } from "./public-path";
+import "./account.css";
 
+function LoginForm({ logout = false }: { logout?: boolean }) {
+  const { view, t, params } = usePortal();
+  return (
+    <form
+      method="post"
+      action={logout ? "/auth/logout" : "/auth/login"}
+      onSubmit={(event) => {
+        if (logout && typeof BroadcastChannel !== "undefined") {
+          const channel = new BroadcastChannel("portal-session");
+          channel.postMessage("logout");
+          channel.close();
+        }
+        const field = event.currentTarget.elements.namedItem("back");
+        if (field instanceof HTMLInputElement)
+          field.value =
+            location.pathname === "/"
+              ? publicPath(view, params)
+              : location.pathname + location.search;
+      }}
+    >
+      <input type="hidden" name="back" defaultValue="/de/" />
+      <button className="personal-button" type="submit">
+        {logout
+          ? t("Vom Portal abmelden", "Sign out of portal")
+          : view.login
+            ? `${t("Anmelden", "Sign in")} · ${view.login}`
+            : t("Anmelden", "Sign in")}
+      </button>
+    </form>
+  );
+}
+
+function title(viewName: string | undefined, lang: string) {
+  return lang === "en" ? "My portal" : viewName || "Mein Portal";
+}
 export function Account() {
-  const { view, t } = usePortal();
-  const [active, setActive] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (view.login === undefined) return;
-    const controller = new AbortController();
-    function refresh() {
-      setActive(null);
-      fetch("/auth/session", { cache: "no-store", signal: controller.signal })
-        .then((r) => {
-          if (!controller.signal.aborted && [200, 204].includes(r.status))
-            setActive(r.status === 200);
-        })
-        .catch(() => {});
-    }
-    refresh();
-    window.addEventListener("pageshow", refresh);
-    return () => {
-      controller.abort();
-      window.removeEventListener("pageshow", refresh);
-    };
-  }, [view.login]);
-  if (view.login === undefined || active === null) return null;
-  const label = view.login || t("Serviceportal", "Service portal");
+  const { view, t, lang } = usePortal();
+  const { active, snapshot, error } = usePersonal();
+  const dialog = useRef<HTMLDialogElement>(null);
+  if (active === null)
+    return error ? (
+      <div className="account">
+        <p role="alert">{error}</p>
+        <LoginForm logout />
+      </div>
+    ) : null;
   return (
     <div className="account">
-      {window.location.hash === "#login-error" && (
+      {location.hash === "#login-error" && (
         <p role="status">
           {t(
             "Anmeldung abgebrochen oder nicht verfügbar. Sie können ohne Anmeldung weitersuchen.",
@@ -35,25 +62,328 @@ export function Account() {
           )}
         </p>
       )}
-      <form
-        method="post"
-        action={active ? "/auth/logout" : "/auth/login"}
-        onSubmit={(event) => {
-          const field = event.currentTarget.elements.namedItem("back");
-          if (field instanceof HTMLInputElement)
-            field.value =
-              (window.location.pathname === "/" ? t("/de/", "/en/") : window.location.pathname) +
-              window.location.search;
-        }}
-      >
-        <input type="hidden" name="back" defaultValue="/de/" />
-        {active && <span>{t("Angemeldet", "Signed in")} · </span>}
-        <button className="place" type="submit">
-          {active
-            ? t("Vom Portal abmelden", "Sign out of portal")
-            : `${view.registration ? t("Anmelden oder registrieren", "Sign in or register") : t("Anmelden", "Sign in")} · ${label}`}
+      {active && snapshot ? (
+        <>
+          <button
+            type="button"
+            className="personal-button"
+            aria-haspopup="dialog"
+            onClick={() => dialog.current?.showModal()}
+          >
+            <UserRound aria-hidden="true" />
+            {title(view.profileName, lang)}
+            <span className="personal-count">{snapshot.profile.items.length}</span>
+          </button>
+          <dialog ref={dialog} className="personal-dialog" aria-labelledby="personal-title">
+            <div className="personal-heading">
+              <h2 id="personal-title">{title(view.profileName, lang)}</h2>
+              <button
+                type="button"
+                className="dismiss"
+                aria-label={t("Schließen", "Close")}
+                onClick={() => dialog.current?.close()}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+            <AccountPanel profile={snapshot.profile} />
+          </dialog>
+        </>
+      ) : (
+        <>
+          {error && <p role="alert">{error}</p>}
+          {active && <span>{t("Angemeldet", "Signed in")}</span>}
+          <LoginForm logout={active} />
+        </>
+      )}
+    </div>
+  );
+}
+function AccountPanel({ profile }: { profile: Profile }) {
+  const { view, t, area } = usePortal();
+  const { save, saving, error, notice } = usePersonal();
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <div className="personal-body">
+      <div className="personal-heading">
+        <span>
+          {t("Angemeldet", "Signed in")} · {view.login}
+        </span>
+        <LoginForm logout />
+      </div>
+      <p className="privacy-note">
+        {t(
+          "Das Portal speichert Ihre Auswahl für dieses Konto. Hier können Sie die Merkliste und Ihre Einstellungen löschen.",
+          "Your choices are saved in the portal for this account. You can delete individual items or all data here.",
+        )}
+      </p>
+      <h3>{t("Meine Merkliste", "My bookmarks")}</h3>
+      {profile.items.length === 0 ? (
+        <p>
+          {t(
+            "Öffnen Sie eine Leistung oder Behörde und wählen Sie „Merken“.",
+            "Open a service or office to bookmark it.",
+          )}
+        </p>
+      ) : (
+        <ul>
+          {profile.items.map((item) => (
+            <SavedItem key={bookmarkKey(item)} item={item} />
+          ))}
+        </ul>
+      )}
+      <h3>{t("Meine Einstellungen", "My preferences")}</h3>
+      <label>
+        {t("Bevorzugte Gemeinde", "Preferred location")}
+        <select
+          value={profile.area ?? ""}
+          disabled={saving}
+          onChange={(event) => void save({ ...profile, area: event.target.value || undefined })}
+        >
+          <option value="">{t("Keine Präferenz", "No preference")}</option>
+          {orderedAreas(view)
+            .filter(([id]) => id !== view.defaultAreaId)
+            .map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+        </select>
+      </label>
+      <p>
+        {t(
+          "Gilt beim nächsten Start. Ein Link mit Ortsangabe hat Vorrang.",
+          "Used on your next visit. Links to a specific location take priority.",
+        )}
+      </p>
+      {profile.area && profile.area !== area && view.areas[profile.area] && (
+        <a
+          href={publicPath(view, {
+            area: profile.area,
+            lang: profile.language === "en" ? "en" : undefined,
+          })}
+        >
+          {t("Öffnen", "Open")} · {view.areas[profile.area]}
+        </a>
+      )}
+      <label>
+        {t("Sprache beim Start", "Start language")}
+        <select
+          disabled={saving}
+          value={profile.language ?? ""}
+          onChange={(event) =>
+            void save({
+              ...profile,
+              language:
+                event.target.value === "en" ? "en" : event.target.value === "de" ? "de" : undefined,
+            })
+          }
+        >
+          <option value="">{t("Keine Präferenz", "No preference")}</option>
+          <option value="de">Deutsch</option>
+          {view.presentation.languages.includes("en") && <option value="en">English</option>}
+        </select>
+      </label>
+      <p>
+        {t(
+          "Anzeigeoptionen können Sie im Menü „Barrierefreiheit“ für Ihr Konto speichern.",
+          "Save display settings to your account in the Accessibility menu.",
+        )}
+      </p>
+      {profile.display && (
+        <button
+          type="button"
+          className="dismiss"
+          disabled={saving}
+          onClick={() => void save({ ...profile, display: undefined })}
+        >
+          {t("Gespeicherte Anzeige zurücksetzen", "Clear saved display settings")}
         </button>
-      </form>
+      )}
+      <p role="status">{error || notice}</p>
+      {confirm ? (
+        <div className="stack">
+          <p>
+            {t(
+              "Alle Merkeinträge und Einstellungen löschen? Ihr Login bleibt erhalten.",
+              "Clear all bookmarks and preferences? Your login will be kept.",
+            )}
+          </p>
+          <div className="personal-heading">
+            <button
+              className="dismiss"
+              type="button"
+              disabled={saving}
+              onClick={() => setConfirm(false)}
+            >
+              {t("Abbrechen", "Cancel")}
+            </button>
+            <button
+              className="personal-button"
+              type="button"
+              disabled={saving}
+              onClick={async () => {
+                if (await save({ items: [] })) setConfirm(false);
+              }}
+            >
+              {t("Jetzt löschen", "Delete now")}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="dismiss" onClick={() => setConfirm(true)}>
+          {t("Merkliste und Einstellungen löschen", "Delete bookmarks and preferences")}
+        </button>
+      )}
+    </div>
+  );
+}
+function SavedItem({ item }: { item: Item }) {
+  const { view, t, params, area } = usePortal();
+  const { snapshot, save, saving } = usePersonal();
+  const office = item.kind === "office";
+  const place = office ? item.area : area;
+  const url = publicPath(view, {
+    area: place,
+    lang: params.lang,
+    ...(office ? { office: item.id, page: "behoerden" as const } : { service: item.id }),
+  });
+  return (
+    <li>
+      <div>
+        {view.areas[place] ? (
+          <a href={url}>{item.name}</a>
+        ) : (
+          <span>
+            {item.name} · {t("Nicht verfügbar", "Unavailable")}
+          </span>
+        )}
+        <small>
+          {office ? t("Behörde", "Office") : t("Leistung", "Service")} · {view.areas[place]}
+        </small>
+      </div>
+      <button
+        type="button"
+        className="dismiss"
+        disabled={saving}
+        aria-label={`${t("Entfernen", "Remove")} · ${item.name}`}
+        onClick={() =>
+          snapshot &&
+          void save({
+            ...snapshot.profile,
+            items: snapshot.profile.items.filter((b) => bookmarkKey(b) !== bookmarkKey(item)),
+          })
+        }
+      >
+        <X aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+export function Benefits() {
+  const { view, t, lang } = usePortal();
+  const { active } = usePersonal();
+  if (active !== false || view.profileName === undefined) return null;
+  return (
+    <section className="benefits" aria-labelledby="benefits-title">
+      <div>
+        <h2 id="benefits-title">{title(view.profileName, lang)}</h2>
+        <ul>
+          <li>
+            <Bookmark aria-hidden="true" />
+            {t(
+              "Leistungen und Behörden auf allen Geräten wiederfinden",
+              "Find saved services and offices on any device",
+            )}
+          </li>
+          <li>
+            <MapPin aria-hidden="true" />
+            {t("Mit Ihrer Gemeinde starten", "Start with your preferred location")}
+          </li>
+          <li>
+            <Settings2 aria-hidden="true" />
+            {t("Sprache und Anzeige speichern", "Save language and display preferences")}
+          </li>
+        </ul>
+      </div>
+      <div>
+        <LoginForm />
+        {view.registration && (
+          <p>
+            {t(
+              "Noch kein Konto? Wählen Sie auf der Anmeldeseite „Registrieren“.",
+              "New here? Choose Register on the sign-in page.",
+            )}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function Remember({ item }: { item?: Item }) {
+  const { area, view, t } = usePortal();
+  const { active, snapshot, save, saving, error } = usePersonal();
+  const [open, setOpen] = useState(false);
+  if (view.profileName === undefined || active === null || (!item && area === view.defaultAreaId))
+    return null;
+  const profile = snapshot?.profile;
+  const saved = item
+    ? profile?.items.some((b) => bookmarkKey(b) === bookmarkKey(item))
+    : profile?.area === area;
+  const add = item
+    ? item.kind === "office"
+      ? t("Behörde merken", "Bookmark office")
+      : t("Leistung merken", "Bookmark service")
+    : t("Als bevorzugten Ort speichern", "Save preferred location");
+  function toggle() {
+    if (!profile) {
+      setOpen(!open);
+      return;
+    }
+    if (!item) {
+      void save({ ...profile, area: saved ? undefined : area });
+      return;
+    }
+    const items = saved
+      ? profile.items.filter((b) => bookmarkKey(b) !== bookmarkKey(item))
+      : [...profile.items, item];
+    void save({ ...profile, items });
+  }
+  return (
+    <div className="remember">
+      <button
+        type="button"
+        className="dismiss"
+        disabled={saving}
+        aria-expanded={active ? undefined : open}
+        aria-pressed={active ? !!saved : undefined}
+        onClick={toggle}
+      >
+        {saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
+        {saved
+          ? item
+            ? t("Nicht mehr merken", "Remove bookmark")
+            : t("Bevorzugten Ort entfernen", "Remove preferred location")
+          : add}
+      </button>
+      {!active && open && (
+        <div className="personal-hint">
+          <p>
+            {item
+              ? t(
+                  "Melden Sie sich an, um diesen Eintrag auf allen Geräten wiederzufinden.",
+                  "Sign in to find this bookmark on all your devices.",
+                )
+              : t(
+                  "Nach dem Anmelden können Sie diesen Ort für künftige Besuche speichern.",
+                  "Sign in to save this location for future visits.",
+                )}
+          </p>
+          <LoginForm />
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
     </div>
   );
 }

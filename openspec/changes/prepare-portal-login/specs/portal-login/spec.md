@@ -61,3 +61,18 @@ Das Portal SHALL Gästen den Nutzen der verfügbaren Kontofunktionen direkt im S
 #### Scenario: Anmeldung nicht verfügbar
 - **WHEN** die Anmeldung deaktiviert oder als ausgefallen bekannt ist
 - **THEN** entfallen Werbefläche und Anmeldeaufforderungen und die öffentlichen Funktionen bleiben verfügbar
+
+### Requirement: Persönlicher Bereich
+Das Portal SHALL freiwillige Einstellungen und Merklisten je Portal, Anbieter und Konto speichern. Benutzer können sie einzeln und gemeinsam löschen.
+
+#### Scenario: Gespeicherte Behörde
+- **WHEN** eine Person eine Behörde merkt und später den Ort wechselt
+- **THEN** bleibt der ursprüngliche Verzeichnisort an der Behörde erkennbar und beim Öffnen erhalten
+
+#### Scenario: Sprache und Anzeige
+- **WHEN** eine Person Sprache und Anzeige ausdrücklich speichert und sich in einem anderen Browser auf der Standardstartseite anmeldet
+- **THEN** gelten diese Einstellungen und die gespeicherte Gemeinde, während explizite Leistungslinks erhalten bleiben
+
+#### Scenario: Anderes Konto im zweiten Tab
+- **WHEN** ein früher geöffneter Tab nach einem Kontowechsel speichern will
+- **THEN** wird der Schreibvorgang abgewiesen und kein Eintrag in das andere Konto übernommen

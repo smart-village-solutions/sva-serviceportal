@@ -175,3 +175,71 @@ test("Bei no-referrer nur eindeutige Formularnavigation aus derselben Origin zul
   }
   expect((await post("logout", "", back, "https://other.example.org", metadata)).status).toBe(403);
 });
+
+test("Getrennte Profile, erneute Anmeldung, Versionskonflikte und Löschung", async ({
+  onTestFinished,
+}) => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const root = mkdtempSync(join(tmpdir(), "portal-profile-"));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  vi.stubEnv("PORTAL_PROFILE_DB", join(root, "test.sqlite"));
+  async function signIn(subject: string) {
+    overrides = { sub: subject };
+    const { path, pending } = await begin();
+    return readCookie(await handle(path, pending));
+  }
+  const read = async (cookie: string) => (await handle("profile", cookie)).json();
+  const write = (
+    cookie: string,
+    binding: string,
+    version: string,
+    profile: unknown,
+    source = origin,
+  ) => {
+    const body = JSON.stringify({ profile, version });
+    return login(
+      new Request(`${origin}/auth/profile`, {
+        method: "POST",
+        body,
+        headers: {
+          cookie,
+          "x-portal-profile": binding,
+          origin: source,
+          "content-type": "application/json",
+          "content-length": String(Buffer.byteLength(body)),
+          "sec-fetch-site": "same-origin",
+        },
+      }),
+      "sample",
+      host,
+      { "123": "Nord" },
+    );
+  };
+  const a = await signIn("first");
+  const { binding } = await read(a);
+  const prefs = {
+    items: [
+      { kind: "office", area: "123", name: "Rathaus", id: "40" },
+      { kind: "service", name: "Wohngeld", id: "60" },
+    ],
+    language: "en",
+    area: "123",
+    display: { size: "125", dark: true, links: true },
+  };
+  expect((await write(a, binding, "", prefs, "https://other.example.org")).status).toBe(403);
+  expect((await write(a, binding, "", { ...prefs, area: "999" })).status).toBe(400);
+  expect((await write(a, binding, "", prefs, "null")).status).toBe(200);
+  expect((await write(a, binding, "", { items: [] })).status).toBe(409);
+  await post("logout", a);
+  expect((await handle("profile", a)).status).toBe(204);
+  const b = await signIn("second");
+  expect((await read(b)).profile).toEqual({ items: [] });
+  expect((await write(b, binding, "", prefs)).status).toBe(403);
+  const next = await signIn("first");
+  const saved = await read(next);
+  expect(saved.profile).toEqual(prefs);
+  expect((await write(next, saved.binding, saved.version, { items: [] })).status).toBe(200);
+  expect((await read(next)).profile).toEqual({ items: [] });
+});
