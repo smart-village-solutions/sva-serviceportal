@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portal.example/contracts/v1/error.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "enum": [
+        "invalid-request",
+        "unauthorized",
+        "forbidden",
+        "conflict",
+        "invalid-config",
+        "unavailable"
+      ]
+    }
+  },
+  "required": ["code"]
+}

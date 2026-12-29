@@ -1,0 +1,38 @@
+{
+  "files": {
+    "includes": [
+      "**/*.ts",
+      "**/*.mjs",
+      "**/*.tsx",
+      "**/*.css",
+      "**/*.json",
+      "!!coverage",
+      "!!config",
+      "!!portal-state",
+      "!!**/routeTree.gen.ts",
+      "!!**/dist",
+      "!!**/.tanstack",
+      "!!**/test-results",
+      "!!**/node_modules"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": {
+            "maxAllowedComplexity": 20
+          }
+        }
+      }
+    }
+  }
+}

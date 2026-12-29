@@ -1,0 +1,10 @@
+.office-intro {
+  max-width: 76ch;
+  align-items: flex-start;
+}
+.office-list small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.9375rem;
+}

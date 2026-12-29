@@ -1,0 +1,167 @@
+{
+  "$id": "https://portal.example/contracts/v1/presentation.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "hero": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*\\.png$"
+    },
+    "logo": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*\\.png$"
+    },
+    "crest": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*\\.png$"
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "de": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "en": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["de", "en"]
+    },
+    "headline": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "de": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "en": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["de", "en"]
+    },
+    "intro": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "de": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "en": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "\\S"
+        }
+      },
+      "required": ["de", "en"]
+    },
+    "languages": {
+      "enum": [["de"], ["de", "en"]]
+    },
+    "faq": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9-]{0,62}$"
+          },
+          "question": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "de": {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "\\S"
+              },
+              "en": {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "\\S"
+              }
+            },
+            "required": ["de", "en"]
+          },
+          "answer": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "de": {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "\\S"
+              },
+              "en": {
+                "type": "string",
+                "maxLength": 4000,
+                "pattern": "\\S"
+              }
+            },
+            "required": ["de", "en"]
+          }
+        },
+        "required": ["id", "question", "answer"]
+      }
+    },
+    "topicRoots": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "privat": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[0-9]{1,20}$"
+        },
+        "unternehmen": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[0-9]{1,20}$"
+        }
+      },
+      "required": ["privat", "unternehmen"]
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "location": {
+          "type": "boolean"
+        },
+        "theme": {
+          "type": "boolean"
+        },
+        "topics": {
+          "type": "boolean"
+        },
+        "map": {
+          "type": "boolean"
+        },
+        "offices": {
+          "type": "boolean"
+        },
+        "popular": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@sva/portal-config",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./state": "./state.ts",
+    "./server": "./server.ts"
+  },
+  "dependencies": {
+    "ajv": "^8.21.0",
+    "ajv-formats": "^3.0.1"
+  }
+}
