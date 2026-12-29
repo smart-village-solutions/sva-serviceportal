@@ -67,7 +67,7 @@ Im Compose-Testbetrieb mit Live-Daten liest der Server beim Start optional `DATA
 
 Der Proxy muss Host, Origin, Cookie und Set-Cookie erhalten. Anmeldeparameter und Cookies aus Protokollen ausschließen. Nur der Portal-Cookie wird intern an /auth/ weitergegeben. Testfälle mit und ohne Sitzung, abgebrochenem Login, falscher Domain, Rücknavigation und Kontowechsel prüfen.
 
-Anmeldevorgänge gelten fünf Minuten, Sitzungen 30 Minuten ab Anmeldung. Der Prozess hält die pseudonyme Kennung im Arbeitsspeicher. Ein Neustart beendet alle Sitzungen. Zur Deaktivierung PORTAL_OIDC_PORTAL entfernen und neu starten. Die Abmeldung gilt nur für das Portal. Eine aktive Sitzung beim Anbieter kann zur sofortigen Wiederanmeldung führen. Kein Mehrinstanzbetrieb oder dauerhafter Profilspeicher in dieser Etappe.
+Anmeldevorgänge gelten fünf Minuten, Sitzungen 30 Minuten ab Anmeldung. Der Prozess hält die pseudonyme Kennung im Arbeitsspeicher. Ein Neustart beendet alle Sitzungen. Zur Deaktivierung PORTAL_OIDC_PORTAL entfernen und neu starten. Die Abmeldung gilt nur für das Portal. Eine aktive Sitzung beim Anbieter kann zur sofortigen Wiederanmeldung führen. Der Betrieb ist auf einen Prozess beschränkt. Nur mit der optionalen Profilerweiterung bleiben Merkliste und Einstellungen nach dem Sitzungsende erhalten.
 
 ### Persönliche Einstellungen und Merkliste
 

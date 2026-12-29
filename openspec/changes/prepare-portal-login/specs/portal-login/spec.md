@@ -46,7 +46,7 @@ Das Portal SHALL Gästen den Nutzen der verfügbaren Kontofunktionen direkt im S
 - **AND** Suche und Ortswahl bleiben auch mobil ohne vorherige Interaktion mit dem Hinweis erreichbar
 
 #### Scenario: Konkrete Leistung merken
-- **WHEN** ein Gast auf der Leistungsseite „Leistung merken“ wählt
+- **WHEN** ein Gast auf der Leistungsseite „Merken“ wählt
 - **THEN** erklärt ein aufklappbarer Hinweis den Nutzen der Merkliste und bietet die verfügbaren Zugangswege an
 - **AND** nach Abbruch bleiben Leistung, Ort und Sprache erhalten und es wird nichts gespeichert
 

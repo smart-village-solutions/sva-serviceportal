@@ -10,7 +10,7 @@ Bei Störungen bleibt die öffentliche Oberfläche verfügbar. Abschalten sperrt
 
 ## Registrierung im Seiteninhalt
 
-Der Vorschlag platziert den Hinweis in der Startansicht vor der Themenvorschau. Die Suche bleibt oben. Auf Leistungsseiten steht „Leistung merken“ bei „Direktlink kopieren“. Erst nach Auswahl öffnet sich die Erklärung im Lesefluss. Sie lässt sich per Tastatur schließen. „Direktlink kopieren“ bleibt ohne Konto verfügbar.
+Der Vorschlag platziert den Hinweis in der Startansicht vor der Themenvorschau. Die Suche bleibt oben. Das Kontosymbol steht ganz rechts neben den anderen Werkzeugen im Seitenkopf. Es führt Gäste zur Anmeldung und angemeldete Personen mit aktiviertem Profil zur Kontoseite. Auf Leistungsseiten steht „Merken“ neben „Direktlink kopieren“. Gäste öffnen und schließen die Erklärung durch erneutes Betätigen der Schaltfläche. Bei gespeicherten Einträgen zeigt „Gemerkt“ ein ausgefülltes Lesezeichen. „Direktlink kopieren“ bleibt ohne Konto verfügbar.
 
 Nach erfolgreicher Anmeldung zur Leistung mit Ort und Sprache zurückkehren und das Merken bestätigen lassen. Bei der Ortswahl getrennt „Als bevorzugte Gemeinde speichern“ anbieten. Ein Ortswechsel allein ändert keine Präferenz. Den verfügbaren Anmelde- und Registrierungsweg pro Portal prüfen. Nur aktivierte Funktionen nennen. Hinweise in beiden Portalsprachen ausliefern und personalisierte Zustände aus gemeinsamen Caches heraushalten.
 
