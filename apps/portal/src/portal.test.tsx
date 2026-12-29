@@ -278,3 +278,15 @@ test("Detail und Ortsteil behalten den Ortsbezug und die Sprachinformation", asy
   const required = { ...result, type: "required" } as const;
   expect(shell(required, {}, { page: "az" })).toContain("Für welchen Ort suchen Sie?");
 });
+
+test("Themen und Direktzugänge berücksichtigen Gebiet und lokale Zuständigkeit", async () => {
+  const { loadTopics, loadAccess } = await import("./research");
+  const area = "10577";
+  const topics = await loadTopics({ data: { area } });
+  expect(topics?.privat.map((item) => item.name)).toContain("Bauen und Wohnen");
+  expect(await loadTopics({ data: { area: "999999999" } })).toBeNull();
+  const data = { area, service: "101688305", topic: true };
+  expect((await loadAccess({ data }))?.intro).toContain("Zuschuss zu den Wohnkosten");
+  expect(await loadAccess({ data: { ...data, topic: false } })).toBeNull();
+  expect(await loadAccess({ data: { ...data, area: "999999999" } })).toBeNull();
+});
