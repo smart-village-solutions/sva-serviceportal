@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 import { groups } from "./help-text";
+import { mailRecipient } from "./mail-recipient";
 import { Go, usePortal } from "./navigation";
 import "./help.css";
 
@@ -163,10 +164,7 @@ function ContactLink({ children, feedback = false }: { children: string; feedbac
   const { email } = view.helpContact;
   if (feedback && view.feedback?.email)
     return (
-      <a
-        data-feedback=""
-        href={`mailto:${encodeURIComponent(view.feedback.email).replace("%40", "@")}`}
-      >
+      <a data-feedback="" href={`mailto:${mailRecipient(view.feedback.email)}`}>
         {children}
       </a>
     );

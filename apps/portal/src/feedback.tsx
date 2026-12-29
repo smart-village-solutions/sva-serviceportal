@@ -1,4 +1,5 @@
 import { MessageSquareWarning } from "lucide-react";
+import { mailRecipient } from "./mail-recipient";
 import { Go, usePortal } from "./navigation";
 import { publicPath } from "./public-path";
 
@@ -38,7 +39,7 @@ export function Feedback() {
     `${t("Ort", "Location")} · ${view.areas[area]} (${area})`,
     result.origin + path,
   ].join("\r\n");
-  const recipient = encodeURIComponent(email).replace("%40", "@");
+  const recipient = mailRecipient(email);
   return (
     <a
       className="row"
