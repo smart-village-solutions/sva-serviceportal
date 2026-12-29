@@ -3,7 +3,7 @@
 .benefits li,
 .remember button,
 .account,
-.personal-dialog li {
+.personal-page li {
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -57,14 +57,13 @@
   border-inline-start: 6px solid var(--green);
 }
 .benefits ul,
-.personal-dialog ul {
+.personal-page ul {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 .benefits h2,
-.personal-dialog h2,
-.personal-dialog h3 {
+.personal-page h2 {
   margin: 0;
   color: var(--ink);
 }
@@ -75,7 +74,7 @@
   color: var(--link);
 }
 .benefits p,
-.personal-dialog small {
+.personal-page small {
   font-size: 0.95rem;
   color: var(--muted);
   font-weight: 400;
@@ -83,23 +82,50 @@
 .benefits p {
   margin: 0.5rem 0 0;
 }
-.personal-dialog {
-  width: min(38rem, 100% - 24px);
-  font-weight: 400;
-  max-height: 88dvh;
+.personal-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 2rem);
+  align-items: start;
+}
+.personal-columns section {
+  padding: clamp(1rem, 2.4vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.personal-columns h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.personal-columns h2 svg {
+  flex: none;
+  color: var(--link);
+}
+.personal-page nav a {
+  text-decoration: underline;
+}
+.account .personal-button::before {
+  display: none;
+}
+@media (max-width: 54rem) {
+  .personal-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .personal-heading,
-.personal-dialog li {
+.personal-page li {
   justify-content: space-between;
 }
-.personal-dialog li {
+.personal-page li {
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--line);
 }
-.personal-dialog small {
+.personal-page small {
   display: block;
 }
-.personal-dialog .dismiss {
+.personal-page .dismiss {
   flex-shrink: 0;
   min-height: 44px;
 }
@@ -109,11 +135,8 @@
   gap: 0.8rem;
   margin-top: 1rem;
 }
-.personal-body :is(p, h3) {
+.personal-body p {
   margin: 0;
-}
-.personal-body h3 {
-  margin-top: 0.75rem;
 }
 .personal-body label {
   font-weight: bold;
@@ -129,16 +152,6 @@
   color: var(--text);
   border: 1px solid var(--ink);
   border-radius: 6px;
-}
-.region .personal-dialog a,
-.region .personal-dialog a:hover {
-  display: inline;
-  background: transparent;
-  color: var(--link);
-  padding: 0;
-  border: 0;
-  text-decoration: underline;
-  min-height: 0;
 }
 .remember .dismiss {
   min-height: 44px;
@@ -182,9 +195,13 @@
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-.personal-dialog li > div {
+.personal-page li > div {
   min-width: 0;
 }
-.personal-dialog .personal-body a::before {
+.personal-page .personal-body a::before {
   display: none;
+}
+
+.personal-page .personal-body > button {
+  justify-self: start;
 }

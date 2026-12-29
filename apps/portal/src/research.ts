@@ -9,6 +9,7 @@ const pages = [
   "orte",
   "behoerden",
   "hilfe",
+  "konto",
   "privat",
   "unternehmen",
   "impressum",
@@ -97,6 +98,8 @@ type View = ReturnType<typeof import("./registry.server").requestPortal>["view"]
 export function availablePage(view: View, page?: Page) {
   const { features } = view.presentation;
   switch (page) {
+    case "konto":
+      return view.profileName !== undefined;
     case "karte":
       return features.map;
     case "orte":

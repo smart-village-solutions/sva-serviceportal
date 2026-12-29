@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Benefits } from "./account";
+import { AccountPage, Benefits } from "./account";
 import { Detail } from "./detail";
 import { Directory, LocalHint } from "./directory";
 import { MapPage } from "./map-page";
@@ -211,6 +211,7 @@ export function Content() {
   if (result.type === "detail") return <Detail />;
   if (result.type === "failure") return <Failure />;
   const page = params.page ?? "start";
+  if (page === "konto") return <AccountPage />;
   if (page === "suche") return <SearchPage />;
   if (["karte", "orte"].includes(page)) return <MapPage />;
   return page === "start" ? <Home /> : <Directory />;

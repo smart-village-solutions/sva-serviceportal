@@ -76,3 +76,15 @@ Das Portal SHALL freiwillige Einstellungen und Merklisten je Portal, Anbieter un
 #### Scenario: Anderes Konto im zweiten Tab
 - **WHEN** ein früher geöffneter Tab nach einem Kontowechsel speichern will
 - **THEN** wird der Schreibvorgang abgewiesen und kein Eintrag in das andere Konto übernommen
+
+### Requirement: Eigene Kontoseite
+Das Portal SHALL den persönlichen Bereich auf einer eigenen Seite mit Sprach- und Ortskontext anzeigen.
+
+#### Scenario: Navigation zur Merkliste
+- **WHEN** eine angemeldete Person im Seitenkopf den persönlichen Bereich öffnet
+- **THEN** wechselt der Browser zur Kontoseite ohne Dialog und kann die vorherige Seite über Zurück wieder öffnen
+- **AND** ein Neuladen der Kontoseite erhält Sprache, Ort und gespeicherte Auswahl
+
+#### Scenario: Gast öffnet den Direktlink
+- **WHEN** ein Gast bei aktiver Profilfunktion die Kontoseite aufruft
+- **THEN** wird die Anmeldung ohne persönliche Daten angeboten und die Seite bleibt von der Indexierung ausgeschlossen

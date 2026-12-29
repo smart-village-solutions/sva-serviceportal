@@ -14,3 +14,4 @@
 - [x] 3.1 Speicher und Kontotrennung mit zwei synthetischen Identitäten, neuer Sitzung, konkurrierender Änderung und vollständiger Löschung prüfen.
 - [x] 3.2 Gästehinweis, Merkliste, bevorzugten Ort, Sprache, Darstellung und Löschung in der Browserprobe mit simulierten Profilantworten prüfen.
 - [ ] 3.3 Echte Geräte- und Kontowechsel sowie Löschung mit Testidentitäten im Testbetrieb abnehmen.
+- [x] 3.4 Eigene Kontoseite mit Direktaufruf, Zurück, Vorwärts, Neuladen und Gastansicht auf Desktop und Mobilgeräten prüfen.

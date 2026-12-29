@@ -13,6 +13,9 @@ test("Gäste sehen den Nutzen auf der Startseite und direkt bei einer Leistung",
   await page.getByRole("button", { name: "Leistung merken" }).click();
   await expect(page.locator(".personal-hint")).toContainText("allen Geräten");
   await expect(page.getByRole("button", { name: "Direktlink kopieren" })).toBeVisible();
+  await page.goto(`${base}/de/konto/`);
+  await expect(page.locator("main form[action='/auth/login']")).toBeVisible();
+  await expect(page.locator(".personal-body")).toHaveCount(0);
 });
 test("Merkliste, Gemeinde und Anzeige bleiben nach dem nächsten Einstieg erhalten", async ({
   page,
@@ -33,25 +36,37 @@ test("Merkliste, Gemeinde und Anzeige bleiben nach dem nächsten Einstieg erhalt
   await page.locator(".office-list a").first().click();
   await page.getByRole("button", { name: "Behörde merken" }).click();
   await expect(page.getByRole("button", { name: "Nicht mehr merken" })).toBeVisible();
-  await page.locator(".account > button").click();
-  const panel = page.locator(".personal-dialog");
+  await page.locator(".account > a").click();
+  await expect(page).toHaveURL(/\/de\/orte\/10577-rathenow\/konto\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Mein Havelland" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goBack();
+  await expect(page.locator(".office h3")).toBeVisible();
+  await page.goForward();
+  await page.reload();
+  const panel = page.locator(".personal-page");
   await expect(panel.locator("li")).toHaveCount(2);
+  await page.screenshot({
+    path: test.info().outputPath("account.png"),
+    fullPage: true,
+    scale: "css",
+  });
   await panel.getByLabel("Bevorzugte Gemeinde").selectOption("10688");
   await expect(panel.locator("select").first()).toHaveValue("10688");
   await panel.getByLabel("Sprache beim Start").selectOption("en");
   await expect(panel.locator("select").last()).toHaveValue("en");
-  await page.keyboard.press("Escape");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await page.getByRole("button", { name: "Barrierefreiheit", exact: true }).click();
   await page.getByRole("radio", { name: "125 %" }).check();
   await page.getByRole("button", { name: "Anzeige im Konto speichern" }).click();
   await expect.poll(() => profile.display?.size).toBe("125");
   await page.goto(`${base}/de/orte/10577-rathenow/leistungen/101688305/`);
-  await expect(page.locator(".account > button")).toBeVisible();
+  await expect(page.locator(".account > a")).toBeVisible();
   await expect(page).toHaveURL(/de\/orte\/10577/);
   await page.goto(`${base}/de/`);
   await expect(page).toHaveURL(/en\/orte\/10688/);
   await expect(page.locator("html")).toHaveAttribute("data-scale", "125");
-  await page.locator(".account > button").click();
+  await page.locator(".account > a").click();
   await expect(panel.locator("li a").first()).toHaveAttribute("href", /10688.*101688305/);
   await expect(panel.locator("li a").last()).toHaveAttribute("href", /10577.*behoerden/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -9,6 +9,7 @@ const pages: Record<Page, string> = {
   orte: "orte",
   behoerden: "behoerden",
   hilfe: "hilfe",
+  konto: "konto",
   privat: "privat",
   unternehmen: "unternehmen",
   impressum: "impressum",

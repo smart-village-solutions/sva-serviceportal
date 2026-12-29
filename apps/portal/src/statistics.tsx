@@ -62,7 +62,7 @@ function useMatomo() {
   const valid = result.type === "page" || result.type === "detail";
 
   useEffect(() => {
-    if (!valid || !site || !endpoint || navigator.doNotTrack === "1") return;
+    if (page === "konto" || !valid || !site || !endpoint || navigator.doNotTrack === "1") return;
     const body = new URLSearchParams({
       idsite: String(site),
       rec: "1",

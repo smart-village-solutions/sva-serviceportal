@@ -1,6 +1,6 @@
 import { Bookmark, BookmarkCheck, MapPin, Settings2, UserRound, X } from "lucide-react";
-import { useRef, useState } from "react";
-import { orderedAreas, usePortal } from "./navigation";
+import { useState } from "react";
+import { Go, orderedAreas, usePortal } from "./navigation";
 import { usePersonal } from "./personal";
 import { bookmarkKey, type Bookmark as Item, type Profile } from "./preferences";
 import { publicPath } from "./public-path";
@@ -42,9 +42,8 @@ function title(viewName: string | undefined, lang: string) {
   return lang === "en" ? "My portal" : viewName || "Mein Portal";
 }
 export function Account() {
-  const { view, t, lang } = usePortal();
+  const { view, t, lang, params, area } = usePortal();
   const { active, snapshot, error } = usePersonal();
-  const dialog = useRef<HTMLDialogElement>(null);
   if (active === null)
     return error ? (
       <div className="account">
@@ -63,38 +62,52 @@ export function Account() {
         </p>
       )}
       {active && snapshot ? (
-        <>
-          <button
-            type="button"
-            className="personal-button"
-            aria-haspopup="dialog"
-            onClick={() => dialog.current?.showModal()}
-          >
-            <UserRound aria-hidden="true" />
-            {title(view.profileName, lang)}
-            <span className="personal-count">{snapshot.profile.items.length}</span>
-          </button>
-          <dialog ref={dialog} className="personal-dialog" aria-labelledby="personal-title">
-            <div className="personal-heading">
-              <h2 id="personal-title">{title(view.profileName, lang)}</h2>
-              <button
-                type="button"
-                className="dismiss"
-                aria-label={t("Schließen", "Close")}
-                onClick={() => dialog.current?.close()}
-              >
-                <X aria-hidden="true" />
-              </button>
-            </div>
-            <AccountPanel profile={snapshot.profile} />
-          </dialog>
-        </>
+        <a
+          className="personal-button"
+          aria-current={params.page === "konto" ? "page" : undefined}
+          href={publicPath(view, { page: "konto", area, lang: params.lang })}
+        >
+          <UserRound aria-hidden="true" />
+          {title(view.profileName, lang)}
+          <span className="personal-count">{snapshot.profile.items.length}</span>
+        </a>
       ) : (
         <>
           {error && <p role="alert">{error}</p>}
           {active && <span>{t("Angemeldet", "Signed in")}</span>}
           <LoginForm logout={active} />
         </>
+      )}
+    </div>
+  );
+}
+export function AccountPage() {
+  const { view, t, lang } = usePortal();
+  const { active, snapshot, error } = usePersonal();
+  return (
+    <div className="personal-page stack">
+      <nav aria-label={t("Brotkrumennavigation", "Breadcrumb")}>
+        <Go>{t("Startseite", "Home")}</Go> <span aria-hidden="true"> / </span>{" "}
+        {title(view.profileName, lang)}
+      </nav>
+      <h1>{title(view.profileName, lang)}</h1>
+      {snapshot ? (
+        <AccountPanel profile={snapshot.profile} />
+      ) : active === false ? (
+        <section className="info stack">
+          <h2>{t("Ihre Merkliste und Einstellungen", "Your bookmarks and preferences")}</h2>
+          <p>
+            {t(
+              "Melden Sie sich an, um Ihre gespeicherten Leistungen, Behörden und Einstellungen zu öffnen.",
+              "Sign in to see your saved services, offices and preferences.",
+            )}
+          </p>
+          <LoginForm />
+        </section>
+      ) : (
+        <p role="status">
+          {error || t("Persönlicher Bereich wird geladen …", "Loading your account…")}
+        </p>
       )}
     </div>
   );
@@ -117,89 +130,109 @@ function AccountPanel({ profile }: { profile: Profile }) {
           "Your choices are saved in the portal for this account. You can delete individual items or all data here.",
         )}
       </p>
-      <h3>{t("Meine Merkliste", "My bookmarks")}</h3>
-      {profile.items.length === 0 ? (
-        <p>
-          {t(
-            "Öffnen Sie eine Leistung oder Behörde und wählen Sie „Merken“.",
-            "Open a service or office to bookmark it.",
+      <div className="personal-columns">
+        <section className="stack">
+          <h2>
+            <Bookmark aria-hidden="true" />
+            {t("Meine Merkliste", "My bookmarks")}
+          </h2>
+          {profile.items.length === 0 ? (
+            <p>
+              {t(
+                "Öffnen Sie eine Leistung oder Behörde und wählen Sie „Merken“.",
+                "Open a service or office to bookmark it.",
+              )}
+            </p>
+          ) : (
+            <ul>
+              {profile.items.map((item) => (
+                <SavedItem key={bookmarkKey(item)} item={item} />
+              ))}
+            </ul>
           )}
-        </p>
-      ) : (
-        <ul>
-          {profile.items.map((item) => (
-            <SavedItem key={bookmarkKey(item)} item={item} />
-          ))}
-        </ul>
-      )}
-      <h3>{t("Meine Einstellungen", "My preferences")}</h3>
-      <label>
-        {t("Bevorzugte Gemeinde", "Preferred location")}
-        <select
-          value={profile.area ?? ""}
-          disabled={saving}
-          onChange={(event) => void save({ ...profile, area: event.target.value || undefined })}
-        >
-          <option value="">{t("Keine Präferenz", "No preference")}</option>
-          {orderedAreas(view)
-            .filter(([id]) => id !== view.defaultAreaId)
-            .map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-        </select>
-      </label>
-      <p>
-        {t(
-          "Gilt beim nächsten Start. Ein Link mit Ortsangabe hat Vorrang.",
-          "Used on your next visit. Links to a specific location take priority.",
-        )}
-      </p>
-      {profile.area && profile.area !== area && view.areas[profile.area] && (
-        <a
-          href={publicPath(view, {
-            area: profile.area,
-            lang: profile.language === "en" ? "en" : undefined,
-          })}
-        >
-          {t("Öffnen", "Open")} · {view.areas[profile.area]}
-        </a>
-      )}
-      <label>
-        {t("Sprache beim Start", "Start language")}
-        <select
-          disabled={saving}
-          value={profile.language ?? ""}
-          onChange={(event) =>
-            void save({
-              ...profile,
-              language:
-                event.target.value === "en" ? "en" : event.target.value === "de" ? "de" : undefined,
-            })
-          }
-        >
-          <option value="">{t("Keine Präferenz", "No preference")}</option>
-          <option value="de">Deutsch</option>
-          {view.presentation.languages.includes("en") && <option value="en">English</option>}
-        </select>
-      </label>
-      <p>
-        {t(
-          "Anzeigeoptionen können Sie im Menü „Barrierefreiheit“ für Ihr Konto speichern.",
-          "Save display settings to your account in the Accessibility menu.",
-        )}
-      </p>
-      {profile.display && (
-        <button
-          type="button"
-          className="dismiss"
-          disabled={saving}
-          onClick={() => void save({ ...profile, display: undefined })}
-        >
-          {t("Gespeicherte Anzeige zurücksetzen", "Clear saved display settings")}
-        </button>
-      )}
+          <div className="personal-heading">
+            <Go to={{ page: "suche" }}>{t("Leistung suchen", "Find a service")}</Go>
+            <Go to={{ page: "behoerden" }}>{t("Behördenverzeichnis", "Office directory")}</Go>
+          </div>
+        </section>
+        <section className="stack">
+          <h2>
+            <Settings2 aria-hidden="true" />
+            {t("Meine Einstellungen", "My preferences")}
+          </h2>
+          <label>
+            {t("Bevorzugte Gemeinde", "Preferred location")}
+            <select
+              value={profile.area ?? ""}
+              disabled={saving}
+              onChange={(event) => void save({ ...profile, area: event.target.value || undefined })}
+            >
+              <option value="">{t("Keine Präferenz", "No preference")}</option>
+              {orderedAreas(view)
+                .filter(([id]) => id !== view.defaultAreaId)
+                .map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <p>
+            {t(
+              "Gilt beim nächsten Start. Ein Link mit Ortsangabe hat Vorrang.",
+              "Used on your next visit. Links to a specific location take priority.",
+            )}
+          </p>
+          {profile.area && profile.area !== area && view.areas[profile.area] && (
+            <a
+              href={publicPath(view, {
+                area: profile.area,
+                lang: profile.language === "en" ? "en" : undefined,
+              })}
+            >
+              {t("Öffnen", "Open")} · {view.areas[profile.area]}
+            </a>
+          )}
+          <label>
+            {t("Sprache beim Start", "Start language")}
+            <select
+              disabled={saving}
+              value={profile.language ?? ""}
+              onChange={(event) =>
+                void save({
+                  ...profile,
+                  language:
+                    event.target.value === "en"
+                      ? "en"
+                      : event.target.value === "de"
+                        ? "de"
+                        : undefined,
+                })
+              }
+            >
+              <option value="">{t("Keine Präferenz", "No preference")}</option>
+              <option value="de">Deutsch</option>
+              {view.presentation.languages.includes("en") && <option value="en">English</option>}
+            </select>
+          </label>
+          <p>
+            {t(
+              "Anzeigeoptionen können Sie im Menü „Barrierefreiheit“ für Ihr Konto speichern.",
+              "Save display settings to your account in the Accessibility menu.",
+            )}
+          </p>
+          {profile.display && (
+            <button
+              type="button"
+              className="dismiss"
+              disabled={saving}
+              onClick={() => void save({ ...profile, display: undefined })}
+            >
+              {t("Gespeicherte Anzeige zurücksetzen", "Clear saved display settings")}
+            </button>
+          )}
+        </section>
+      </div>
       <p role="status">{error || notice}</p>
       {confirm ? (
         <div className="stack">

@@ -9,6 +9,7 @@ const names: Record<Page, [string, string]> = {
   orte: ["Ortsverzeichnis", "Locations"],
   suche: ["Leistung suchen", "Search services"],
   behoerden: ["Behörden und Einrichtungen", "Offices and institutions"],
+  konto: ["Mein Portal", "My portal"],
   hilfe: ["Hilfe und Kontakt", "Help and contact"],
   privat: ["Für Bürgerinnen und Bürger", "For residents"],
   unternehmen: ["Für Unternehmen", "For businesses"],
@@ -24,6 +25,7 @@ function catalogSuffix(page: Page, p: Params, en: boolean) {
     : "";
 }
 function headingFor(r: Result, page: Page, en: boolean) {
+  if (page === "konto" && !en && r.view.profileName) return r.view.profileName;
   const fallback = names[page][en ? 1 : 0];
   if (r.type !== "page") return fallback;
   const topic = r.topics[0];
@@ -113,7 +115,7 @@ function eligible(r: Result, p: Params) {
 }
 type PageResult = Extract<Result, { type: "page" }>;
 function indexablePage(r: PageResult, p: Params) {
-  if (["suche", "impressum", "datenschutz", "barrierefreiheit"].includes(p.page ?? ""))
+  if (["konto", "suche", "impressum", "datenschutz", "barrierefreiheit"].includes(p.page ?? ""))
     return false;
   if (r.officeDirectory)
     return !r.officeDirectory.officeMissing && r.officeDirectory.officeTotal > 0;
