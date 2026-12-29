@@ -1,0 +1,30 @@
+# Local configuration and secrets
+/config/
+/portal-state/
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store
+
+node_modules/
+dist/
+.output/
+.tanstack/
+.vite/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+.venv-vg5000/
+
+# Local tooling and sensitive operator files
+.scannerwork/
+.sonar/
+*.pem
+*.key
+*.p12
+__pycache__/
+*.pyc
