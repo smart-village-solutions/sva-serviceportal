@@ -13,6 +13,7 @@ export function LocationDialog() {
   const sequence = useRef(0);
   const [suggestions, setSuggestions] = useState<Suggestions>();
   const [pending, setPending] = useState(false);
+  const selected = area !== view.defaultAreaId && view.areas[area];
   const title =
     area === view.defaultAreaId
       ? t("Ort wählen", "Choose location")
@@ -38,7 +39,7 @@ export function LocationDialog() {
   return (
     <>
       <button
-        className="place"
+        className={selected ? "place selected" : "place"}
         type="button"
         aria-haspopup="dialog"
         onClick={() => {
@@ -46,7 +47,14 @@ export function LocationDialog() {
           dialog.current?.querySelector("input")?.focus();
         }}
       >
-        {title}
+        {selected ? (
+          <>
+            {selected}
+            <span className="sr">, {title}</span>
+          </>
+        ) : (
+          title
+        )}
       </button>
       <dialog
         ref={dialog}

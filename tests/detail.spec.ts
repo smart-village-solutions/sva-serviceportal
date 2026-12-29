@@ -176,7 +176,7 @@ test("SP-007 · Listen, Quellen und reine Webverweise erhalten", async ({ page }
   await expect(page.locator(".service-meta")).not.toContainText("99006");
 });
 
-test("Onlinedienste stehen vor der Stelle und sind wie die Ortswahl hervorgehoben", async ({
+test("Onlinedienste stehen vor der Stelle und sind stärker als der gewählte Ort hervorgehoben", async ({
   page,
 }) => {
   await page.goto(`${service}&area=10688`);
@@ -184,19 +184,9 @@ test("Onlinedienste stehen vor der Stelle und sind wie die Ortswahl hervorgehobe
   const links = page.locator(".application a");
   await expect(links).toHaveCount(2);
   for (const link of await links.all()) {
-    for (const property of [
-      "background-color",
-      "color",
-      "font-weight",
-      "border-radius",
-      "min-height",
-    ]) {
-      const value = await place.evaluate(
-        (node, key) => getComputedStyle(node).getPropertyValue(key),
-        property,
-      );
-      await expect(link).toHaveCSS(property, value);
-    }
+    await expect(place).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(link).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(link).toHaveCSS("min-height", "44px");
     expect(
       await link.evaluate(
         (node) =>

@@ -123,14 +123,15 @@ function RegionBar() {
   return (
     <div className="region">
       <div className="wrap">
-        <span>
-          {area === view.defaultAreaId ? t("Gebiet", "Region") : t("Ort", "Location")}:{" "}
-          {area === view.defaultAreaId && config.region
-            ? config.region[lang]
-            : (view.areas[area] ?? "–")}
-        </span>
+        {(!config.features.location || area === view.defaultAreaId) && (
+          <span>
+            {area === view.defaultAreaId ? t("Gebiet", "Region") : t("Ort", "Location")}:{" "}
+            {area === view.defaultAreaId && config.region
+              ? config.region[lang]
+              : (view.areas[area] ?? "–")}
+          </span>
+        )}
         {config.features.location && <LocationDialog key={area} />}
-        <Account />
         <Chat key={view.portalId} />
       </div>
     </div>
@@ -178,6 +179,7 @@ function Header() {
             );
           })}
         </nav>
+        <Account />
         <HeaderTools />
       </div>
       <RegionBar />

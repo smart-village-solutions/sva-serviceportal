@@ -107,8 +107,70 @@
 .personal-page nav a {
   text-decoration: underline;
 }
-.account .personal-button::before {
-  display: none;
+.mast .account .personal-button {
+  background: transparent;
+  color: var(--link);
+  border: 0;
+  gap: 0.4rem;
+  padding: 0 4px;
+  margin: 0;
+  font-weight: 700;
+}
+.mast .account .personal-button:is(:hover, :focus-visible, [aria-current]) {
+  background: var(--ice);
+  color: var(--ink);
+}
+.account .personal-count {
+  background: var(--ice);
+  font-size: 0.8125rem;
+  line-height: 1.375rem;
+  min-width: 1.375rem;
+}
+.mast:has(.account) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: 1.25rem;
+}
+.mast:has(.account) nav {
+  column-gap: 1.5rem;
+}
+.mast .account:has(p) {
+  max-width: 16rem;
+}
+@media (max-width: 1159px) {
+  .mast:has(.account) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 6px;
+    padding: 10px 0 6px;
+  }
+  .mast:has(.account) nav {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    column-gap: 8px;
+  }
+  .mast .account {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .mast:has(.account) .header-tools {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-width: 660px) {
+  .mast:has(.account) {
+    column-gap: 2px;
+  }
+  .account .personal-button > span:first-of-type {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .mast .account .personal-button {
+    min-width: 44px;
+    gap: 2px;
+  }
 }
 @media (max-width: 54rem) {
   .personal-columns {
@@ -154,14 +216,9 @@
   border: 1px solid var(--ink);
   border-radius: 6px;
 }
-.remember .dismiss {
-  min-height: 44px;
-  color: var(--link);
-  font-weight: 700;
-}
-.remember button[aria-pressed="true"] {
+.remember button.dismiss[aria-pressed="true"] {
   color: var(--ink);
-  background: var(--ice);
+  font-weight: 700;
 }
 .personal-hint {
   background: var(--ice);
@@ -177,9 +234,6 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
   }
-  .account > .personal-button,
-  .account > form,
-  .account > form > button,
   .benefits .personal-button {
     width: 100%;
   }

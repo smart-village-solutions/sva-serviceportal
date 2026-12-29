@@ -1,7 +1,6 @@
 import {
   CircleHelp,
   Clock,
-  Copy,
   FilePenLine,
   Globe,
   Landmark,
@@ -70,7 +69,7 @@ function Share() {
   return (
     <div className="service-share">
       <button className="dismiss" type="button" onClick={share}>
-        <Copy aria-hidden="true" size={18} />
+        <Link2 aria-hidden="true" size={18} />
         {t("Direktlink kopieren", "Copy direct link")}
       </button>
       {copied && <span role="status">{t("Link kopiert", "Link copied")}</span>}
@@ -423,8 +422,10 @@ function ServiceIntro({
         <h1 id="service-title" lang={result.language}>
           {result.name}
         </h1>
-        <Remember item={{ kind: "service", id: result.id, name: result.name }} />
-        <Share key={JSON.stringify([area, result.id, params.lang])} />
+        <div className="service-actions">
+          <Remember item={{ kind: "service", id: result.id, name: result.name }} />
+          <Share key={JSON.stringify([area, result.id, params.lang])} />
+        </div>
       </div>
       {!result.intro && !hasSections ? (
         <p>

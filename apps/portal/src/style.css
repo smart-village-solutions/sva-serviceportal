@@ -218,6 +218,21 @@ footer :where(nav) a {
 .region .wrap {
   flex-wrap: wrap;
 }
+.region .chat-launch {
+  margin-inline-start: auto;
+}
+.region .place.selected {
+  color: var(--link);
+  background: transparent;
+  padding-inline: 0;
+  text-align: left;
+}
+.region .place.selected:hover {
+  text-decoration: underline;
+}
+.region .place::after {
+  flex-shrink: 0;
+}
 :where(.region) .wrap > span {
   flex: 1 1 8rem;
 }
@@ -712,6 +727,13 @@ details[open] > * + * {
     grid-template-columns: repeat(7, 1fr);
   }
 
+  .region .wrap:has(.chat-launch):has(.place) > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
   .region .wrap {
     gap: 8px;
   }
@@ -723,8 +745,10 @@ details[open] > * + * {
   }
 }
 @media (max-width: 365px) {
-  .region :is(.place, a) {
-    width: 100%;
+  .region .place,
+  .region .chat-launch {
+    padding-inline: 8px;
+    font-size: 0.875rem;
   }
   .letters {
     grid-template-columns: repeat(6, 1fr);
@@ -1009,17 +1033,39 @@ header nav .active {
     width: min(100%, 22rem);
   }
 }
-.service-heading,
+.service-actions,
 .service-share {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 20px;
 }
-.service-heading h1 {
-  flex: 1 1 26rem;
+.service-actions {
+  margin-top: 0.5rem;
+  gap: 0 1.25rem;
+}
+.service-actions > div {
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+.service-share .dismiss,
+.remember .dismiss {
+  min-height: 44px;
+  padding: 4px 0;
+  background: transparent;
+  border: none;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  gap: 0.4rem;
+}
+.service-actions .dismiss:where(:hover),
+.remember .dismiss:where(:hover) {
+  text-decoration: underline;
+}
+.service-actions .dismiss svg,
+.remember .dismiss svg {
+  color: currentColor;
+  width: 18px;
+  height: 18px;
 }
 .service-share {
   max-width: 100%;
@@ -1030,7 +1076,7 @@ header nav .active {
   min-width: 0;
   max-width: 100%;
 }
-.service-layout .dismiss {
+.service-layout .dismiss:where(:not(.service-share *, .remember *)) {
   font-weight: 700;
 }
 .service-body {
@@ -1217,6 +1263,16 @@ header nav .active {
 }
 :root:not([data-scale="100"])[data-scale] header nav {
   grid-column: 1 / -1;
+}
+:root:not([data-scale="100"])[data-scale] .mast:has(.account) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+:root:not([data-scale="100"])[data-scale] .mast .account {
+  grid-column: 2;
+  grid-row: 1;
+}
+:root:not([data-scale="100"])[data-scale] .mast:has(.account) .header-tools {
+  grid-column: 3;
 }
 @media (max-width: 460px) {
   :root:not([data-scale="100"])[data-scale] .mast {

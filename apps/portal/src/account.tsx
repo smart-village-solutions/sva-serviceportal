@@ -1,4 +1,4 @@
-import { Bookmark, BookmarkCheck, MapPin, Settings2, UserRound, X } from "lucide-react";
+import { Bookmark, MapPin, Settings2, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { Go, orderedAreas, usePortal } from "./navigation";
 import { usePersonal } from "./personal";
@@ -6,7 +6,7 @@ import { bookmarkKey, type Bookmark as Item, type Profile } from "./preferences"
 import { publicPath } from "./public-path";
 import "./account.css";
 
-function LoginForm({ logout = false }: { logout?: boolean }) {
+function LoginForm({ logout = false, compact = false }: { logout?: boolean; compact?: boolean }) {
   const { view, t, params } = usePortal();
   return (
     <form
@@ -28,11 +28,14 @@ function LoginForm({ logout = false }: { logout?: boolean }) {
     >
       <input type="hidden" name="back" defaultValue="/de/" />
       <button className="personal-button" type="submit">
-        {logout
-          ? t("Vom Portal abmelden", "Sign out of portal")
-          : view.login
-            ? `${t("Anmelden", "Sign in")} · ${view.login}`
-            : t("Anmelden", "Sign in")}
+        {compact && <UserRound aria-hidden="true" />}
+        <span>
+          {logout
+            ? t("Vom Portal abmelden", "Sign out of portal")
+            : view.login && !compact
+              ? `${t("Anmelden", "Sign in")} · ${view.login}`
+              : t("Anmelden", "Sign in")}
+        </span>
       </button>
     </form>
   );
@@ -68,14 +71,19 @@ export function Account() {
           href={publicPath(view, { page: "konto", area, lang: params.lang })}
         >
           <UserRound aria-hidden="true" />
-          {title(view.profileName, lang)}
-          <span className="personal-count">{snapshot.profile.items.length}</span>
+          <span>{title(view.profileName, lang)}</span>
+          {snapshot.profile.items.length > 0 && (
+            <span className="personal-count">
+              <span className="sr">{t("Gemerkte Einträge", "Bookmarks")} </span>
+              {snapshot.profile.items.length}
+            </span>
+          )}
         </a>
       ) : (
         <>
           {error && <p role="alert">{error}</p>}
           {active && <span>{t("Angemeldet", "Signed in")}</span>}
-          <LoginForm logout={active} />
+          <LoginForm logout={active} compact />
         </>
       )}
     </div>
@@ -354,6 +362,31 @@ export function Benefits() {
   );
 }
 
+function bookmarkLabels(
+  t: ReturnType<typeof usePortal>["t"],
+  item: Item | undefined,
+  saved: boolean,
+) {
+  if (!item)
+    return {
+      label: saved
+        ? t("Bevorzugten Ort entfernen", "Remove preferred location")
+        : t("Als bevorzugten Ort speichern", "Save preferred location"),
+    };
+  if (saved)
+    return {
+      label: t("Gemerkt", "Saved"),
+      description: t("Aus der Merkliste entfernen", "Remove bookmark"),
+    };
+  return {
+    label: t("Merken", "Save"),
+    name:
+      item.kind === "office"
+        ? t("Behörde merken", "Save office")
+        : t("Leistung merken", "Save service"),
+  };
+}
+
 export function Remember({ item }: { item?: Item }) {
   const { area, view, t } = usePortal();
   const { active, snapshot, save, saving, error } = usePersonal();
@@ -364,11 +397,7 @@ export function Remember({ item }: { item?: Item }) {
   const saved = item
     ? profile?.items.some((b) => bookmarkKey(b) === bookmarkKey(item))
     : profile?.area === area;
-  const add = item
-    ? item.kind === "office"
-      ? t("Behörde merken", "Bookmark office")
-      : t("Leistung merken", "Bookmark service")
-    : t("Als bevorzugten Ort speichern", "Save preferred location");
+  const { label, description, name } = bookmarkLabels(t, item, !!saved);
   function toggle() {
     if (!profile) {
       setOpen(!open);
@@ -392,13 +421,12 @@ export function Remember({ item }: { item?: Item }) {
         aria-expanded={active ? undefined : open}
         aria-pressed={active ? !!saved : undefined}
         onClick={toggle}
+        title={description}
+        aria-label={name}
+        aria-description={description}
       >
-        {saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-        {saved
-          ? item
-            ? t("Nicht mehr merken", "Remove bookmark")
-            : t("Bevorzugten Ort entfernen", "Remove preferred location")
-          : add}
+        <Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} />
+        {label}
       </button>
       {!active && open && (
         <div className="personal-hint">

@@ -31,11 +31,30 @@ test("Merkliste, Gemeinde und Anzeige bleiben nach dem nächsten Einstieg erhalt
   });
   await page.goto(`${base}/?service=101688305&area=10577`);
   await page.getByRole("button", { name: "Leistung merken" }).click();
-  await expect(page.getByRole("button", { name: "Nicht mehr merken" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gemerkt", pressed: true })).toBeVisible();
+  await expect(page.locator("header .mast .personal-count")).toHaveText(/1$/);
+  await expect(page.locator(".region .account")).toHaveCount(0);
+  await expect(page.locator(".place")).toContainText("Rathenow");
+  await expect(page.locator(".service-actions .remember button")).toHaveAccessibleDescription(
+    "Aus der Merkliste entfernen",
+  );
+  await page.screenshot({ path: test.info().outputPath("actions.png") });
+  const viewport = page.viewportSize();
+  if (viewport) {
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.setViewportSize(viewport);
+  }
+  await page.getByRole("button", { name: "Gemerkt" }).press("Enter");
+  await expect(page.locator(".personal-count")).toHaveCount(0);
+  await page.getByRole("button", { name: "Leistung merken" }).click();
+  await expect(page.locator(".personal-count")).toHaveCount(1);
   await page.goto(`${base}/?page=behoerden&area=10577`);
   await page.locator(".office-list a").first().click();
   await page.getByRole("button", { name: "Behörde merken" }).click();
-  await expect(page.getByRole("button", { name: "Nicht mehr merken" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gemerkt", pressed: true })).toBeVisible();
   await page.locator(".account > a").click();
   await expect(page).toHaveURL(/\/de\/orte\/10577-rathenow\/konto\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "Mein Havelland" })).toBeVisible();
