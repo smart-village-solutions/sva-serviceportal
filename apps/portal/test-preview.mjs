@@ -52,7 +52,11 @@ if (multi) {
       ...previewConfig,
       areas,
       parents,
-      presentation: { hero: "havel.png", region: { de: "Havelland", en: "Havelland" } },
+      presentation: {
+        neurabot: { name: "Theo", id: "11111111-2222-4333-8444-555555555555" },
+        hero: "havel.png",
+        region: { de: "Havelland", en: "Havelland" },
+      },
       maps: { ...previewConfig.maps, geometry },
     },
     strict: {

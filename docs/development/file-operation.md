@@ -54,3 +54,20 @@ Für Bestandsinstallationen `pnpm portal:config migrate ALTER_ORDNER NEUER_ORDNE
 `PORTAL_BLOCKLIST_FILE` bezeichnet eine separate, nur für den Betrieb schreibbare JSON-Datei. Normalzustand ist `{}`. Beispiel für eine Sperre ist `{"musterstadt":["https://dienst.example/verfahren"]}`. Die normalisierte Adresse einschließlich Query und ohne Fragment gilt nur für das angegebene Portal. Datei über einen temporären Nachbarn atomar ersetzen, die betroffene Auskunft neu laden und die Kontaktalternative prüfen. Bei unlesbarer konfigurierter Sperrdatei bleiben externe BUS-Ziele deaktiviert. Zum Aufheben den Eintrag entfernen. Bereits geladene Seiten müssen neu geladen werden.
 
 Für die Sicherung Schreibvorgänge pausieren und Quellordner, Zustand mit active.json und zugehörigen Standdateien sowie die aktuelle Sperrdatei getrennt sichern. Zugangsdaten unabhängig verwalten. Nach einem Ausfall in ein leeres Zustandsverzeichnis zurückspielen, aktuelle Sperren erhalten, Status prüfen und Portale erneut starten. Die Standdateien werden anhand ihrer Prüfsumme geprüft. Bei defektem aktivem Stand kann der Prozess den vorherigen lesbaren Stand verwenden. Bei einer nach Abbruch verbliebenen .busy-Sperre zuerst laufende Aktivierungen ausschließen und den Zustand prüfen. Den leeren Sperrordner erst danach entfernen. Der gesamte serialisierte Stand darf 64 MiB nicht überschreiten. Alte Stände bleiben für Sicherung und Wiederanlauf erhalten.
+
+## Bürgerassistent einblenden
+
+In `presentation.json` kann eine Kommune unter `neurabot` den Anzeigenamen und die öffentliche Konfigurations-ID ihres bestehenden Chats hinterlegen. Beispiel mit einer fiktiven Kennung für den Strukturtest.
+
+```json
+{
+  "neurabot": {
+    "name": "Assistenz",
+    "id": "11111111-2222-4333-8444-555555555555"
+  }
+}
+```
+
+Die Kennung wird im Browser sichtbar. Hier dürfen keine Zugangsdaten stehen. Beim Öffnen lädt das Portal die Chatansicht von `https://prod-chat-app.neurabot.neuraflow.de` ohne Referrer, Suchtext oder Ortsangabe. Beim Schließen entfernt es die Ansicht. Der Anbieter verwaltet die Unterhaltung. Die Mikrofonfreigabe bleibt im Portal deaktiviert. Für einen separaten Aufruf gibt es einen Link im Dialog.
+
+Vor Freigabe den richtigen Assistenten und die Datenschutzhinweise prüfen. Zum Abschalten das Feld entfernen. Änderungen mit höherer Inhaltsversion prüfen und aktivieren. Vorhandene Pakete ohne dieses Feld bleiben unverändert nutzbar.

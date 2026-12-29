@@ -3,6 +3,7 @@ import havelland from "./havelland-presentation.json" with { type: "json" };
 type Localized = { de: string; en: string };
 type Faq = { id: string; question: Localized; answer: Localized };
 type Options = {
+  neurabot?: { name: string; id: string };
   hero?: string;
   logo?: string;
   crest?: string;
@@ -90,6 +91,7 @@ export function presentation(input: unknown, preview: boolean) {
         !Object.hasOwn(features, key) ||
         features[key as keyof typeof features],
     ),
+    neurabot: config.neurabot ?? null,
     hero: config.hero ?? "",
     logo: config.logo ?? "",
     crest: config.crest ?? "",
