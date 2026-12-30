@@ -4,6 +4,7 @@ import { entry } from "./entry.server";
 import { login } from "./login.server";
 import { metrics } from "./monitoring.server";
 import { mapResponse } from "./office-map.server";
+import { renderWithPolicy } from "./policy.server";
 import { portalContext, resolvePortal, withRegistry } from "./registry.server";
 
 function reject(status: 421 | 503) {
@@ -39,7 +40,9 @@ export default createServerEntry({
               : new Response(null, { status: 404 });
           if (["/robots.txt", "/llms.txt", "/sitemap.xml"].includes(path))
             return discoveryFile(path, portalContext(portal, host));
-          const response = await handler.fetch(request, options);
+          const response = await renderWithPolicy(portalContext(portal, host).view, () =>
+            handler.fetch(request, options),
+          );
           return finish(response);
         });
       },

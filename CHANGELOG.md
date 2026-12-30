@@ -4,6 +4,7 @@
 
 Erster Entwicklungsstand für die kommunale Leistungsrecherche.
 
+- Die Browserrichtlinie beschränkt Skripte, Styles, Formularziele und externe Inhalte je Portal.
 - Suche, A–Z, Themen, Ortskarte und Behördenverzeichnis für Privatpersonen und Unternehmen.
 - Ortsabhängige Leistungsseiten mit Kontaktdaten, Formularen, Gebühren und Übergang zu externen Diensten.
 - Deutsche und englische Oberfläche, Anzeigeoptionen und teilbare Detailseiten.
