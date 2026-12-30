@@ -22,7 +22,7 @@ Der Scan läuft auf einem getrennten Runner mit vollständiger Historie und dem 
 
 ## Lokale Gegenprüfung
 
-`pnpm check` deckt einen Teil des Jobs `verify` ab. Zusätzlich prüft dieser die generierte Routendatei und erzeugt zwei Coverage-Berichte. [Vitest](../../package.json) verlangt jeweils mindestens 80,01 % für Zeilen, Anweisungen, Funktionen und Zweige. Die Python-Tests laufen in CI mit Branch-Coverage. Die folgenden Befehle führen sie ohne Bericht aus. `metadata` prüft publiccode, Dokumentationspfade und Workflows. Der [Proxy-Scan](operations.md#proxy-aktualisieren-und-zurücksetzen) läuft im separaten Job `proxy`.
+`pnpm check` deckt einen Teil des Jobs `verify` ab. Zusätzlich prüft dieser die generierte Routendatei und erzeugt zwei Coverage-Berichte. [Vitest](../../package.json) verlangt jeweils mindestens 80,01 % für Zeilen, Anweisungen, Funktionen und Zweige. Die Python-Tests und die [isolierte SMTP-Probe](monitoring.md#lokale-zustellprobe) am lokalen CI-Image laufen mit Branch-Coverage. Beide Läufe fließen in denselben XML-Bericht ein. Die folgenden Befehle führen sie ohne Bericht aus. `metadata` prüft publiccode, Dokumentationspfade und Workflows. Der [Proxy-Scan](operations.md#proxy-aktualisieren-und-zurücksetzen) läuft im separaten Job `proxy`.
 
 ```sh
 pnpm check

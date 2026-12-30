@@ -1,3 +1,4 @@
 [run]
 relative_files = True
-source = ops/release
+source = ops
+branch = True
