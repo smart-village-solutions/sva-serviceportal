@@ -4,12 +4,12 @@ import { AccountPage, Benefits } from "./account";
 import { Detail } from "./detail";
 import { Directory, LocalHint } from "./directory";
 import { MapPage } from "./map-page";
-import { Button, Go, PlaceSelector, Rows, usePortal } from "./navigation";
+import { Button, formText, Go, PlaceSelector, Rows, usePortal } from "./navigation";
 import { findInitials, recall, remember } from "./research";
 import { Retry } from "./retry";
 import { TopicPreview } from "./topic-grid";
 
-function Suggestions({ text }: { text: string }) {
+function Suggestions({ text }: Readonly<{ text: string }>) {
   const { area, lang } = usePortal();
   const [titles, setTitles] = useState<string[]>([]);
   const prefix = text.trim().toLocaleUpperCase(lang);
@@ -53,7 +53,7 @@ function Search() {
         method="post"
         onSubmit={(e) => {
           e.preventDefault();
-          const text = String(new FormData(e.currentTarget).get("q")).trim();
+          const text = formText(e.currentTarget, "q").trim();
           if (text)
             void navigate({
               search: { area: params.area, lang: params.lang, page: "suche", ref: remember(text) },
@@ -226,21 +226,21 @@ function SearchPage() {
       <LocalHint />
       {result.type === "results" ? (
         <>
-          <div role="status">
-            <h2>
+          <h2>
+            <output>
               {result.list.total} {t("Treffer für", "results for")} „{recall(params.ref)}“
-            </h2>
-          </div>
-          {result.list.items.length ? (
-            <Rows items={result.list.items} />
-          ) : result.list.received ? (
+            </output>
+          </h2>
+          {result.list.items.length > 0 && <Rows items={result.list.items} />}
+          {!result.list.items.length && result.list.received > 0 && (
             <p>
               {t(
                 "Alle Treffer dieser Seite wurden bereits angezeigt.",
                 "All results on this page have already been shown.",
               )}
             </p>
-          ) : (
+          )}
+          {!result.list.items.length && !result.list.received && (
             <>
               <p>
                 {t(

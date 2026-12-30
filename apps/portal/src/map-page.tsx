@@ -10,12 +10,12 @@ function MunicipalMap({
   selected,
   highlight,
   setHighlight,
-}: {
+}: Readonly<{
   towns: Town[];
   selected: string;
   highlight: string;
   setHighlight: (id: string) => void;
-}) {
+}>) {
   const { t, params, view, lang } = usePortal();
   const { geometry } = view.geography;
   if (!geometry) return null;
@@ -63,7 +63,7 @@ function MunicipalMap({
   );
 }
 type Entry = [string, string];
-function Locations({ entries, selected }: { entries: Entry[]; selected: string }) {
+function Locations({ entries, selected }: Readonly<{ entries: Entry[]; selected: string }>) {
   return (
     <div className="location-list" lang="de">
       {entries.map(([area, name]) => (
@@ -138,6 +138,10 @@ function Municipalities({
 }>) {
   const { view, area, params, t } = usePortal();
   const [highlight, setHighlight] = useState("");
+  function townClass(id: string) {
+    if (highlight === id) return "highlight";
+    return selected === id ? "selected" : undefined;
+  }
   const rest = entries.filter(([id]) => !towns.some((s) => s.id === id));
   const offices = rest.filter(([, name]) => name.startsWith("Amt "));
   const villages = rest.filter(([, name]) => !name.startsWith("Amt "));
@@ -165,9 +169,7 @@ function Municipalities({
                 onMouseLeave={() => setHighlight("")}
                 onFocus={() => setHighlight(id)}
                 onBlur={() => setHighlight("")}
-                className={
-                  highlight === id ? "highlight" : selected === id ? "selected" : undefined
-                }
+                className={townClass(id)}
               >
                 {map && <span aria-hidden="true">{i + 1}</span>}
                 {name}

@@ -8,7 +8,7 @@ class Duration {
   sum = 0;
   errors = 0;
   counts: number[];
-  constructor(private bounds = limits) {
+  constructor(private readonly bounds = limits) {
     this.counts = bounds.map(() => 0);
   }
   record(seconds: number, error: boolean) {
@@ -65,7 +65,7 @@ function counters() {
 }
 
 export class Metrics {
-  private portals = new Map<string, ReturnType<typeof counters>>();
+  private readonly portals = new Map<string, ReturnType<typeof counters>>();
   private get(id: string) {
     let item = this.portals.get(id);
     if (!item) {

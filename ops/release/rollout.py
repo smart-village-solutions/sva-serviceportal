@@ -124,15 +124,17 @@ class Deployment:
         revision = run("docker", "inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.revision"}}', service)
         require(re.fullmatch("[a-f0-9]{40}", revision))
         version = run("docker", "inspect", "-f", '{{index .Config.Labels "org.opencontainers.image.version"}}', service)
-        require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?", version))
+        require(re.fullmatch(r"\d+\.\d+\.\d+(-rc\.\d+)?", version, re.ASCII))
         smoke(self.policy, revision, version)
 
     def close(self, image):
         run(*self.compose, "stop", "proxy", "portal", image=image)
 
     def event(self, status, image, old):
-        record = json.dumps(dict(time=int(time.time()), status=status, target=self.policy["target"],
-                                 order=self.policy.get("order"), image=image, previous=old))
+        record = json.dumps({
+            "time": int(time.time()), "status": status, "target": self.policy["target"],
+            "order": self.policy.get("order"), "image": image, "previous": old,
+        })
         print(record, flush=True)
         with (STATE / "events.jsonl").open("a") as log:
             log.write(record + "\n")

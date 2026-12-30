@@ -110,7 +110,7 @@ async function complete(s: Settings, url: URL, p: Pending) {
       idTokenExpected: true,
     });
     const subject = result.claims()?.sub;
-    if (!subject) throw Error();
+    if (!subject) throw new Error("Benutzerkennung fehlt");
     return store(
       {
         owner: s.owner,
@@ -150,10 +150,12 @@ function localForm(headers: Headers, origin: string) {
 }
 async function action(request: Request, s: Settings, path: string, key: string) {
   if (request.method !== "POST" || !localForm(request.headers, s.origin)) return response(403);
+  const length = request.headers.get("content-length");
   if (
     !request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") ||
-    !(Number(request.headers.get("content-length")) <= 8192) ||
-    !request.headers.has("content-length")
+    !length ||
+    !/^\d+$/.test(length) ||
+    Number(length) > 8192
   )
     return response(400);
   const back = new URLSearchParams(await request.text()).get("back") ?? "/";
@@ -179,6 +181,16 @@ function currentSession(key: string, s: Settings) {
 function anonymousProfile(request: Request) {
   return response(request.method === "GET" ? 204 : 401);
 }
+function sessionStatus(session?: Session) {
+  return response(session && "subject" in session ? 200 : 204);
+}
+async function handleAction(request: Request, s: Settings, path: string, key: string) {
+  try {
+    return await action(request, s, path, key);
+  } catch {
+    return response(400);
+  }
+}
 export async function login(
   request: Request,
   id: string,
@@ -202,16 +214,10 @@ export async function login(
       () => sessions.get(key) === session,
     );
   }
-  if (url.pathname === "/auth/session" && request.method === "GET")
-    return response(session && "subject" in session ? 200 : 204);
+  if (url.pathname === "/auth/session" && request.method === "GET") return sessionStatus(session);
   if (url.pathname === "/auth/callback" && request.method === "GET")
     return callback(s, url, key, session);
-  if (url.pathname === "/auth/login" || url.pathname === "/auth/logout") {
-    try {
-      return await action(request, s, url.pathname, key);
-    } catch {
-      return response(400);
-    }
-  }
+  if (url.pathname === "/auth/login" || url.pathname === "/auth/logout")
+    return handleAction(request, s, url.pathname, key);
   return response(404);
 }

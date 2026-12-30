@@ -51,12 +51,19 @@ const icons = new Map<string, LucideIcon>([
   ["Rechtsgrundlagen", Scale],
 ]);
 type Entry = { lang: string; key: string; title: string; anchor: string };
-export function SectionIcon({ code, title, size }: { code: string; title: string; size: number }) {
+export function SectionIcon({
+  code,
+  title,
+  size,
+}: Readonly<{ code: string; title: string; size: number }>) {
   const Icon =
     icons.get(code.split("-")[0] ?? "") ?? icons.get(title.split(" · ")[0] ?? "") ?? FileText;
   return <Icon size={size} aria-hidden="true" />;
 }
-export function Contents({ sections, relatedFirst }: { sections: Entry[]; relatedFirst: boolean }) {
+export function Contents({
+  sections,
+  relatedFirst,
+}: Readonly<{ sections: Entry[]; relatedFirst: boolean }>) {
   const { t, result } = usePortal();
   if (result.type !== "detail") return null;
   const relatedLink = result.related.length > 0 && (
@@ -92,7 +99,7 @@ export function Contents({ sections, relatedFirst }: { sections: Entry[]; relate
     </nav>
   );
 }
-export function OfficeMap({ area, example }: { area: string; example: boolean }) {
+export function OfficeMap({ area, example }: Readonly<{ area: string; example: boolean }>) {
   const { t, view } = usePortal();
   const shapes = view.geography.geometry?.shapes;
   if (!shapes) return null;

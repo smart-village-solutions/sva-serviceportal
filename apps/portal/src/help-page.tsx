@@ -159,7 +159,10 @@ function Settings() {
     </>
   );
 }
-function ContactLink({ children, feedback = false }: { children: string; feedback?: boolean }) {
+function ContactLink({
+  children,
+  feedback = false,
+}: Readonly<{ children: string; feedback?: boolean }>) {
   const { view } = usePortal();
   const { email } = view.helpContact;
   if (feedback && view.feedback?.email)
@@ -171,7 +174,7 @@ function ContactLink({ children, feedback = false }: { children: string; feedbac
   const href = view.footerLinks.contact ?? (email ? `mailto:${email}` : "#kontakt");
   return <a href={href}>{children}</a>;
 }
-function More({ id }: { id: string }) {
+function More({ id }: Readonly<{ id: string }>) {
   const { t } = usePortal();
   switch (id) {
     case "suche":

@@ -77,7 +77,7 @@ async function resource(path: string) {
     redirect: "error",
     signal: AbortSignal.timeout(6000),
   });
-  if (!response.ok) throw Error("Karte nicht verfügbar");
+  if (!response.ok) throw new Error("Karte nicht verfügbar");
   return response;
 }
 async function locate(a: Address) {
@@ -132,8 +132,7 @@ export async function mapResponse(request: Request, view: Scope) {
   const entry = entries.get(match?.[1] ?? "");
   if (
     request.method !== "GET" ||
-    !entry ||
-    entry.scope !== scopeKey(view) ||
+    entry?.scope !== scopeKey(view) ||
     entry.host !== request.headers.get("host")
   )
     return missing();

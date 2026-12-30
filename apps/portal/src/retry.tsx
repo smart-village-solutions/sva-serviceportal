@@ -2,7 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { usePortal } from "./navigation";
 
-export function Retry({ wait, run }: { wait: number; run?: () => Promise<void> }) {
+export function Retry({ wait, run }: Readonly<{ wait: number; run?: () => Promise<void> }>) {
   const { t } = usePortal();
   const router = useRouter();
   const [remaining, setRemaining] = useState(wait);

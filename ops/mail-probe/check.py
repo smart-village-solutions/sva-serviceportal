@@ -15,6 +15,7 @@ from uuid import uuid4
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
+FEEDBACK_EMAIL = "feedback@portal.example"
 
 
 def get(port, path):
@@ -50,7 +51,7 @@ def prepare(root):
     check_output([*cli, "init", "havelland", source], cwd=REPO, env=env)
     portal = source / "havelland" / "portal.json"
     data = json.loads(portal.read_text())
-    portal.write_text(json.dumps(dict(data, feedbackEnabled=True, feedbackEmail="feedback@portal.example")))
+    portal.write_text(json.dumps(dict(data, feedbackEnabled=True, feedbackEmail=FEEDBACK_EMAIL)))
     check_output([*cli, "activate", source], cwd=REPO, env=env)
     (root / "state").chmod(0o755)
     for path in (root / "state").iterdir():
@@ -68,7 +69,7 @@ def feedback(page, smtp):
     args = parse_qs(urlsplit(unescape(link[1])).query)
     msg = EmailMessage()
     msg["From"] = "test@portal.example"
-    msg["To"] = "feedback@portal.example"
+    msg["To"] = FEEDBACK_EMAIL
     msg["Subject"] = args["subject"][0]
     msg.set_content(args["body"][0])
     with SMTP("127.0.0.1", smtp, timeout=5) as client:
@@ -84,14 +85,14 @@ def probe(root):
 
     def port(service, number):
         address = compose("port", service, str(number))
-        if not re.fullmatch(r"127[.]0[.]0[.]1:[1-9][0-9]{0,4}", address):
+        if not re.fullmatch(r"127[.]0[.]0[.]1:[1-9]\d{0,4}", address, re.ASCII):
             raise ValueError("Lokaler Port fehlt")
         return int(address.split(":")[1])
 
     def status(failed):
         path = root / "monitor" / "reference-status.json"
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(dict(timestamp=int(time.time()), total=5, changed=0, failed=failed)))
+        tmp.write_text(json.dumps({"timestamp": int(time.time()), "total": 5, "changed": 0, "failed": failed}))
         tmp.chmod(0o444)
         tmp.replace(path)
 
@@ -111,7 +112,7 @@ def probe(root):
         received("firing PortalReferenceFailed", "alarms@portal.example")
         status(0)
         feedback(page, port("mailbox", 1025))
-        body = received("Fehler melden · 101688305", "feedback@portal.example")["Text"]
+        body = received("Fehler melden · 101688305", FEEDBACK_EMAIL)["Text"]
         if "Falkensee (10688)" not in body or "Wohngeld" not in body:
             raise ValueError("Falscher Orts- oder Leistungsbezug")
         received("resolved PortalReferenceFailed", "alarms@portal.example")

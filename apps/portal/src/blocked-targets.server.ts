@@ -22,6 +22,6 @@ export function blockedTargets(portalId: string, file = process.env.PORTAL_BLOCK
   } catch {
     console.error("Notfallsperre nicht lesbar. Externe BUS-Ziele bleiben deaktiviert.");
     // Der unabhängig konfigurierte Portal-Kontakt bleibt erreichbar.
-    return (value: string) => Boolean(value);
+    return Boolean;
   }
 }

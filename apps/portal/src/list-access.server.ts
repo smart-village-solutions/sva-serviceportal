@@ -50,7 +50,10 @@ function summary(detail: Detail, area: string, local: boolean) {
     .replace(/\s+/g, " ")
     .trim();
   if (text === detail.name) return "";
-  return text.length > 210 ? `${text.slice(0, 207).replace(/\s+\S*$/, "")}…` : text;
+  if (text.length <= 210) return text;
+  const prefix = text.slice(0, 207);
+  const space = prefix.lastIndexOf(" ");
+  return `${space < 0 ? prefix : prefix.slice(0, space)}…`;
 }
 export async function topicAccess(
   bus: Pick<ReturnType<typeof configuredBus>, "service" | "applicationLinks" | "offices">,

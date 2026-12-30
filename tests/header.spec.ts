@@ -116,11 +116,10 @@ test("Schmale Ansicht mit großer Schrift und ohne Browserspeicher", async ({ pa
   expect(width.offset).toBe(0);
 });
 
-test("Kopfzeile hebt Links beim Überfahren ohne Verschiebung hervor", async ({
+test("Kopfzeile hebt Links bei Fokus oder Hover ohne Verschiebung hervor", async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, "Mauszeiger am Desktop");
   await page.goto("/?page=az");
   await page.evaluate(() => document.fonts.ready);
   const header = page.locator("header");
@@ -133,7 +132,8 @@ test("Kopfzeile hebt Links beim Überfahren ohne Verschiebung hervor", async ({
     active,
   ]) {
     const before = await link.boundingBox();
-    await link.hover();
+    if (isMobile) await link.focus();
+    else await link.hover();
     await expect(link).toHaveCSS("text-decoration-line", "none");
     await expect(link).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     expect(await link.boundingBox()).toEqual(before);

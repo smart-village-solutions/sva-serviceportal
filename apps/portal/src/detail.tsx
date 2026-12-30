@@ -24,11 +24,11 @@ function External({
   href,
   children,
   description,
-}: {
+}: Readonly<{
   href: string;
   children: ReactNode;
   description?: string;
-}) {
+}>) {
   const { t } = usePortal();
   if (/^(mailto|tel):/i.test(href))
     return (
@@ -72,7 +72,7 @@ function Share() {
         <Link2 aria-hidden="true" size={18} />
         {t("Direktlink kopieren", "Copy direct link")}
       </button>
-      {copied && <span role="status">{t("Link kopiert", "Link copied")}</span>}
+      {copied && <output>{t("Link kopiert", "Link copied")}</output>}
       {url && (
         <input
           aria-label={t("Direktlink", "Direct link")}
@@ -85,7 +85,7 @@ function Share() {
   );
 }
 type DetailData = Extract<Result, { type: "detail" }>;
-function Office({ initial }: { initial: DetailData["officePart"] }) {
+function Office({ initial }: Readonly<{ initial: DetailData["officePart"] }>) {
   const [part, setPart] = useState(initial);
   const [attempt, setAttempt] = useState(0);
   const { result, t, area, view } = usePortal();
@@ -164,9 +164,9 @@ function OfficeHelp({
 }
 function AccessInfo({
   address: a,
-}: {
+}: Readonly<{
   address: DetailData["officePart"]["offices"][number]["addresses"][number];
-}) {
+}>) {
   const lines = [
     ...a.access,
     ...a.parking.map((x) => `Parken · ${x}`),
@@ -199,6 +199,12 @@ function standaloneWebsite(o: OfficeData) {
 }
 function OfficeContact({ office: o }: Readonly<{ office: OfficeData }>) {
   const { t } = usePortal();
+  function contactLabel(type: string) {
+    if (type === "WWW") return [Globe, "Website"] as const;
+    if (type === "Mail") return [Mail, t("E-Mail", "Email")] as const;
+    if (type === "Fax") return [Printer, "Fax"] as const;
+    return [Phone, t("Telefon", "Phone")] as const;
+  }
   if (!o.hours && !o.contacts.length) return null;
   return (
     <div className="office-contact">
@@ -206,14 +212,7 @@ function OfficeContact({ office: o }: Readonly<{ office: OfficeData }>) {
         <div className="stack">
           <dl className="contact-list">
             {o.contacts.map((c) => {
-              const [Icon, label] =
-                c.type === "WWW"
-                  ? ([Globe, "Website"] as const)
-                  : c.type === "Mail"
-                    ? ([Mail, t("E-Mail", "Email")] as const)
-                    : c.type === "Fax"
-                      ? ([Printer, "Fax"] as const)
-                      : ([Phone, t("Telefon", "Phone")] as const);
+              const [Icon, label] = contactLabel(c.type);
               return (
                 <Fragment key={c.type + c.value}>
                   <dt>
@@ -282,9 +281,9 @@ function OfficeLocation({ office: o }: Readonly<{ office: OfficeData }>) {
       ))}
       {result.fixture ? (
         <OfficeMap area={o.addressArea} example />
-      ) : o.mapId ? (
-        <StreetMap key={o.mapId} id={o.mapId} label={o.name} />
-      ) : null}
+      ) : (
+        o.mapId && <StreetMap key={o.mapId} id={o.mapId} label={o.name} />
+      )}
     </>
   );
 }
@@ -318,7 +317,9 @@ function OfficeRow({ office: o }: Readonly<{ office: OfficeData }>) {
 export function OfficeRows({ offices }: { offices: OfficeData[] }) {
   return offices.map((office) => <OfficeRow key={office.id} office={office} />);
 }
-function People({ people }: { people: DetailData["officePart"]["offices"][number]["people"] }) {
+function People({
+  people,
+}: Readonly<{ people: DetailData["officePart"]["offices"][number]["people"] }>) {
   const { t } = usePortal();
   if (!people.length) return null;
   return (
@@ -350,11 +351,13 @@ function Actions() {
         {t("Onlinedienste", "Online services")}
       </h2>
       {result.unavailableLink && (
-        <p role="status">
-          {t(
-            "Ein Antragslink ist derzeit nicht verfügbar.",
-            "An application link is currently unavailable.",
-          )}
+        <p>
+          <output>
+            {t(
+              "Ein Antragslink ist derzeit nicht verfügbar.",
+              "An application link is currently unavailable.",
+            )}
+          </output>
         </p>
       )}
       <div className="service-actions">
@@ -478,15 +481,19 @@ function ServiceMetadata({
 }
 function ReturnLink() {
   const { params, t } = usePortal();
-  return params.page === "az" ? (
-    <Go to={{ page: "az", letter: params.letter, offset: params.offset }}>
-      {t("Zurück zu A–Z", "Back to A–Z")}
-    </Go>
-  ) : params.page === "privat" || params.page === "unternehmen" ? (
-    <Go to={{ page: params.page, topic: params.topic, offset: params.offset }}>
-      {t("Zurück zu den Themen", "Back to topics")}
-    </Go>
-  ) : (
+  if (params.page === "az")
+    return (
+      <Go to={{ page: "az", letter: params.letter, offset: params.offset }}>
+        {t("Zurück zu A–Z", "Back to A–Z")}
+      </Go>
+    );
+  if (params.page === "privat" || params.page === "unternehmen")
+    return (
+      <Go to={{ page: params.page, topic: params.topic, offset: params.offset }}>
+        {t("Zurück zu den Themen", "Back to topics")}
+      </Go>
+    );
+  return (
     <Go to={{ page: "suche", ref: params.ref, offset: params.offset }}>
       {recall(params.ref)
         ? t("Zurück zu den Treffern", "Back to results")
@@ -561,7 +568,7 @@ const metaKeys = new Set(["URHEBER", "FREIGABE", "FREIGABEDATUM"]);
 function isMetadata(section: ServiceSection) {
   return metaKeys.has(section.key.split("-")[0] ?? "");
 }
-function SectionContent({ section }: { section: ServiceSection }) {
+function SectionContent({ section }: Readonly<{ section: ServiceSection }>) {
   return (
     <>
       {section.parts.length ? (
@@ -598,7 +605,7 @@ function SectionParts({ parts }: { parts: ServiceSection["parts"] }): ReactNode 
   });
 }
 
-function Forms({ initial }: { initial: DetailData["formPart"] }) {
+function Forms({ initial }: Readonly<{ initial: DetailData["formPart"] }>) {
   const [part, setPart] = useState(initial);
   const [attempt, setAttempt] = useState(0);
   const { result, t } = usePortal();

@@ -231,13 +231,11 @@ footer :where(nav) a {
 .region .place.selected:hover {
   text-decoration: underline;
 }
-.region .place::after {
-  flex-shrink: 0;
-}
 :where(.region) .wrap > span {
   flex: 1 1 8rem;
 }
 .region .place::after {
+  flex-shrink: 0;
   content: "";
   width: 0.5rem;
   height: 0.5rem;
@@ -846,6 +844,7 @@ header nav .active {
   min-height: 1.6rem;
 }
 .service-body {
+  gap: 26px;
   grid-column: 2;
   min-width: 0;
 }
@@ -871,12 +870,8 @@ header nav .active {
 .online-services ~ .contents {
   grid-row: 1 / span 2;
 }
-.service-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
 .office-contact {
+  grid-column: 1 / -1;
   display: grid;
   gap: 1rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -906,9 +901,6 @@ header nav .active {
   border-top: 1px solid var(--line);
   padding-top: 1rem;
   margin-top: 0.5rem;
-}
-.office-contact {
-  grid-column: 1 / -1;
 }
 .office-contact .stack {
   gap: 0.35rem;
@@ -1079,9 +1071,6 @@ header nav .active {
 }
 .service-layout .dismiss:where(:not(.service-share *, .remember *)) {
   font-weight: 700;
-}
-.service-body {
-  gap: 26px;
 }
 .official {
   white-space: pre-line;

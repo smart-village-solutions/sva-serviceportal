@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { Remember } from "./account";
-import { Button, changeArea, orderedAreas, usePortal } from "./navigation";
+import { Button, changeArea, formText, orderedAreas, usePortal } from "./navigation";
 import { findAreas } from "./research";
 
 type Suggestions = Awaited<ReturnType<typeof findAreas>>;
@@ -78,7 +78,7 @@ export function LocationDialog() {
               method="post"
               onSubmit={(e) => {
                 e.preventDefault();
-                void search(String(new FormData(e.currentTarget).get("town")).trim());
+                void search(formText(e.currentTarget, "town").trim());
               }}
             >
               <label htmlFor="town">
@@ -133,10 +133,10 @@ function SuggestionStatus({
 function SuggestionsList({
   suggestions,
   choose,
-}: {
+}: Readonly<{
   suggestions: Suggestions | undefined;
   choose: (id: string) => void;
-}) {
+}>) {
   const { view, t } = usePortal();
   if (suggestions === null)
     return (

@@ -132,7 +132,7 @@ async function up() {
     }
     await delay(400);
   }
-  throw Error("Keine Bereitschaft");
+  throw new Error("Keine Bereitschaft");
 }
 async function basic() {
   compose(

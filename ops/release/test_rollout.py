@@ -123,8 +123,9 @@ class TestRollout(unittest.TestCase):
     @patch("rollout.run")
     def test_wrong_running_image(self, cmd):
         cmd.side_effect = ["", "container", "actual", "expected"]
+        deployment = Deployment({})
         with self.assertRaises(ValueError):
-            Deployment({}).activate(IMAGE)
+            deployment.activate(IMAGE)
 
     def test_only_known_overlays(self):
         for invalid in ("edge.yaml", None, ["../edge.yaml"], ["profiles.yaml"] * 2,

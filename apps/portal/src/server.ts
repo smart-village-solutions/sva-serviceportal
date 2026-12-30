@@ -17,7 +17,7 @@ function reject(status: 421 | 503) {
   );
 }
 export default createServerEntry({
-  async fetch(request, options) {
+  fetch(request, options) {
     return withRegistry(
       async () => {
         const host = request.headers.get("host");
@@ -46,7 +46,7 @@ export default createServerEntry({
           return finish(response);
         });
       },
-      async () => reject(503),
+      () => Promise.resolve(reject(503)),
     );
   },
 });

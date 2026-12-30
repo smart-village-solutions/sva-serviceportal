@@ -18,11 +18,10 @@ const names: Record<Page, [string, string]> = {
   barrierefreiheit: ["Barrierefreiheit", "Accessibility"],
 };
 function catalogSuffix(page: Page, p: Params, en: boolean) {
-  return ["az", "privat", "unternehmen", "behoerden"].includes(page)
-    ? [p.letter, p.offset ? `${en ? "Page" : "Seite"} ${Number(p.offset) / 20 + 1}` : ""]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  if (!["az", "privat", "unternehmen", "behoerden"].includes(page)) return "";
+  const label = en ? "Page" : "Seite";
+  const number = p.offset ? `${label} ${Number(p.offset) / 20 + 1}` : "";
+  return [p.letter, number].filter(Boolean).join(" · ");
 }
 function headingFor(r: Result, page: Page, en: boolean) {
   if (page === "konto" && !en && r.view.profileName) return r.view.profileName;
@@ -95,12 +94,10 @@ function pageDescription(page: Page, title: string, heading: string, en: boolean
   const body = en
     ? `Find public services, online applications and local contacts for ${place}.`
     : `Verwaltungsleistungen, Onlinedienste und zuständige Stellen für ${place} finden.`;
-  const text =
-    page === "karte" || page === "orte"
-      ? en
-        ? "Choose the relevant municipality or district."
-        : "Stadt, Gemeinde oder Ortsteil für Ihr Anliegen auswählen."
-      : body;
+  const choosePlace = en
+    ? "Choose the relevant municipality or district."
+    : "Stadt, Gemeinde oder Ortsteil für Ihr Anliegen auswählen.";
+  const text = page === "karte" || page === "orte" ? choosePlace : body;
   return { title, description: heading ? `${heading} · ${text}` : text };
 }
 export function statusOf(r: Result) {

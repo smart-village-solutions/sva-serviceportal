@@ -5,7 +5,7 @@ const base = "apps/portal/dist/client";
 const files = (await readdir(base, { recursive: true })).filter((f) =>
   /\.(?:js|mjs|css|html|map)$/.test(f),
 );
-if (!files.some((f) => f.endsWith(".js"))) throw Error("Client-Build fehlt");
+if (!files.some((f) => f.endsWith(".js"))) throw new Error("Client-Build fehlt");
 for (const file of files) {
   const contents = await readFile(join(base, file), "utf8");
   if (
@@ -19,6 +19,6 @@ for (const file of files) {
       "x-federal-state",
     ].some((marker) => contents.toLowerCase().includes(marker.toLowerCase()))
   )
-    throw Error("Servercode im Browserpaket");
+    throw new Error("Servercode im Browserpaket");
 }
 console.log("Browserpaket ohne BUS-Konfiguration");

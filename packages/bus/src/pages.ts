@@ -1,7 +1,7 @@
 type Entry = { id: string; name: string };
 // Satzzeichen und Ziffern am Titelanfang sind keine auswählbaren Buchstaben.
 export function directoryInitial(name: string) {
-  return name.normalize("NFD").toUpperCase().match(/[A-Z]/)?.[0];
+  return /[A-Z]/.exec(name.normalize("NFD").toUpperCase())?.[0];
 }
 export async function collectPages<T extends Entry>(
   load: (offset: number) => Promise<{ items: T[]; total: number }>,

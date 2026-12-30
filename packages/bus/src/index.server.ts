@@ -25,7 +25,10 @@ const areas = z
   .object({ ...counts, values: z.array(area) })
   .refine((v) => v.values.length === v.count && v.count <= v.totalCount);
 const records = z.array(z.record(z.string(), z.unknown())).optional();
-const relations = z.array(entity.nullable().catch(null)).nullish().catch([]);
+function relationSchema() {
+  return z.array(entity.nullable().catch(null)).nullish().catch([]);
+}
+const relations = relationSchema();
 const online = entity.extend({
   supportedLanguages: z.array(z.string()).catch([]),
   identificationTypes: z
@@ -72,8 +75,11 @@ const person = z
   })
   .nullable()
   .catch(null);
+function optionalId() {
+  return id.optional().catch(undefined);
+}
 const office = entity.extend({
-  parentId: id.optional().catch(undefined),
+  parentId: optionalId(),
   addresses: records,
   communications: records,
   appointmentRequired: z.boolean().optional(),

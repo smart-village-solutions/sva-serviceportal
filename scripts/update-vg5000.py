@@ -57,9 +57,12 @@ def project(areas):
             raise ValueError(f"Markierungen prüfen: {ags}")
         pins.append(pin)
         x, y, x2, y2 = area.bounds
-        yield dict(id=MAPPING[ags], name=LABELS[MAPPING[ags]].removeprefix("Gemeinde ").removeprefix("Stadt "),
-                   x=round(x, 2), y=round(y, 2), width=round(x2-x, 2), height=round(y2-y, 2),
-                   cx=round(pin.x, 2), cy=round(pin.y, 2), path=svg(area))
+        yield {
+            "id": MAPPING[ags],
+            "name": LABELS[MAPPING[ags]].removeprefix("Gemeinde ").removeprefix("Stadt "),
+            "x": round(x, 2), "y": round(y, 2), "width": round(x2-x, 2), "height": round(y2-y, 2),
+            "cx": round(pin.x, 2), "cy": round(pin.y, 2), "path": svg(area),
+        }
 
 
 def main():

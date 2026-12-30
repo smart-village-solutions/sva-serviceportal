@@ -7,15 +7,13 @@ function Info() {
   const { t, params } = usePortal();
   if (params.page === "hilfe") return <HelpPage />;
   if (params.page === "behoerden") return <OfficeDirectory />;
+  const legal =
+    params.page === "datenschutz"
+      ? t("Datenschutz", "Privacy")
+      : t("Barrierefreiheit", "Accessibility");
   return (
     <>
-      <h1>
-        {params.page === "impressum"
-          ? t("Impressum", "Legal notice")
-          : params.page === "datenschutz"
-            ? t("Datenschutz", "Privacy")
-            : t("Barrierefreiheit", "Accessibility")}
-      </h1>
+      <h1>{params.page === "impressum" ? t("Impressum", "Legal notice") : legal}</h1>
       <p>
         {t(
           "Diese Informationen sind derzeit nicht verfügbar.",
@@ -41,11 +39,11 @@ function Alphabet({
   page,
   letters,
   selected,
-}: {
+}: Readonly<{
   page: "az" | "start";
   letters: string[];
   selected?: string;
-}) {
+}>) {
   const { t } = usePortal();
   const title = t("Leistungen von A-Z", "Services A–Z");
 
@@ -78,21 +76,21 @@ function Alphabet({
   );
 }
 
-export function PendingCatalog({ letter }: { letter?: string }) {
+export function PendingCatalog({ letter }: Readonly<{ letter?: string }>) {
   const { result, t } = usePortal();
   const letters =
     result.type === "page" ? result.catalog.letters : [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
   return (
     <>
       <Alphabet page="az" letters={letters} selected={letter} />
-      <div role="status" className="catalog-status">
+      <output className="catalog-status">
         {letter
           ? t(
               `Leistungen mit ${letter} werden geladen …`,
               `Loading services starting with ${letter}…`,
             )
           : t("Leistungen werden geladen …", "Loading services…")}
-      </div>
+      </output>
       <div className="rows catalog-skeleton" aria-hidden="true">
         {["short", "long", "medium", "wide-line", "brief"].map((width) => (
           <div key={width} className="row" />

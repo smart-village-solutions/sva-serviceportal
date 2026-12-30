@@ -15,7 +15,7 @@ from rollout import require, rollout
 
 
 DOCKER = "/usr/local/bin/docker" if sys.platform == "darwin" else "/usr/bin/docker"
-RUN_OPTIONS = dict(check=True, capture_output=True, text=True, timeout=60)
+RUN_OPTIONS = {"check": True, "capture_output": True, "text": True, "timeout": 60}
 
 
 def verified_image(image):

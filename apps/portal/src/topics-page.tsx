@@ -2,7 +2,7 @@ import { BriefcaseBusiness, Users } from "lucide-react";
 import { Go, Rows, usePortal } from "./navigation";
 import { TopicGrid } from "./topic-grid";
 
-function TopicNavigation({ offset, total }: { offset: number; total: number }) {
+function TopicNavigation({ offset, total }: Readonly<{ offset: number; total: number }>) {
   const { params, t } = usePortal();
   const link = (start: number) => ({
     page: params.page,

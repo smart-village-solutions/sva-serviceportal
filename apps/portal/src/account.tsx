@@ -1,19 +1,19 @@
 import { Bookmark, MapPin, Settings2, UserRound, X } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Go, orderedAreas, usePortal } from "./navigation";
 import { usePersonal } from "./personal";
 import { bookmarkKey, type Bookmark as Item, type Profile } from "./preferences";
 import { publicPath } from "./public-path";
 import "./account.css";
 
-function LoginForm({ logout = false, compact = false }: { logout?: boolean; compact?: boolean }) {
+function LoginForm({
+  logout = false,
+  compact = false,
+}: Readonly<{ logout?: boolean; compact?: boolean }>) {
   const { view, t, params } = usePortal();
   const login = t("Anmelden", "Sign in");
-  const label = logout
-    ? t("Vom Portal abmelden", "Sign out of portal")
-    : view.login
-      ? `${login} · ${view.login}`
-      : login;
+  const signIn = view.login ? `${login} · ${view.login}` : login;
+  const label = logout ? t("Vom Portal abmelden", "Sign out of portal") : signIn;
   return (
     <form
       method="post"
@@ -77,11 +77,13 @@ export function AccountNotice() {
   return (
     <div className="wrap">
       {cancelled && (
-        <p role="status">
-          {t(
-            "Anmeldung abgebrochen oder nicht verfügbar. Sie können ohne Anmeldung weitersuchen.",
-            "Sign-in cancelled or unavailable. You can continue without signing in.",
-          )}
+        <p>
+          <output>
+            {t(
+              "Anmeldung abgebrochen oder nicht verfügbar. Sie können ohne Anmeldung weitersuchen.",
+              "Sign-in cancelled or unavailable. You can continue without signing in.",
+            )}
+          </output>
         </p>
       )}
       {!snapshot && error && <p role="alert">{error}</p>}
@@ -99,9 +101,8 @@ export function AccountPage() {
         {title(view.profileName, lang)}
       </nav>
       <h1>{title(view.profileName, lang)}</h1>
-      {snapshot ? (
-        <AccountPanel profile={snapshot.profile} />
-      ) : active === false ? (
+      {snapshot ? <AccountPanel profile={snapshot.profile} /> : null}
+      {!snapshot && active === false && (
         <section className="info stack">
           <h2>{t("Ihre Merkliste und Einstellungen", "Your bookmarks and preferences")}</h2>
           <p>
@@ -112,15 +113,21 @@ export function AccountPage() {
           </p>
           <LoginForm />
         </section>
-      ) : (
-        <p role="status">
-          {error || t("Persönlicher Bereich wird geladen …", "Loading your account…")}
+      )}
+      {!snapshot && active !== false && (
+        <p>
+          <output>
+            {error || t("Persönlicher Bereich wird geladen …", "Loading your account…")}
+          </output>
         </p>
       )}
     </div>
   );
 }
-function AccountPanel({ profile }: { profile: Profile }) {
+function preferredLanguage(value: string) {
+  return value === "en" || value === "de" ? value : undefined;
+}
+function AccountPanel({ profile }: Readonly<{ profile: Profile }>) {
   const { view, t, area } = usePortal();
   const { save, saving, error, notice } = usePersonal();
   const [confirm, setConfirm] = useState(false);
@@ -209,12 +216,7 @@ function AccountPanel({ profile }: { profile: Profile }) {
               onChange={(event) =>
                 void save({
                   ...profile,
-                  language:
-                    event.target.value === "en"
-                      ? "en"
-                      : event.target.value === "de"
-                        ? "de"
-                        : undefined,
+                  language: preferredLanguage(event.target.value),
                 })
               }
             >
@@ -241,7 +243,9 @@ function AccountPanel({ profile }: { profile: Profile }) {
           )}
         </section>
       </div>
-      <p role="status">{error || notice}</p>
+      <p>
+        <output>{error || notice}</output>
+      </p>
       {confirm ? (
         <div className="stack">
           <p>
@@ -279,7 +283,7 @@ function AccountPanel({ profile }: { profile: Profile }) {
     </div>
   );
 }
-function SavedItem({ item }: { item: Item }) {
+function SavedItem({ item }: Readonly<{ item: Item }>) {
   const { view, t, params, area } = usePortal();
   const { snapshot, save, saving } = usePersonal();
   const office = item.kind === "office";
@@ -387,9 +391,10 @@ function bookmarkLabels(
   };
 }
 
-export function Remember({ item }: { item?: Item }) {
+export function Remember({ item }: Readonly<{ item?: Item }>) {
   const { area, view, t } = usePortal();
   const { active, snapshot, save, saving, error } = usePersonal();
+  const descriptionId = useId();
   const [open, setOpen] = useState(false);
   if (view.profileName === undefined || active === null || (!item && area === view.defaultAreaId))
     return null;
@@ -423,11 +428,14 @@ export function Remember({ item }: { item?: Item }) {
         onClick={toggle}
         title={description}
         aria-label={name}
-        aria-description={description}
+        aria-describedby={description ? descriptionId : undefined}
       >
         <Bookmark aria-hidden="true" fill={saved ? "currentColor" : "none"} />
         {label}
       </button>
+      <span hidden id={descriptionId}>
+        {description}
+      </span>
       {!active && open && (
         <div className="personal-hint">
           <p>
