@@ -1,0 +1,24 @@
+# Nur für das isolierte Compose-Testnetz.
+http:
+  routers:
+    test:
+      rule: Host(`127.0.0.1`)
+      middlewares: [portal-errors, portal-limit]
+      service: portal-web
+  middlewares:
+    portal-errors:
+      errors:
+        status: ["429"]
+        service: portal-web
+        query: /_portal/429
+        errorRequestHeaders: []
+    portal-limit:
+      rateLimit:
+        average: 1
+        period: 1m
+        burst: 1
+  services:
+    portal-web:
+      loadBalancer:
+        servers:
+          - url: http://proxy:8080

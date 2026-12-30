@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseEnv } from "node:util";
 import { configuredBus } from "../packages/bus/src/index.server.ts";
@@ -9,9 +17,23 @@ import reference from "./bus-reference.json" with { type: "json" };
 import { comparePublishedAreas } from "./sync-areas.ts";
 
 const dir = process.env.PORTAL_MONITOR_DIR;
+// A scheduler may confirm the expected file, but cannot select another one.
+export function referenceKey(file = ".env.local", root = process.cwd()) {
+  const local = resolve(root, ".env.local");
+  if (resolve(root, file) !== local) throw new Error("Ungültige Referenzdatei");
+  const fd = openSync(local, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.size > 65536)
+      throw new Error("Ungültige Referenzdatei");
+    return parseEnv(readFileSync(fd, "utf8")).BUS_BB_CONNECTOR_API_KEY;
+  } finally {
+    closeSync(fd);
+  }
+}
 function key() {
   if (dir) return readFileSync("/run/portal-keys/PORTAL_BUS_KEY_HAVELLAND", "utf8").trim();
-  return parseEnv(readFileSync(process.argv[2] ?? ".env.local", "utf8")).BUS_BB_CONNECTOR_API_KEY;
+  return referenceKey(process.argv[2]);
 }
 async function areaStatus(bus: ReturnType<typeof configuredBus>, state: string) {
   try {

@@ -1,6 +1,12 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.1.1
+
+- Die CI prüft auch das Nginx-Image. Für den Betrieb das [geprüfte Proxy-Image vorab laden](docs/development/operations.md#proxy-aktualisieren-und-zurücksetzen).
+- Die Containerprobe prüft die Sicherheitsheader einer 429-Antwort mit einem eigenen Testlimit.
+- Referenzvergleich und Wiederherstellungsprobe prüfen lokale Dateien, Image-IDs und Testzugänge.
+
+## 0.1.0
 
 Erster Entwicklungsstand für die kommunale Leistungsrecherche.
 

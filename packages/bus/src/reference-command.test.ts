@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
-import { checkReferences } from "../../../scripts/check-references.ts";
+import { checkReferences, referenceKey } from "../../../scripts/check-references.ts";
 import { createBus } from "./index.server.ts";
 
 test("Referenzprüfung unterscheidet technische Ausfälle von geänderten Daten", async ({
@@ -27,4 +27,28 @@ test("Referenzprüfung unterscheidet technische Ausfälle von geänderten Daten"
   expect(status().changed).toBeGreaterThan(0);
   expect(status().failed).toBeGreaterThan(0);
   expect(status().changed + status().failed).toBe(status().total);
+});
+
+test("Die lokale Referenzdatei bleibt im privaten Verzeichnis und folgt keinen Links", ({
+  onTestFinished,
+}) => {
+  const temp = mkdtempSync(join(tmpdir(), "portal-key-"));
+  const home = join(temp, "home");
+  mkdirSync(home);
+  onTestFinished(() => {
+    rmSync(temp, { recursive: true, force: true });
+  });
+  const file = join(home, ".env.local");
+  writeFileSync(file, "BUS_BB_CONNECTOR_API_KEY=fixture");
+  expect(referenceKey(file, home)).toBe("fixture");
+  expect(referenceKey(undefined, home)).toBe("fixture");
+  expect(() => referenceKey(join(home, "other"), home)).toThrow();
+  expect(() => referenceKey(join(temp, ".env.local"), home)).toThrow();
+  expect(() => referenceKey("../.env.local", home)).toThrow();
+  const linked = join(home, "linked");
+  mkdirSync(linked);
+  symlinkSync(file, join(linked, ".env.local"));
+  expect(() => referenceKey(undefined, linked)).toThrow();
+  writeFileSync(file, "x".repeat(65537));
+  expect(() => referenceKey(file, home)).toThrow();
 });

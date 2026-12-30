@@ -29,6 +29,10 @@ Portal und Studio dürfen unabhängig ausgeliefert werden. Der Konfigurationsver
 
 Jede vertagte Arbeit bekommt Kennung, Auswirkung, Entscheidung, Verantwortungsbereich und Fälligkeit. Vor der nächsten betroffenen Änderung und vor einem Release erneut bewerten. Probleme mit vertraulichen Daten ausschließlich über den geschützten Meldeweg führen. Öffentliche Tickets enthalten nur allgemein freigegebene Informationen.
 
+## Prüfung des Portal-Proxys
+
+Für SP-011 baut der CI-Job `proxy` das Nginx-Image mit aktuellen Systempaketen und prüft es auf hohe und kritische Schwachstellen. Der Release-Job wiederholt die Prüfung und verwendet dieses lokale Proxy-Image für die Containerprobe. Das Proxy-Image wird separat [bereitgestellt und zurückgesetzt](operations.md#proxy-aktualisieren-und-zurücksetzen). Die Veröffentlichung des Portal-Images aktualisiert den Proxy auf dem Zielhost nicht.
+
 ## Release-Kandidat und Testbetrieb
 
 Der [Workflow](../../.github/workflows/release.yml) wird an einem geschützten `main` im Ursprungsprojekt manuell gestartet. Der Start benötigt einen Auftrag für die Veröffentlichung des Images, der SBOM und der Signatur sowie für die anschließende Testbereitstellung. Auch Berichte und Signaturprotokolle können öffentlich einsehbar sein. Nur synthetische Daten verwenden.
