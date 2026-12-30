@@ -46,7 +46,7 @@ vi.mock("@tanstack/react-router", () => ({
     <span title={title}>{children}</span>
   ),
   useNavigate: () => vi.fn(),
-  useRouter: () => ({}),
+  useRouter: () => ({ options: {} }),
 }));
 beforeEach(() => {
   vi.stubEnv("BUS_DATA_MODE", "fixture");

@@ -2,7 +2,10 @@
   "boundaries": {
     "zones": [
       { "name": "ui", "patterns": ["apps/portal/src/**/*.tsx"] },
-      { "name": "bridge", "patterns": ["apps/portal/src/research.ts"] },
+      {
+        "name": "bridge",
+        "patterns": ["apps/portal/src/research.ts", "apps/portal/src/document-nonce.ts"]
+      },
       { "name": "bus", "patterns": ["packages/bus/**/*.ts"] },
       { "name": "config", "patterns": ["packages/portal-config/**/*.ts"] },
       { "name": "server", "patterns": ["apps/portal/src/**/*.server.ts"] }

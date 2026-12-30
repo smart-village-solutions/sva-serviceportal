@@ -134,12 +134,20 @@ async function basic() {
   );
 
   assert.equal((await fetch(`${admin}/healthz`)).status, 200);
-  for (const path of ["/readyz", "/healthz", "/metrics"]) assert.equal((await get(path)).code, 404);
+  for (const path of ["/readyz", "/healthz", "/metrics"]) {
+    const blocked = await get(path);
+    assert.equal(blocked.code, 404);
+    assert.ok(blocked.headers["strict-transport-security"]);
+    assert.match(blocked.headers["content-type"], /^text\/html/);
+    assert.match(blocked.headers["content-security-policy"], /form-action 'none'/);
+  }
   assert.equal((await get("/", "unknown.localhost")).code, 421);
   const a = await get("/de/", "localhost", { "X-Forwarded-Host": "musterstadt.localhost" });
   assert.equal(a.code, 200);
   assert.ok(a.body.includes("Serviceportal Havelland"));
   assert.ok(a.headers["strict-transport-security"] && a.headers["content-security-policy"]);
+  assert.match(a.headers["content-security-policy"], /script-src 'self' 'nonce-/);
+  assert.ok(!a.headers["content-security-policy"].includes("form-action 'none'"));
   const b = await get("/de/", "musterstadt.localhost");
   assert.equal(b.code, 200);
   assert.ok(b.body.includes("Musterstadt") && !/havelland|havel\.png/i.test(b.body));
