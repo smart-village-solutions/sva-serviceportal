@@ -5,34 +5,40 @@ Vorausgesetzt sind Node.js 24.15.0 und pnpm 10.32.1. Im Repository-Stamm ausfüh
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec playwright install --only-shell chromium
-pnpm dev
+BUS_DATA_MODE=fixture pnpm dev
 ```
 
 Die lokale Vorschau startet auf [127.0.0.1:5173](http://127.0.0.1:5173). Die Installation lädt Pakete und den Browser. Die Anwendung läuft danach standardmäßig ohne Zugangsdaten und ohne externe Fachdatenabfragen. Für CI unter Linux installiert `pnpm exec playwright install --with-deps --only-shell chromium` auch Systembibliotheken.
 
-## Lokale Portaldateien
+## Betriebsart für die Entwicklung wählen
 
-Für D1 gilt die [Anleitung zum Dateibetrieb](file-operation.md). Die folgenden Beispiele beschreiben das ältere Einzelformat.
+| Ziel | Konfiguration im Prozess | Wann werden Änderungen wirksam? |
+| --- | --- | --- |
+| Eingebaute Vorschau | Weder `PORTAL_STATE_DIR` noch `PORTAL_CONFIG_DIR` setzen | Nach Neustart |
+| Pakete wie im Container prüfen (D1) | Nur `PORTAL_STATE_DIR` auf das [aktivierte Verzeichnis](file-operation.md) setzen | Nach Aktivierung bei der nächsten Anfrage |
+| Altes Einzelformat reproduzieren | Nur `PORTAL_CONFIG_DIR` setzen, siehe [Legacy-Modus](#legacy-modus) | Nach Neustart |
 
-Ohne `PORTAL_STATE_DIR` und `PORTAL_CONFIG_DIR` lädt der Server die [Vorschau](../../packages/portal-config/preview.json) mit dem Kreisgebiet 10547 für localhost und 127.0.0.1. Für weitere Portale ein eigenes Verzeichnis außerhalb des Webroots anlegen. Pro Portal eine JSON-Datei nach dem [Konfigurationsvertrag](../../contracts/v1/README.md) ablegen. Ein explizites Verzeichnis ersetzt die eingebaute Vorschau vollständig. Die folgenden Befehle verwenden ausschließlich Testdaten.
+Beide Verzeichnisvariablen zusammen verhindern das Laden. Auch ein leerer Wert kann die Vorschau ausschalten. In einer separaten Shell mit `unset PORTAL_CONFIG_DIR PORTAL_STATE_DIR PORTAL_BLOCKLIST_FILE` den eingebauten Stand wiederherstellen und den Entwicklungsserver neu starten. Bestehende Arbeitskopien und Zustandsdateien dabei erhalten.
+
+## Tests nach Änderung auswählen
+
+Im Repository-Stamm ausführen. Vitest kann ohne Build laufen. Playwright lädt den letzten Build von der Platte. Nach Änderungen an der Anwendung vor einem gezielten Browserlauf neu bauen.
 
 ```sh
-config_dir=$(mktemp -d)
-cp packages/portal-config/preview.json "$config_dir/a.json"
-node --input-type=module -e 'import config from "./contracts/v1/examples/local.json" with {type:"json"}; console.log(JSON.stringify({...config, domains:["b.localhost"], popularServiceIds:[]}))' > "$config_dir/b.json"
-printf '%s\n' '{"havelland":{"10577":"Rathenow","10688":"Falkensee"}}' > "$config_dir/areas.json"
-PORTAL_CONFIG_DIR="$config_dir" BUS_DATA_MODE=fixture pnpm dev
+pnpm exec vitest run packages/portal-config/state.test.ts apps/portal/runtime.test.mjs
+pnpm build
+pnpm exec playwright test tests/domain.spec.ts tests/package.spec.ts --project=Desktop
 ```
 
-[Portal A](http://127.0.0.1:5173) und [Portal B](http://b.localhost:5173) im selben Browser öffnen. Die optionale Datei `areas.json` enthält je Portal-ID eine Zuordnung von Gebiets-ID zu Anzeigename für die lokale Vorschau. Ohne Eintrag ist nur das Standardgebiet verfügbar. Der [Gebietsstand für Havelland](../../packages/portal-config/preview-areas.json) und die [Gebietshierarchie](../../packages/portal-config/preview-parents.json) stammen aus der SVA-BUS-Gebietssuche vom 29.12.2026. Über die Eltern-IDs wurden 26 Gemeinden, 112 Ortsteile und drei Ämter dem Kreis zugeordnet. Die Ortskarte nutzt die [amtlichen VG5000-Gemeindeflächen](#gemeindegrenzen-aktualisieren). Ortsteile und Ämter sind getrennt über die Liste wählbar. Bei Änderungen des Gebietsstands müssen IDs, Elternbeziehungen und Kartenzuordnung erneut abgeglichen werden. Dateien nach Änderungen durch einen Neustart neu laden.
+| Änderung | Gegenprobe |
+| --- | --- |
+| Domainbindung und Pakete | [Domainwechsel](../../tests/domain.spec.ts) und [Paketprüfung](../../tests/package.spec.ts) auch im Projekt `Mobil` ausführen |
+| BUS und Cache | [HTTP-Adapter](../../packages/bus/src/http.test.ts), [Cache-Integration](../../apps/portal/src/cache-integration.test.ts) und [örtlicher Kontext](../../tests/bus-context.spec.ts) |
+| Links und HTTP-Header | [Zieladressen](../../tests/targets.spec.ts) und [Browserrichtlinie](../../tests/policy.spec.ts), zusätzlich [Containerprobe](operations.md) für Nginx |
+| Anmeldung und Profil | [Serverlogik](../../apps/portal/src/login.server.test.ts) und [persönlicher Bereich](../../tests/personal.spec.ts). Die echte Weiterleitung zum Identitätsanbieter separat prüfen. |
+| Rollout und Wiederherstellung | `python3 -B -m unittest discover -s ops/release` simuliert die Infrastruktur. Die [Rücksicherung](operations.md#konfiguration-sichern-und-rückkehr-proben) separat proben. |
 
-Bei extern konfigurierten Portalen mit Live-Zugang gilt pro Portal die Umgebungsvariable `PORTAL_BUS_KEY_<ID>`. Großbuchstaben verwenden und Bindestriche durch Unterstriche ersetzen. Fehlende Schlüssel führen zu einem Abfragefehler. Der bisherige gemeinsame Schlüssel ist nur für die eingebaute Einzelvorschau zulässig. Keine Schlüssel in Konfigurationsdateien ablegen. Der [Architekturentscheid](../architecture/decisions/0004-domainbindung.md) beschreibt das Verhalten bei Mehrdeutigkeit.
-
-## Erste Funktionsprobe
-
-1. Wohngeld suchen und den Treffer öffnen. Im Kreiskontext bleibt die örtliche Stelle offen.
-2. Rathenow wählen, dann Falkensee. Die angezeigte Stelle wechselt vom Landkreis zur Stadt. Neu laden und den Ort prüfen.
-3. Gewerbe für Rhinow suchen. Die zuständige Stelle liegt im Beispiel in Rathenow.
+Bei `EADDRINUSE` die festen [Testports](../testing/e2e-scenarios.md#kontrollierter-http-lauf) prüfen. Auch ein einzelner Browsertest startet alle drei Server. Eine laufende TSA-Demo belegt 4194. Bei `listen EPERM` braucht die Testumgebung die Erlaubnis für lokale Listener, auch bei einigen Vitest-Tests.
 
 ## Befehle
 
@@ -44,8 +50,10 @@ Bei extern konfigurierten Portalen mit Live-Zugang gilt pro Portal die Umgebungs
 | `pnpm test` | Unit- und Adaptertests |
 | `pnpm build` | Anwendung unter `apps/portal/dist` erzeugen |
 | `pnpm preview` | Lokale Build-Vorschau auf Port 4173 |
-| `pnpm test:e2e` | Gebauten Stand auf freiem Port 4173 mit Testdaten ausführen |
-| `pnpm check` | Vollständige lokale CI-Prüfung einschließlich Browserpaket und axe |
+| `pnpm test:e2e` | Gebauten Stand auf 4193, 4194 und 4195 mit lokalen HTTP-Testdiensten prüfen |
+| `pnpm check` | OpenSpec, Biome, Typen, Fallow, Vitest, Build, Clientprüfung und Playwright einschließlich axe |
+
+[CI und Coverage](repository.md#lokale-gegenprüfung) umfassen weitere Schritte. Für reine Dokumentationsänderungen `python3 -B scripts/check-docs.py` und `git diff --check` ausführen. Anker und Beispielbefehle separat prüfen.
 
 `routeTree.gen.ts` wird von TanStack erzeugt und mitversioniert. Nach Routenänderungen neu bauen und Änderungen prüfen. Die Vorschau dient nur der Entwicklung.
 
@@ -64,10 +72,6 @@ BUS_DATA_MODE=live node --env-file=../../.env.local node_modules/vite/bin/vite.j
 
 Mit Strg+C beenden. Im Live-Modus nur unkritische fachliche Testbegriffe verwenden. Die Browsersuche sendet den Text per POST. Die SVA-BUS-Abfrage verwendet weiterhin GET. Siehe [Adaptervertrag](../architecture/bus.md).
 
-
-## Lokale Seitenprüfung
-
-Im Beispieldatenmodus führen die Startseite, die Suche und die Buchstabenleiste zu den Leistungsdetails. Die Karte bietet drei markierte Orte. Die Ortsliste und der Dialog bieten weitere Beispielgebiete. Mit „Nennhausen“, „Semlin“ und „14641“ lassen sich Mehrdeutigkeit, Ortsteile und Postleitzahlen prüfen. Die Fußzeile schaltet die Bedienoberfläche auf Englisch um. Die englische Suche unterstützt beispielsweise „housing benefit“. Katalog und Detailansicht bleiben deutsch. Themen und Behördenprofile verwenden synthetische Zuordnungen und Kontakte.
 
 Die lokale Schrift Lato aus @fontsource/lato (OFL-1.1) vermeidet externe Schriftabrufe. Die KERN-Schaltfläche verwendet Fira Sans. Vor Veröffentlichung Bildrechte, Kartennachweis und Lizenzbeilagen prüfen.
 
@@ -111,3 +115,21 @@ Der Import liest das aktuelle GeoPackage in UTM32 aus dem BKG-Download. Er filte
 ## Gebiete der Vorschau aktualisieren
 
 Mit serverseitigem SVA-BUS-Zugang prüft `pnpm areas:sync` die Gebietsliste und Elternbeziehungen gegen die Vorschau. Exitcode 0 bedeutet Übereinstimmung, 2 eine Abweichung und 1 einen Fehler. Vor Änderungen die Gemeindezuordnung in `scripts/havelland-ags.json` prüfen. Mit `pnpm areas:sync --write` die lokalen Dateien `preview-areas.json` und `preview-parents.json` aktualisieren. Anschließend den Diff, die Ortswahl und die Zuordnung zur BKG-Karte prüfen. Der Server führt diesen Schritt im laufenden Betrieb nicht aus.
+
+## Legacy-Modus
+
+Für bestehende Einzeldateien und die Vorbereitung der [Migration](file-operation.md#aktualisieren-und-zurücknehmen) gilt folgendes Beispiel.
+
+Ohne `PORTAL_STATE_DIR` und `PORTAL_CONFIG_DIR` lädt der Server die [Vorschau](../../packages/portal-config/preview.json) mit dem Kreisgebiet 10547 für localhost und 127.0.0.1. Für weitere Portale ein eigenes Verzeichnis außerhalb des Webroots anlegen. Pro Portal eine JSON-Datei nach dem [Konfigurationsvertrag](../../contracts/v1/README.md) ablegen. Ein explizites Verzeichnis ersetzt die eingebaute Vorschau vollständig. Die folgenden Befehle verwenden ausschließlich Testdaten.
+
+```sh
+config_dir=$(mktemp -d)
+cp packages/portal-config/preview.json "$config_dir/a.json"
+node --input-type=module -e 'import config from "./contracts/v1/examples/local.json" with {type:"json"}; console.log(JSON.stringify({...config, domains:["b.localhost"], popularServiceIds:[]}))' > "$config_dir/b.json"
+printf '%s\n' '{"havelland":{"10577":"Rathenow","10688":"Falkensee"}}' > "$config_dir/areas.json"
+PORTAL_CONFIG_DIR="$config_dir" BUS_DATA_MODE=fixture pnpm dev
+```
+
+[Portal A](http://127.0.0.1:5173) und [Portal B](http://b.localhost:5173) im selben Browser öffnen. Die optionale Datei `areas.json` enthält je Portal-ID eine Zuordnung von Gebiets-ID zu Anzeigename für die lokale Vorschau. Ohne Eintrag ist nur das Standardgebiet verfügbar. Der [Gebietsstand für Havelland](../../packages/portal-config/preview-areas.json) und die [Gebietshierarchie](../../packages/portal-config/preview-parents.json) stammen aus der SVA-BUS-Gebietssuche vom 29.12.2026. Über die Eltern-IDs wurden 26 Gemeinden, 112 Ortsteile und drei Ämter dem Kreis zugeordnet. Die Ortskarte nutzt die [amtlichen VG5000-Gemeindeflächen](#gemeindegrenzen-aktualisieren). Ortsteile und Ämter sind getrennt über die Liste wählbar. Bei Änderungen des Gebietsstands müssen IDs, Elternbeziehungen und Kartenzuordnung erneut abgeglichen werden. Dateien nach Änderungen durch einen Neustart neu laden.
+
+Bei extern konfigurierten Portalen mit Live-Zugang gilt pro Portal die Umgebungsvariable `PORTAL_BUS_KEY_<ID>`. Großbuchstaben verwenden und Bindestriche durch Unterstriche ersetzen. Fehlende Schlüssel führen zu einem Abfragefehler. Der bisherige gemeinsame Schlüssel ist nur für die eingebaute Einzelvorschau zulässig. Keine Schlüssel in Konfigurationsdateien ablegen. Der [Architekturentscheid](../architecture/decisions/0004-domainbindung.md) beschreibt das Verhalten bei Mehrdeutigkeit.

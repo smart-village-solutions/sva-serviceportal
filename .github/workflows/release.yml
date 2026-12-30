@@ -6,6 +6,14 @@ on:
         description: SemVer
         required: true
         type: string
+      rollout:
+        description: Test deployment method
+        required: true
+        type: choice
+        default: runner
+        options:
+          - runner
+          - manual-ssh
 concurrency:
   group: portal-release
   cancel-in-progress: false
@@ -51,6 +59,8 @@ jobs:
           bash ops/check-proxy.sh "$RUNNER_TEMP/proxy"
           cp "$RUNNER_TEMP/proxy/"{proxy.id,proxy-vulnerabilities.json} "$reports/"
           IMAGE=portal:candidate node ops/probe.mjs > "$reports/probe.log"
+          IMAGE=portal:candidate bash ops/release/check-recovery.sh > "$reports/recovery.log"
+          IMAGE=portal:candidate python3 -B ops/mail-probe/check.py > "$reports/mail-probe.log"
           docker save -o "$RUNNER_TEMP/portal.tar" portal:candidate
           docker image inspect --format '{{.Id}}' portal:candidate > "$reports/id"
           printf '%s %s\n' "$GITHUB_SHA" "$VERSION" > "$reports/revision"
@@ -97,6 +107,7 @@ jobs:
       - id: push
         env:
           TOKEN: ${{ github.token }}
+          ROLLOUT: ${{ inputs.rollout }}
         run: |
           docker load -i portal.tar
           [[ "$(docker image inspect --format '{{.Id}}' portal:candidate)" == "$(cat reports/id)" ]]
@@ -112,8 +123,11 @@ jobs:
             --certificate-oidc-issuer https://token.actions.githubusercontent.com "$image" >/dev/null
           echo "image=$image" >> "$GITHUB_OUTPUT"
           echo "$image" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$ROLLOUT" == manual-ssh ]]; then
+            echo "Manual SSH rollout pending. Verify signature and digest on the target." >> "$GITHUB_STEP_SUMMARY"
+          fi
   test:
-    if: github.repository == 'smart-village-solutions/sva-serviceportal' && github.ref == 'refs/heads/main' && github.ref_protected
+    if: inputs.rollout == 'runner' && github.repository == 'smart-village-solutions/sva-serviceportal' && github.ref == 'refs/heads/main' && github.ref_protected
     needs: publish
     runs-on:
       group: portal-test

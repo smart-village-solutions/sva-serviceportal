@@ -1,0 +1,32 @@
+services:
+  portal:
+    image: ${IMAGE:?Lokales Testimage fehlt}
+    pull_policy: never
+    environment:
+      BUS_DATA_MODE: fixture
+      PORTAL_STAGE: test
+      PORTAL_OFFICE_MAPS: "off"
+    volumes:
+      - ${PROBE_DIR:?}/state:/state:ro
+      - ${PROBE_DIR}/blocklist.json:/policy/blocklist.json:ro
+      - ${PROBE_DIR}/monitor:/monitor:ro
+    networks: [local, default]
+    ports: ["127.0.0.1::3000"]
+  prometheus:
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../monitoring/rules.yml:/etc/prometheus/rules.yml:ro
+  alerts:
+    image: prom/alertmanager@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    command: ["--config.file=/etc/alertmanager/test.yml", "--cluster.listen-address="]
+    volumes:
+      - ./alerts.yml:/etc/alertmanager/test.yml:ro
+  mailbox:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    networks: [local, default]
+    ports: ["127.0.0.1::1025", "127.0.0.1::8025"]
+networks:
+  local: {}
+  default:
+    internal: true

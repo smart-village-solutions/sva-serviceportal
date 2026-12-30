@@ -4,7 +4,9 @@ Für die Website genügt ein normaler Link auf die freigegebene Portaladresse mi
 
 ## Übergabe mit Ortswahl
 
-Wenn das Quellsystem Formulare senden kann, ist ein POST an `/einstieg` möglich. Beispiel für ein HTML-Inhaltselement mit synthetischen Testwerten, dessen Ziel vor dem Einsatz zu ersetzen ist.
+Der [Handler](../../apps/portal/src/entry.server.ts) akzeptiert `POST /einstieg` mit `Content-Type: application/x-www-form-urlencoded`. Ein GET liefert 405, ein falscher Medientyp 415 und eine fehlende, leere oder zu große Längenangabe 413.
+
+Beispiel für ein HTML-Inhaltselement mit synthetischen Testwerten, dessen Ziel vor dem Einsatz zu ersetzen ist.
 
 ```html
 <form action="https://portal.example/einstieg" method="post">

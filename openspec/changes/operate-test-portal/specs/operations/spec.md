@@ -28,3 +28,14 @@ The release tool SHALL verify the candidate and require a signed production appr
 #### Scenario: Failed readiness
 - **WHEN** the candidate fails readiness with a verified previous version available
 - **THEN** the tool restores the previous version and checks its readiness
+
+### Requirement: Preserve installation overlays
+The release tool SHALL use the same ordered set of approved Compose files for deployment and recovery and reject a mismatch with the installed project before switching.
+
+#### Scenario: An installed profile mount would be lost
+- **WHEN** an existing portal uses profiles.yaml and the release configuration omits it
+- **THEN** the deployment stops before recreating containers
+
+#### Scenario: Recovery with edge routing and monitoring
+- **WHEN** the candidate fails and the installation uses the edge and monitoring overlays
+- **THEN** recovery uses the same overlays and leaves monitoring available during an emergency stop

@@ -125,3 +125,44 @@ class TestRollout(unittest.TestCase):
         cmd.side_effect = ["", "container", "actual", "expected"]
         with self.assertRaises(ValueError):
             Deployment({}).activate(IMAGE)
+
+    def test_only_known_overlays(self):
+        for invalid in ("edge.yaml", None, ["../edge.yaml"], ["profiles.yaml"] * 2,
+                        ["probe-edge.yaml"], ["/tmp/monitor.yaml"], [False]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                Deployment({"composeOverlays": invalid})
+        self.assertEqual(Deployment({}).services, ["portal", "proxy"])
+
+    @patch("rollout.run")
+    def test_overlays_preserved_on_switch_and_recovery(self, cmd):
+        extras = ["profiles.yaml", "edge.yaml", "monitor.yaml"]
+        dep = Deployment({"composeOverlays": extras})
+        self.assertEqual([p.name for p in dep.files], ["compose.yaml", *extras])
+        files = ",".join(map(str, dep.files))
+        cmd.side_effect = ["", "one\ntwo", f"portal|{files}|{OLD}", f"proxy|{files}|proxy:local"]
+        self.assertEqual(dep.previous(IMAGE), OLD)
+        for image in [IMAGE, OLD]:
+            cmd.reset_mock()
+            cmd.side_effect = ["", "container", "actual", "wrong"]
+            with self.assertRaises(ValueError):
+                dep.activate(image)
+            up = cmd.call_args_list[0]
+            self.assertEqual(list(up.args[:-8]), dep.compose)
+            self.assertEqual(up.args[-3:], ("portal", "proxy", "monitoring"))
+            self.assertEqual(up.kwargs["image"], image)
+        cmd.side_effect = None
+        dep.close(IMAGE)
+        cmd.assert_called_with(*dep.compose, "stop", "proxy", "portal", image=IMAGE)
+
+    @patch("rollout.run")
+    def test_drift_blocks_before_activation(self, cmd):
+        dep = Deployment({})
+        for info in [f"portal|{dep.files[0]},profiles.yaml|{OLD}",
+                     f"proxy|{dep.files[0]},edge.yaml|proxy:local",
+                     f"portal|{dep.files[0]}|local:tag", f"proxy|{dep.files[0]}|proxy:local"]:
+            cmd.side_effect = ["", "one", info]
+            with self.assertRaises(ValueError):
+                dep.previous(IMAGE)
+        cmd.side_effect = ["", ""]
+        self.assertIsNone(dep.previous(IMAGE))
+        self.assertFalse(any("up" in c.args for c in cmd.call_args_list))

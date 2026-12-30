@@ -119,11 +119,16 @@ it("Protokolliert nur technische Fehlermerkmale bei abgewiesenen Suchanfragen", 
     log,
   );
   await expect(bus.search("Suchgeheimnis", "123456789", 0, 20, "en")).rejects.toThrow("rate-limit");
-  expect(log).toHaveBeenCalledWith(expect.any(Number), true, {
-    timestamp: expect.stringMatching(/Z$/),
-    request: { operation: "pstExtended/find", method: "GET", state: "BB", language: "en" },
-    response: { status: 429, kind: "rate-limit", retryAfterSeconds: 9 },
-  });
+  expect(log).toHaveBeenCalledWith(
+    expect.any(Number),
+    true,
+    {
+      timestamp: expect.stringMatching(/Z$/),
+      request: { operation: "pstExtended/find", method: "GET", state: "BB", language: "en" },
+      response: { status: 429, kind: "rate-limit", retryAfterSeconds: 9 },
+    },
+    429,
+  );
   expect(JSON.stringify(log.mock.calls[0]?.[2])).not.toMatch(
     /Suchgeheimnis|123456789|vertrauliche Antwort|test-secret/,
   );

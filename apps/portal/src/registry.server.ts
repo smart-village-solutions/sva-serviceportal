@@ -71,19 +71,17 @@ export function portalContext(portal: Portal, host: string) {
               ? process.env.BUS_BB_CONNECTOR_API_KEY
               : undefined),
         },
-        (duration, error, failure) => {
-          metrics.measure(view.portalId, "bus", duration, error);
-          if (failure)
-            console.error(
-              JSON.stringify({
-                event: "bus.request.failed",
-                portal: view.portalId,
-                requestId: crypto.randomUUID(),
-                durationMs: Math.round(duration * 1000),
-                ...failure,
-              }),
-            );
-        },
+        metrics.observeBus(view.portalId, (duration, failure) => {
+          console.error(
+            JSON.stringify({
+              event: "bus.request.failed",
+              portal: view.portalId,
+              requestId: crypto.randomUUID(),
+              durationMs: Math.round(duration * 1000),
+              ...failure,
+            }),
+          );
+        }),
       );
       if (mode === "area-search") return bus;
       return concurrentReads(bus, view, portal.busCache, (event) =>

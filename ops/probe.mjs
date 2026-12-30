@@ -151,6 +151,15 @@ async function basic() {
     assert.equal(blocked.code, 404);
     assertBlockedHeaders(blocked.headers);
   }
+  const baseline = await (await fetch(`${admin}/metrics`)).text();
+  for (const portal of ["havelland", "musterstadt"]) {
+    assert.ok(
+      baseline.includes(
+        `portal_bus_attempts_total{portal="${portal}",status="429",outcome="http_error"} 0\n`,
+      ),
+      "429-Basiswert vor dem ersten Seitenaufruf fehlt",
+    );
+  }
   assert.equal((await get("/", "unknown.localhost")).code, 421);
   const a = await get("/de/", "localhost", { "X-Forwarded-Host": "musterstadt.localhost" });
   assert.equal(a.code, 200);
@@ -183,6 +192,10 @@ async function search() {
   }
 }
 async function load() {
+  const stress = process.argv.includes("--extended");
+  const parallel = stress ? 12 : 4;
+  const repeats = stress ? 40 : 8;
+  console.log("Parallele Anfragen", parallel);
   for (const [name, path, required] of [
     ["Suche", "/de/suche/", "Such"],
     ["Leistung", "/?service=101688305", "Wohngeld"],
@@ -190,8 +203,8 @@ async function load() {
   ]) {
     const samples = [];
     await Promise.all(
-      Array.from({ length: 4 }, async () => {
-        for (let i = 0; i < 8; i++) {
+      Array.from({ length: parallel }, async () => {
+        for (let i = 0; i < repeats; i++) {
           const r = await get(path);
           assert.ok(r.code === 200 && r.body.includes(required), `${name} HTTP ${r.code}`);
           samples.push(r.ms);

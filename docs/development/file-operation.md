@@ -4,18 +4,30 @@ Die Anwendung nutzt im Dateibetrieb kein Studio. Die BUS-Zugänge bleiben unabh�
 
 ## Erste Einrichtung
 
-Im Projektverzeichnis ausführen. Die beiden lokalen Ordner sind von Git ausgeschlossen. Für den Betrieb Arbeitskopie und Zustand außerhalb des Webroots auf persistentem Speicher bereitstellen. Die Anwendung benötigt nur Lesezugriff auf den Zustand.
+Für die lokale Probe im Repository-Stamm eine eigene Shell verwenden. Das Beispiel trennt die bearbeitbare Quelle vom aktivierten Stand und lässt vorhandene Verzeichnisse unberührt. Für eine dauerhafte Installation beide außerhalb des Webroots auf persistentem Speicher ablegen.
 
 ```sh
-export PORTAL_STATE_DIR="$PWD/portal-state"
-pnpm portal:config init havelland config
-pnpm portal:config check config
-pnpm portal:config activate config
+unset PORTAL_CONFIG_DIR PORTAL_BLOCKLIST_FILE
+work=$(mktemp -d)
+export PORTAL_STATE_DIR="$work/state"
+pnpm portal:config init havelland "$work/source"
+pnpm portal:config check "$work/source"
+pnpm portal:config activate "$work/source"
 pnpm portal:config status
 BUS_DATA_MODE=fixture pnpm dev
 ```
 
-Havelland ist auf localhost und 127.0.0.1 erreichbar. Für den gemeinsamen Test in einer zweiten Shell die gleiche Zustandsvariable exportieren, `pnpm portal:config init musterstadt config` und `pnpm portal:config activate config` ausführen. Danach zusätzlich [Musterstadt](http://musterstadt.localhost:5173) aufrufen. Die Musterstadt verwendet synthetische IDs. Eine eigene Quelle mit ausschließlich Musterstadt ist mit `pnpm portal:config init musterstadt andere-quelle` möglich. Beim Austausch auf derselben Domain die Domains vorher anpassen.
+Erwartet wird `havelland` mit Version 1 für `localhost` und `127.0.0.1`. Für die Mehrportalprobe den Server mit Strg+C beenden und in derselben Shell fortfahren.
+
+```sh
+pnpm portal:config init musterstadt "$work/source"
+pnpm portal:config activate "$work/source"
+BUS_DATA_MODE=fixture pnpm dev
+```
+
+Nun zusätzlich [Musterstadt](http://musterstadt.localhost:5173) prüfen. Die zweite Vorlage nutzt synthetische IDs. Nach Strg+C zeigt `pnpm portal:config rollback` wieder allein Havelland. Die Quelle enthält weiterhin beide Pakete. Für eine Probe ohne Neustart in einer zweiten Shell die gleichen absoluten Pfade für `work` und `PORTAL_STATE_DIR` setzen.
+
+Im Folgenden steht `config` für das vollständige Quellverzeichnis, hier `"$work/source"`. Die CLI läuft in einer Arbeitskopie mit Node und pnpm. Das Laufzeitimage enthält keine Konfigurations-CLI. Der Prozess, der aktiviert, legt neue Standdateien mit Modus 0600 an. Im Container muss UID 1000 auch nach jedem Wechsel lesen können.
 
 **Die Quelle beschreibt die gesamte Installation.** Fehlende Portalordner entfallen beim Aktivieren. Alle unveränderten Portale in der Quelle belassen. Die erste Domain bestimmt die öffentliche Adresse. Unbekannte Hosts erhalten 421. Bei Live-Daten je Portal einen eigenen `PORTAL_BUS_KEY_<ID>` im Prozess bereitstellen. Die ID wird großgeschrieben, Bindestriche werden Unterstriche. Die alte Einzelvorschau und ihr globaler Schlüssel sind im Dateibetrieb ausgeschlossen.
 
@@ -36,7 +48,7 @@ Der Ordnername entspricht der Portal-ID. In `portal.json` stehen mindestens Port
 | seo.json, discovery.json | Startseitentitel und Beschreibung je Sprache sowie Indexierung, Such- und Trainingscrawler und llms.txt. Vorschauen bleiben von der Indexierung ausgeschlossen. |
 | analytics.json | Matomo ist standardmäßig aus. Nur mit freigegebenem Ziel und eigener Site-ID aktivieren. |
 
-Matomo erfordert beispielsweise `{"enabled":true,"siteId":8,"endpoint":"https://statistik.example/matomo.php"}` und die getrennte Betriebsfreigabe `PORTAL_MATOMO_MUSTERSTADT=https://statistik.example/matomo.php#8`. Der Browser sendet bei einem Wechsel der Seitenart einen POST ohne Cookies, Referrer, Suchtext, Ort oder Leistungs-ID. Do Not Track wird beachtet. Ziel und Browserzugriff vor Freischaltung in der Betriebsumgebung prüfen. Im Beispiel ist kein realer Dienst hinterlegt.
+Matomo erfordert beispielsweise `{"enabled":true,"siteId":8,"endpoint":"https://statistik.example/matomo.php"}` und die getrennte Betriebsfreigabe `PORTAL_MATOMO_MUSTERSTADT=https://statistik.example/matomo.php#8`. Die [Basisdatei für Compose](../../ops/compose.yaml) reicht `PORTAL_MATOMO_<ID>` nicht automatisch durch. Die Variable im Portal-Service unter `environment` ergänzen und den Container neu erstellen. Der Browser sendet bei einem Wechsel der Seitenart einen POST ohne Cookies, Referrer, Suchtext, Ort oder Leistungs-ID. Do Not Track wird beachtet. Ziel und Browserzugriff vor Freischaltung in der Betriebsumgebung prüfen. Im Beispiel ist kein realer Dienst hinterlegt.
 
 Für ein Kreispaket mit Gemeindegeometrie prüft `pnpm areas:sync --package config/havelland` den Gebietsstand. `--write` aktualisiert nur die Arbeitskopie. Neue Gemeindegrenzen und IDs separat [aufbereiten](getting-started.md#gemeindegrenzen-aktualisieren) und das Ergebnis in maps.geometry einsetzen. Ein Gemeindeportal kann eine eigene Liste ohne Kreisimport verwenden.
 
@@ -53,7 +65,7 @@ Für Bestandsinstallationen `pnpm portal:config migrate ALTER_ORDNER NEUER_ORDNE
 
 `PORTAL_BLOCKLIST_FILE` bezeichnet eine separate, nur für den Betrieb schreibbare JSON-Datei. Normalzustand ist `{}`. Beispiel für eine Sperre ist `{"musterstadt":["https://dienst.example/verfahren"]}`. Die normalisierte Adresse einschließlich Query und ohne Fragment gilt nur für das angegebene Portal. Datei über einen temporären Nachbarn atomar ersetzen, die betroffene Auskunft neu laden und die Kontaktalternative prüfen. Bei unlesbarer konfigurierter Sperrdatei bleiben externe BUS-Ziele deaktiviert. Zum Aufheben den Eintrag entfernen. Bereits geladene Seiten müssen neu geladen werden.
 
-Für die Sicherung Schreibvorgänge pausieren und Quellordner, Zustand mit active.json und zugehörigen Standdateien sowie die aktuelle Sperrdatei getrennt sichern. Zugangsdaten unabhängig verwalten. Nach einem Ausfall in ein leeres Zustandsverzeichnis zurückspielen, aktuelle Sperren erhalten, Status prüfen und Portale erneut starten. Die Standdateien werden anhand ihrer Prüfsumme geprüft. Bei defektem aktivem Stand kann der Prozess den vorherigen lesbaren Stand verwenden. Bei einer nach Abbruch verbliebenen .busy-Sperre zuerst laufende Aktivierungen ausschließen und den Zustand prüfen. Den leeren Sperrordner erst danach entfernen. Der gesamte serialisierte Stand darf 64 MiB nicht überschreiten. Alte Stände bleiben für Sicherung und Wiederanlauf erhalten.
+Für die Sicherung Schreibvorgänge pausieren und Quellordner, Zustand mit active.json und zugehörigen Standdateien sowie die aktuelle Sperrdatei getrennt sichern. Zugangsdaten unabhängig verwalten. Nach einem Ausfall in ein leeres Zustandsverzeichnis zurückspielen, aktuelle Sperren erhalten, Status prüfen und Portale erneut starten. Die Standdateien werden anhand ihrer Prüfsumme geprüft. Bei einem Lesefehler hält ein laufender Prozess seinen letzten geladenen Stand. Beim Kaltstart kann er auf `previous` aus einem lesbaren Index zurückfallen. `status` und `rollback` lesen dagegen zuerst den aktiven Stand und können bei dessen Beschädigung scheitern. Vor einem Neustart deshalb den [Laufzeitstand vergleichen](operations.md#störungen-eingrenzen) und einen intakten Sicherungsstand bereitstellen. Bei einer nach Abbruch verbliebenen .busy-Sperre zuerst laufende Aktivierungen ausschließen und den Zustand prüfen. Den leeren Sperrordner erst danach entfernen. Der gesamte serialisierte Stand darf 64 MiB nicht überschreiten. Alte Stände bleiben für Sicherung und Wiederanlauf erhalten.
 
 ## Bürgerassistent einblenden
 

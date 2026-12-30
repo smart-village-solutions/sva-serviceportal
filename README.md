@@ -6,33 +6,29 @@
 [![publiccode.yml 0.8](https://img.shields.io/badge/publiccode.yml-0.8-005ea5)](publiccode.yml)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-417e38)](.nvmrc)
 
-Das **SVA Serviceportal** hilft Bürgerinnen, Bürgern und Unternehmen, die richtige Verwaltungsleistung für ihren Ort zu finden. Es zeigt zuständige Stellen, Öffnungszeiten, Gebühren und Fristen und führt direkt zu Formularen und Onlinediensten. Die Antragstellung erfolgt im verlinkten Fachverfahren.
+Das **SVA Serviceportal** ist eine serverseitig gerenderte TanStack-Start-Anwendung für die kommunale Leistungsrecherche. Ein Node-Prozess bedient mehrere Domains. Lokale JSON-Pakete bestimmen Portal und Gebietsraum. Verwaltungsdaten kommen über den serverseitigen SVA-BUS-Adapter. Die Antragstellung bleibt im externen Fachverfahren.
 
-**Entwicklungsstand** · Der erste Pilot ist für den Landkreis Havelland ausgelegt. Eine freigegebene Produktversion und eine Zertifizierung für dieses Portal stehen aus.
+**Stand** · Dateibetrieb (D1) mit OCI-Image und Docker Compose. Pilot für Havelland, noch keine Produktfreigabe oder Zertifizierung. Die öffentliche Recherche funktioniert anonym. OIDC und SQLite-Profile sind optionale Erweiterungen im Test. Der Studio-Anschluss (D2) ist geplant.
 
-[Schnellstart](#schnellstart) · [Eigene Kommune einrichten](docs/development/file-operation.md) · [Mitwirken](CONTRIBUTING.md) · [Sicherheit melden](SECURITY.md)
+| Aufgabe | Einstieg |
+| --- | --- |
+| Lokal entwickeln und Fehler nachstellen | [Einrichtung und Testauswahl](docs/development/getting-started.md) · [Anfrageweg im Code](docs/architecture/overview.md) |
+| Ein Portal konfigurieren oder zurücksetzen | [Dateibetrieb](docs/development/file-operation.md) · [Vertrag v1](contracts/v1/README.md) |
+| Einen Host einrichten und prüfen | [Betrieb und Wiederherstellung](docs/development/operations.md) · [Releaseverfahren](docs/development/release.md) |
+| Eine Störung eingrenzen | [Diagnose nach Symptom](docs/development/operations.md#störungen-eingrenzen) · [Messwerte und Alarme](docs/development/monitoring.md) |
 
 ## Schnellstart
 
-Für die lokale Vorschau genügen Git, Node.js 24.15.0 und pnpm 10.32.1. Die Leistungsdaten sind synthetisch. Du brauchst weder einen API-Schlüssel noch ein Studio-Konto.
+Mit Git, Node.js gemäß [.nvmrc](.nvmrc) und pnpm gemäß [package.json](package.json) in einer frischen Arbeitskopie starten.
 
 ```sh
 git clone https://github.com/smart-village-solutions/sva-serviceportal.git
 cd sva-serviceportal
 pnpm install --frozen-lockfile
-pnpm dev
+BUS_DATA_MODE=fixture pnpm dev
 ```
 
-Öffne [das Portal auf deinem Rechner](http://127.0.0.1:5173), suche nach **Wohngeld** und wähle Rathenow. Wechsle anschließend über die Ortsleiste zu Falkensee. Vergleiche die zuständige Stelle und die angebotenen nächsten Schritte.
-
-## Für Kommunen
-
-- **Einstiege** über Freitext, A–Z, Themen für Privatpersonen und Unternehmen, Karte und Behördenverzeichnis.
-- **Ortsbezug** für Gemeinden und Ortsteile, auch wenn die zuständige Stelle außerhalb des gewählten Ortes liegt.
-- **Zugänglichkeit** mit Tastaturbedienung, einer Liste als Alternative zur Karte, Anzeigeoptionen und deutscher sowie englischer Oberfläche. Der Umfang übersetzter Fachdaten hängt von der Quelle ab.
-- **Nachnutzung** über lokale JSON-Pakete für einzelne und mehrere Portale. Das [Konfigurationsformat](contracts/v1/README.md) trennt Gebiet, Navigation, Gestaltung und Hilfe von den Fachdaten.
-
-Für echte Verwaltungsdaten benötigt der Portalserver einen freigegebenen Zugang zur SVA-BUS-API. Zugangsdaten gehören ausschließlich auf den Server. Das [Betriebshandbuch](docs/development/operations.md) beschreibt Testbetrieb und Wiederherstellung. Ein Studio-Anschluss ist als späterer Ausbau vorgesehen.
+Der Entwicklungsserver bindet standardmäßig an [127.0.0.1:5173](http://127.0.0.1:5173). Die eingebaute Vorschau benötigt weder API-Schlüssel noch Studio. Für einen reproduzierbaren Test mit mehreren Domains siehe [lokale Aktivierung](docs/development/file-operation.md#erste-einrichtung).
 
 ## Aufbau
 
@@ -54,7 +50,7 @@ pnpm check
 pnpm test:coverage
 ```
 
-`pnpm check` prüft Spezifikationen, Codequalität, Typen, Modulgrenzen, Tests, Build und Browserwege. Unter Linux können [zusätzliche Systempakete](docs/development/getting-started.md) erforderlich sein. Die Testabdeckung der Modultests steht anschließend in `coverage/lcov.info`.
+`pnpm check` prüft Spezifikationen, Codequalität, Typen, Modulgrenzen, Tests, Build und Browserwege. Unter Linux können [zusätzliche Systempakete](docs/development/getting-started.md) erforderlich sein. Der separate Lauf `pnpm test:coverage` schreibt die Abdeckung der Vitest-Tests nach `coverage/lcov.info`.
 
 | Anliegen | Einstieg |
 | --- | --- |

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Profile } from "../apps/portal/src/preferences";
+import { chooseLocation } from "./location";
 
 const base = "http://127.0.0.1:4195";
 test("Gäste sehen den Nutzen auf der Startseite und direkt bei einer Leistung", async ({
@@ -100,4 +101,23 @@ test("Merkliste, Gemeinde und Anzeige bleiben nach dem nächsten Einstieg erhalt
   await panel.getByRole("button", { name: "Delete now" }).click();
   await expect(panel.locator("li")).toHaveCount(0);
   expect(profile).toEqual({ items: [] });
+});
+
+test("Nach Loginabbruch und bei Profilausfall bleiben Suche und Ortswechsel nutzbar", async ({
+  page,
+}) => {
+  await page.route("**/auth/profile", (route) => route.fulfill({ status: 503 }));
+  await page.goto(`${base}/de/orte/10577-rathenow/#login-error`);
+  await expect(page.getByText(/ohne Anmeldung weitersuchen/)).toBeVisible();
+  const field = page.getByLabel("Ihr Anliegen");
+  await field.fill("Wohngeld");
+  await field.press("Enter");
+  await page
+    .getByRole("link", { name: /Wohngeld erstmalig/ })
+    .first()
+    .click();
+  await expect(page.locator("#stelle")).toContainText("Sachgebiet 50.1");
+  await chooseLocation(page, "Falkensee");
+  await expect(page.locator("#stelle")).toContainText("144 Wohnen");
+  await expect(page.locator("#stelle")).not.toContainText("Sachgebiet 50.1");
 });
