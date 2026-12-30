@@ -18,6 +18,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 import { activate } from "../packages/portal-config/state.ts";
 
+import { assertBlockedHeaders, assertDocumentHeaders } from "../scripts/probe-headers.mjs";
+
 const dir = mkdtempSync(join(tmpdir(), "portal-e-"));
 const run = `test-${randomUUID().slice(0, 12)}`;
 const root = join(dir, "data");
@@ -137,17 +139,13 @@ async function basic() {
   for (const path of ["/readyz", "/healthz", "/metrics"]) {
     const blocked = await get(path);
     assert.equal(blocked.code, 404);
-    assert.ok(blocked.headers["strict-transport-security"]);
-    assert.match(blocked.headers["content-type"], /^text\/html/);
-    assert.match(blocked.headers["content-security-policy"], /form-action 'none'/);
+    assertBlockedHeaders(blocked.headers);
   }
   assert.equal((await get("/", "unknown.localhost")).code, 421);
   const a = await get("/de/", "localhost", { "X-Forwarded-Host": "musterstadt.localhost" });
   assert.equal(a.code, 200);
   assert.ok(a.body.includes("Serviceportal Havelland"));
-  assert.ok(a.headers["strict-transport-security"] && a.headers["content-security-policy"]);
-  assert.match(a.headers["content-security-policy"], /script-src 'self' 'nonce-/);
-  assert.ok(!a.headers["content-security-policy"].includes("form-action 'none'"));
+  assertDocumentHeaders(a.headers);
   const b = await get("/de/", "musterstadt.localhost");
   assert.equal(b.code, 200);
   assert.ok(b.body.includes("Musterstadt") && !/havelland|havel\.png/i.test(b.body));
