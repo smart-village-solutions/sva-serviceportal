@@ -97,3 +97,14 @@ test("Cache-Einstellungen bleiben im Server und werden pro Portal ergänzt", () 
   expect(portal?.view).not.toHaveProperty("busCache");
   expect(resolve("localhost")?.busCache.enabled).toBe(false);
 });
+
+test("Gebietslisten müssen genau einem Portal und einer Quelle zugeordnet sein", () => {
+  const areas = { "902": "West" };
+  expect(() => createRegistry([{ ...demo, areas }], { demo: areas })).toThrow(
+    "Doppelte Gebietsliste",
+  );
+  expect(() => createRegistry([demo], { fremd: areas })).toThrow("Unbekannte Portal-ID");
+  expect(() => createRegistry([demo], { demo: [] })).toThrow("Ungültige Gebietsliste");
+  expect(() => createRegistry([demo], { demo: { "902": " " } })).toThrow("Ungültiges Gebiet");
+  expect(() => loadRegistry(" ")).toThrow("Konfigurationspfad fehlt");
+});

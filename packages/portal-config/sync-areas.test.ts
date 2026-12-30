@@ -102,3 +102,19 @@ test("Gebietsabgleich schreibt nur mit ausdrücklicher Option und eindeutigem Pa
   for (const args of [["--package"], ["--package", "--write"], ["--write", "--write"], ["--other"]])
     expect(() => syncOptions(args)).toThrow();
 });
+
+test.each([[], ["3", "3"], ["1", "3"]])(
+  "Ungültige Kartenliste vor der Suche abweisen (Fall %#)",
+  async (...ids: string[]) => {
+    await expect(syncAreas(fake(rows), "1", ids, labels)).rejects.toThrow(
+      "Fehlerhafte Kartenzuordnung",
+    );
+  },
+);
+test("Fehlende Bezeichnungen und unerwartete Ebenen blockieren den Abgleich", async () => {
+  await expect(syncAreas(fake(rows), "1", ["3", "8"], labels)).rejects.toThrow("Gebietsname fehlt");
+  const extra = item("8", "Fremd", "Stadt", "3");
+  await expect(syncAreas(fake([...rows, extra]), "1", ["3", "4"], labels)).rejects.toThrow(
+    "Unbekannte Gebietsebene 8",
+  );
+});

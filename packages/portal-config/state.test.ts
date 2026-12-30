@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import demo from "../../contracts/v1/examples/local.json" with { type: "json" };
+import { comparePublishedAreas } from "../../scripts/sync-areas.ts";
 import { activate, check, createRuntime, status } from "./state.ts";
 
 function setup() {
@@ -95,6 +96,63 @@ test("Unveränderte Aktivierung überschreibt den Rücknahmestand nicht", () => 
     const restored = createRuntime(state, undefined).resolve("demo.example");
     expect(restored?.view.name).toBe(demo.name.de);
     expect(restored?.view.version).toBe(4);
+  } finally {
+    close();
+  }
+});
+
+test("Paketprüfung weist fehlende, beschädigte und falsch zugeordnete Dateien zurück", () => {
+  const { source, portal, save, close } = setup();
+  try {
+    const path = join(portal, "portal.json");
+    save({ ...demo, portalId: "fremd" });
+    expect(() => check(source)).toThrow("Ordner und Portal-ID");
+    writeFileSync(path, "{");
+    expect(() => check(source)).toThrow("JSON-Syntax prüfen in portal.json");
+    rmSync(path);
+    expect(() => check(source)).toThrow("portal.json fehlt");
+    mkdirSync(path);
+    expect(() => check(source)).toThrow("Unzulässige Datei");
+  } finally {
+    close();
+  }
+});
+test("Medienverzeichnis darf nur reguläre PNG-Dateien enthalten", () => {
+  const { source, portal, close } = setup();
+  try {
+    const assets = join(portal, "assets");
+    writeFileSync(assets, "kein Verzeichnis");
+    expect(() => check(source)).toThrow("Verzeichnis erwartet");
+    rmSync(assets);
+    mkdirSync(assets);
+    mkdirSync(join(assets, "foto.png"));
+    expect(() => check(source)).toThrow("Unzulässiges Medium");
+  } finally {
+    close();
+  }
+});
+
+test("Gebietsmonitor lehnt einen Stand ohne Pilotportal vor der BUS-Abfrage ab", async () => {
+  const { source, state, close } = setup();
+  try {
+    activate(state, source);
+    const lookup = async () => {
+      throw new Error("Unerwartete BUS-Abfrage");
+    };
+    await expect(comparePublishedAreas(lookup, state)).rejects.toThrow("Pilotpaket fehlt");
+  } finally {
+    close();
+  }
+});
+test("Nicht zugeordnete Medien und unbekannte Zusatzdateien blockieren das Paket", () => {
+  const { source, portal, close } = setup();
+  try {
+    const assets = join(portal, "assets");
+    mkdirSync(assets);
+    writeFileSync(join(assets, "bild.png"), "unbenutzt");
+    expect(() => check(source)).toThrow("Nicht zugeordnetes Medium");
+    writeFileSync(join(portal, "fremd.json"), "{}");
+    expect(() => check(source)).toThrow("Unbekannte oder doppelte Datei");
   } finally {
     close();
   }
