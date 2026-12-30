@@ -54,10 +54,11 @@ backup="backups/state-$(date -u +%Y%m%dT%H%M%SZ).tar"
 tar -cf "$backup" data/state data/policy
 sha256sum "$backup" > "$backup.sha256"
 sha256sum -c "$backup.sha256"
+docker image tag "$VERIFIED_IMAGE_ID" sva-serviceportal:restore-drill
 python3 -B ops/release/restore_drill.py "$backup" "$VERIFIED_IMAGE_ID"
 ```
 
-Die Probe akzeptiert reguläre TAR-Dateien direkt im Unterordner `backups`. Symbolische Links sind ausgeschlossen. VERIFIED_IMAGE_ID bezeichnet die vollständige lokal geprüfte Docker-Image-ID mit dem Präfix `sha256:`. HTTP ist auf die lokalen Testports unter 127.0.0.1 begrenzt. Weiterleitungen werden abgelehnt. Die Probe liest den aktiven Stand und die Sperrliste, prüft den Datenhash und startet isolierte Container mit Testdaten. Sie prüft je Domain die Hilfe, provoziert fehlende Konfiguration und erwartet 503 mit automatischer Rückkehr. Zeiten und Versionen protokollieren. Für den vollständigen Wiederaufbau zusätzlich bearbeitbare Quelle und Medien extern sichern, leeres Ziel mit neuen Schlüsseln und Zertifikaten einrichten und den signierten Stand über das Releaseverfahren einspielen. Anschließend Datenverlust, Wiederanlaufzeit, externe Erreichbarkeit und Benachrichtigung prüfen.
+Die Probe akzeptiert reguläre TAR-Dateien direkt im Unterordner `backups`. Symbolische Links sind ausgeschlossen. VERIFIED_IMAGE_ID bezeichnet die vollständige lokal geprüfte Docker-Image-ID mit dem Präfix `sha256:`. Der lokale Tag `sva-serviceportal:restore-drill` ist für die Probe reserviert. Die Probe gleicht ihn mit der freigegebenen ID ab und startet das Image über seine unveränderliche ID. HTTP ist auf die lokalen Testports unter 127.0.0.1 begrenzt. Weiterleitungen werden abgelehnt. Die Probe liest den aktiven Stand und die Sperrliste, prüft den Datenhash und startet isolierte Container mit Testdaten. Sie prüft je Domain die Hilfe, provoziert fehlende Konfiguration und erwartet 503 mit automatischer Rückkehr. Zeiten und Versionen protokollieren. Für den vollständigen Wiederaufbau zusätzlich bearbeitbare Quelle und Medien extern sichern, leeres Ziel mit neuen Schlüsseln und Zertifikaten einrichten und den signierten Stand über das Releaseverfahren einspielen. Anschließend Datenverlust, Wiederanlaufzeit, externe Erreichbarkeit und Benachrichtigung prüfen.
 
 [Technische TSA-Probe und Referenzvergleich](../testing/tsa.md)
 

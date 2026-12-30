@@ -14,12 +14,11 @@ from urllib.error import HTTPError
 from rollout import require, rollout
 
 
-def verified_image(image):
-    require(re.fullmatch(r"sha256:[0-9a-f]{64}", image))
-    for local in docker("image", "ls", "--no-trunc", "--quiet").splitlines():
-        if local == image:
-            return local
-    raise ValueError("Geprüftes Image lokal nicht vorhanden")
+def verified_image(expected):
+    require(re.fullmatch(r"sha256:[0-9a-f]{64}", expected))
+    local = docker("image", "inspect", "sva-serviceportal:restore-drill", "--format", "{{.Id}}")
+    require(local == expected)
+    return local
 
 
 def backup_file(archive):
@@ -154,4 +153,5 @@ def main(archive, image):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    require(len(sys.argv) == 3)
+    main(sys.argv[1], sys.argv[2])

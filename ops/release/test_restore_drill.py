@@ -18,7 +18,7 @@ class RestoreBounds(unittest.TestCase):
         image = "sha256:" + "a" * 64
         docker.return_value = image
         self.assertEqual(verified_image(image), image)
-        docker.assert_called_once_with("image", "ls", "--no-trunc", "--quiet")
+        docker.assert_called_once_with("image", "inspect", "sva-serviceportal:restore-drill", "--format", "{{.Id}}")
         with self.assertRaises(ValueError):
             verified_image("sha256:" + "b" * 64)
         docker.reset_mock()
