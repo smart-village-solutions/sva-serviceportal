@@ -14,9 +14,14 @@ from urllib.error import HTTPError
 from rollout import require, rollout
 
 
+DOCKER = "/usr/local/bin/docker" if sys.platform == "darwin" else "/usr/bin/docker"
+RUN_OPTIONS = dict(check=True, capture_output=True, text=True, timeout=60)
+
+
 def verified_image(image):
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", image))
-    for local in docker("image", "ls", "--no-trunc", "--quiet").splitlines():
+    images = subprocess.run([DOCKER, "image", "ls", "--no-trunc", "--quiet"], **RUN_OPTIONS)
+    for local in images.stdout.splitlines():
         if local == image:
             return local
     raise ValueError("Geprüftes Image lokal nicht vorhanden")
@@ -51,12 +56,6 @@ def local_get(port, path, host=None):
         client.close()
 
 
-def docker(*args):
-    binary = "/usr/local/bin/docker" if sys.platform == "darwin" else "/usr/bin/docker"
-    return subprocess.run([binary, *args], check=True, capture_output=True,
-                          text=True, timeout=60).stdout.strip()
-
-
 def restore(archive, root):
     root.mkdir(mode=0o755)
     with tarfile.open(fileobj=archive, mode="r") as backup:
@@ -88,14 +87,16 @@ class Drill:
         self.events = []
 
     def verify(self, _candidate):
-        require(docker("image", "inspect", self.image, "--format", "{{.Id}}") == self.image)
+        inspected = subprocess.run(
+            [DOCKER, "image", "inspect", "--format", "{{.Id}}", "--", self.image], **RUN_OPTIONS)
+        require(inspected.stdout.strip() == self.image)
 
     def previous(self, _candidate):
         return "restored"
 
     def close(self, _candidate):
         if self.container:
-            docker("rm", "-f", self.container)
+            subprocess.run([DOCKER, "rm", "-f", "--", self.container], **RUN_OPTIONS)
             self.container = None
 
     def event(self, status, _candidate, _old):
@@ -106,15 +107,18 @@ class Drill:
         self.close(candidate)
         require(candidate in ("broken", "restored"))
         folder = self.path / candidate
-        container = docker("run", "-d", "--pull=never", "--read-only",
+        container = subprocess.run([DOCKER, "run", "-d", "--pull=never", "--read-only",
             "--cap-drop=ALL", "--security-opt=no-new-privileges", "--memory=512m",
             "--pids-limit=120", "-e", "BUS_DATA_MODE=fixture", "-e",
             "PORTAL_BLOCKLIST_FILE=/state/blocklist.json", "-v", str(folder)+":/state:ro",
-            "-p", "127.0.0.1::9090", "-p", "127.0.0.1::3000", self.image)
+            "-p", "127.0.0.1::9090", "-p", "127.0.0.1::3000", "--", self.image],
+            **RUN_OPTIONS).stdout.strip()
         require(re.fullmatch(r"[0-9a-f]{64}", container))
         self.container = container
-        admin = local_port(docker("port", self.container, "9090/tcp"))
-        web = local_port(docker("port", self.container, "3000/tcp"))
+        admin = local_port(subprocess.run(
+            [DOCKER, "port", "--", self.container, "9090/tcp"], **RUN_OPTIONS).stdout.strip())
+        web = local_port(subprocess.run(
+            [DOCKER, "port", "--", self.container, "3000/tcp"], **RUN_OPTIONS).stdout.strip())
         for _ in range(50):
             try:
                 local_get(admin, "/healthz")
