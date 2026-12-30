@@ -132,3 +132,115 @@ test("Auch im Straßenfeld ist ein Postfach keine Besuchsanschrift", () => {
   expect(office.addresses[0]?.mapQuery).toBe("");
   expect(office.addressArea).toBe("");
 });
+
+test("Gebühren, Gültigkeitszeiträume und Fristen bleiben auch bei einseitigen Grenzen eindeutig", () => {
+  const data = serviceView(
+    {
+      id: "1",
+      name: "Auskunft",
+      charges: [
+        { lowerLimit: 5, currency: "EUR", validFrom: "2026-01-01", prepayment: true },
+        {
+          upperLimit: 25,
+          currency: "EUR",
+          validTo: "2026-12-31",
+          chargeSpecificationUrl: "https://gebuehren.example/rechner",
+        },
+        {
+          lowerLimit: 1,
+          upperLimit: 3,
+          currency: "EUR",
+          validFrom: "2026-02-01",
+          validTo: "2026-03-01",
+        },
+        { type: "KOSTENFREI", name: "Kostenfrei" },
+      ],
+      periods: [
+        {
+          timeSpan: 1,
+          timeSpanTo: 2,
+          periodUnit: "Tag",
+          periodUnitTo: "Wochen",
+          periodRepetition: "jährlich",
+        },
+      ],
+      documents: [{}],
+    },
+    "1",
+    true,
+    false,
+  );
+  expect(data.sections.map((s) => s.body)).toEqual([
+    "ab 5 EUR · Gültig ab 2026-01-01 · Vorkasse möglich\nbis 25 EUR · Gültig bis 2026-12-31\n1 EUR – 3 EUR · Gültig 2026-02-01 – 2026-03-01\nKostenfrei",
+    "1 Tag – 2 Wochen · jährlich",
+  ]);
+  expect(data.sections[0]?.references).toContainEqual({
+    name: "Gebührenberechnung",
+    url: "https://gebuehren.example/rechner",
+  });
+});
+test("Unbekannte Anfahrt wird von explizit fehlendem Zugang unterschieden", () => {
+  const model = officeView({
+    id: "1",
+    name: "Amt",
+    addresses: [
+      {},
+      {
+        wheelchairAccessible: false,
+        elevator: false,
+        parkingLots: [
+          { name: "Hof", feeApply: false },
+          { name: "Straße", feeApply: true },
+          { name: "Platz" },
+        ],
+      },
+      { elevator: true },
+      { transportationStops: [{ name: "Markt", lines: [{ name: "7" }] }] },
+      { descriptionLink: { link: "https://amt.example/weg" } },
+    ],
+    communications: [
+      { type: { name: "Sonstiges" }, value: "privat" },
+      { type: { name: "WWW" }, value: "ungültig" },
+      { type: { name: "Fax" }, value: "123" },
+    ],
+    onlineAppointment: "https://amt.example/termin",
+  });
+  expect(model.addresses).toHaveLength(4);
+  expect(model.addresses[0]?.access).toEqual(["Kein barrierefreier Zugang", "Kein Aufzug"]);
+  expect(model.addresses[0]?.parking).toEqual([
+    "Hof · gebührenfrei",
+    "Straße · gebührenpflichtig",
+    "Platz",
+  ]);
+  expect(model.addresses[1]?.access).toEqual(["Aufzug vorhanden"]);
+  expect(model.addresses[2]?.stops).toEqual(["Markt · 7"]);
+  expect(model.addresses[3]?.directionsUrl).toBe("https://amt.example/weg");
+  expect(model.contacts.map((c) => c.url)).toEqual(["", ""]);
+  expect(model.appointment).toBe("https://amt.example/termin");
+  expect(formView({ id: "1", name: "Papierantrag" }, true).urls).toEqual([]);
+});
+test("Teaser ohne Doppelausgabe und bereinigte Verweise bei verwandten Leistungen", () => {
+  const other = { id: "2", name: "Weiter" };
+  const data = serviceView(
+    {
+      id: "1",
+      name: "Test",
+      textBlocks: [
+        { type: { key: "TEASER", name: "Kurzinfo" }, text: "Erste Zeile<br>Zweite Zeile" },
+        {
+          type: { key: "HINWEIS", name: "Hinweis" },
+          text: `<ul> <li><a href="https://amt.example/info"></a></li></ul>${"<div>".repeat(65)}zu tief${"</div>".repeat(65)}`,
+        },
+      ],
+      relatedPublicServiceTypes: [other, null, other, { id: "1", name: "Test" }],
+    },
+    "1",
+    true,
+    false,
+  );
+  expect(data.related).toEqual([other]);
+  expect(data.intro).toBe("Erste Zeile\nZweite Zeile");
+  expect(data.sections).toHaveLength(1);
+  expect(data.sections[0]?.body).not.toContain("zu tief");
+  expect(data.sections[0]?.references[0]?.name).toBe("https://amt.example/info");
+});

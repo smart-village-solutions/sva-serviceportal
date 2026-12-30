@@ -17,3 +17,11 @@ Halte Oberflächentexte übersetzbar und trenne sie von amtlichen Inhalten. Erha
 ## Tests und Wartung
 
 Schreibe bei Fehlerkorrekturen einen Test, der den bisherigen Fehler zeigt. Verwende kontrollierte Testdaten und stabile Rollen oder Beschriftungen als Selektoren. Begründe neue Abhängigkeiten anhand von Nutzen, Lizenz und Wartbarkeit. Dokumentiere Änderungen an Verträgen und Betriebsparametern im selben Pull Request.
+
+### Testabdeckung über 80 %
+
+Halte die Testabdeckung dauerhaft über 80 %. Das gilt für das Gesamtprojekt und für neuen oder geänderten Code. Genau 80 % reichen nicht aus.
+
+- Führe vor jedem Merge `pnpm test:coverage` aus. Die CI prüft die projektweite Abdeckung von Zeilen, Anweisungen, Funktionen und Verzweigungen jeweils mit einer Untergrenze von 80,01 %.
+- Prüfe bei Änderungen am Anwendungscode zusätzlich die Abdeckung des neuen Codes in SonarQube Cloud. Auch dieser Wert muss über 80 % liegen. Bei reinen Test- oder Dokumentationsänderungen ohne messbaren neuen Anwendungscode gilt die projektweite Prüfung.
+- Ergänze bei Unterschreitung fachliche Tests für die fehlenden Pfade und wiederhole die Prüfung vor dem Merge. Senke keine Schwellenwerte und schließe keine Dateien aus, um die Prüfung zu bestehen.
