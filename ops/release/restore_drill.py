@@ -14,11 +14,12 @@ from urllib.error import HTTPError
 from rollout import require, rollout
 
 
-def verified_image(expected):
-    require(re.fullmatch(r"sha256:[0-9a-f]{64}", expected))
-    local = docker("image", "inspect", "sva-serviceportal:restore-drill", "--format", "{{.Id}}")
-    require(local == expected)
-    return local
+def verified_image(image):
+    require(re.fullmatch(r"sha256:[0-9a-f]{64}", image))
+    for local in docker("image", "ls", "--no-trunc", "--quiet").splitlines():
+        if local == image:
+            return local
+    raise ValueError("Geprüftes Image lokal nicht vorhanden")
 
 
 def backup_file(archive):
@@ -58,7 +59,7 @@ def docker(*args):
 
 def restore(archive, root):
     root.mkdir(mode=0o755)
-    with tarfile.open(backup_file(archive), "r") as backup:
+    with tarfile.open(fileobj=archive, mode="r") as backup:
         def read(name):
             item = backup.getmember(name)
             require(item.isfile() and item.size <= 64 * 1024 * 1024)
@@ -128,7 +129,19 @@ class Drill:
                 require(b"<h1>Hilfe" in local_get(web, "/de/hilfe/", host))
 
 
-def main(archive, image):
+def main():
+    plan = Path.cwd() / "backups" / "restore.plan"
+    require(not plan.parent.is_symlink() and not plan.is_symlink() and plan.is_file())
+    require(plan.stat().st_size <= 1024)
+    name, checksum, image = plan.read_text(encoding="utf-8").splitlines()
+    archive = backup_file(name)
+    with archive.open("rb") as stream:
+        require(hashlib.file_digest(stream, "sha256").hexdigest() == checksum)
+        stream.seek(0)
+        run_drill(stream, image)
+
+
+def run_drill(archive, image):
     local_image = verified_image(image)
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
@@ -153,5 +166,6 @@ def main(archive, image):
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 3)
-    main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) != 1:
+        raise SystemExit("Bitte backups/restore.plan verwenden")
+    main()

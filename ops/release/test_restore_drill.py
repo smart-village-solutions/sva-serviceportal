@@ -18,7 +18,7 @@ class RestoreBounds(unittest.TestCase):
         image = "sha256:" + "a" * 64
         docker.return_value = image
         self.assertEqual(verified_image(image), image)
-        docker.assert_called_once_with("image", "inspect", "sva-serviceportal:restore-drill", "--format", "{{.Id}}")
+        docker.assert_called_once_with("image", "ls", "--no-trunc", "--quiet")
         with self.assertRaises(ValueError):
             verified_image("sha256:" + "b" * 64)
         docker.reset_mock()
@@ -97,7 +97,14 @@ class RestoreBounds(unittest.TestCase):
                         entry = tarfile.TarInfo(name)
                         entry.size = len(body)
                         tar.addfile(entry, io.BytesIO(body))
-                main(archive, image)
+                plan = Path("backups/restore.plan")
+                plan.write_text(f"{archive}\ninvalid\n{image}\n")
+                with self.assertRaises(ValueError):
+                    main()
+                run.assert_not_called()
+                checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+                plan.write_text(f"{archive}\n{checksum}\n{image}\n")
+                main()
                 output.assert_any_call("recovery-drill", "rolled-back", flush=True)
             finally:
                 os.chdir(previous)
