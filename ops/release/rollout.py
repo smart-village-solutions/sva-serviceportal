@@ -80,7 +80,17 @@ def smoke(policy, revision, version):
 class Deployment:
     def __init__(self, policy):
         self.policy = policy
-        self.compose = ["docker", "compose", "--env-file", str(ROOT / "compose.env"), "-f", COMPOSE]
+        extras = policy.get("composeOverlays", [])
+        require(isinstance(extras, list) and all(
+            item in ("edge.yaml", "profiles.yaml", "monitor.yaml") for item in extras))
+        require(len(extras) == len(set(extras)))
+        self.files = [COMPOSE, *(COMPOSE.with_name(item) for item in extras)]
+        self.compose = ["docker", "compose", "--env-file", str(ROOT / "compose.env")]
+        for path in self.files:
+            self.compose.extend(["-f", path])
+        self.services = ["portal", "proxy"]
+        if "monitor.yaml" in extras:
+            self.services.append("monitoring")
 
     def verify(self, image):
         run("cosign", "verify", "--certificate-identity", IDENTITY,
@@ -88,12 +98,26 @@ class Deployment:
         run("docker", "pull", image)
 
     def previous(self, candidate):
-        service = run(*self.compose, "ps", "-aq", "portal", image=candidate)
-        if service:
-            return digest(run("docker", "inspect", "-f", "{{.Config.Image}}", service))
+        run(*self.compose, "config", "--quiet", image=candidate)
+        # Compare with the actual installation before recreating any service.
+        expected = ",".join(map(str, self.files))
+        containers = run(*self.compose, "ps", "-aq", image=candidate).splitlines()
+        previous = None
+        for container in containers:
+            info = run("docker", "inspect", "-f",
+                       '{{index .Config.Labels "com.docker.compose.service"}}|'
+                       '{{index .Config.Labels "com.docker.compose.project.config_files"}}|'
+                       '{{.Config.Image}}', container)
+            service, files, image = info.split("|")
+            require(files == expected and service in self.services)
+            if service == "portal":
+                require(previous is None)
+                previous = digest(image)
+        require(not containers or previous is not None)
+        return previous
 
     def activate(self, image):
-        run(*self.compose, "up", "-d", "--wait", "--wait-timeout", "90", "portal", "proxy", image=image, timeout=180)
+        run(*self.compose, "up", "-d", "--wait", "--wait-timeout", "90", *self.services, image=image, timeout=180)
         service = run(*self.compose, "ps", "-q", "portal", image=image)
         actual = run("docker", "inspect", "-f", "{{.Image}}", service)
         require(actual == run("docker", "image", "inspect", "-f", "{{.Id}}", image))

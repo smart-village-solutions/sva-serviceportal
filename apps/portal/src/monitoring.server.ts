@@ -1,25 +1,29 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { BusObserver } from "@sva/bus/server";
 import { actions } from "./usage";
 
 const limits = [0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, Infinity];
 class Duration {
   sum = 0;
   errors = 0;
-  counts = limits.map(() => 0);
+  counts: number[];
+  constructor(private bounds = limits) {
+    this.counts = bounds.map(() => 0);
+  }
   record(seconds: number, error: boolean) {
     this.sum += seconds;
     if (error) this.errors++;
-    this.counts = this.counts.map((n, i) => (seconds <= (limits[i] ?? Infinity) ? n + 1 : n));
+    this.counts = this.counts.map((n, i) => (seconds <= (this.bounds[i] ?? Infinity) ? n + 1 : n));
   }
-  render(labels: string) {
+  render(labels: string, name = "portal_request_duration_seconds") {
     return [
       ...this.counts.map(
         (n, i) =>
-          `portal_request_duration_seconds_bucket{${labels},le="${Number.isFinite(limits[i]) ? limits[i] : "+Inf"}"} ${n}`,
+          `${name}_bucket{${labels},le="${Number.isFinite(this.bounds[i]) ? this.bounds[i] : "+Inf"}"} ${n}`,
       ),
-      `portal_request_duration_seconds_count{${labels}} ${this.counts.at(-1)}`,
-      `portal_request_duration_seconds_sum{${labels}} ${this.sum}`,
+      `${name}_count{${labels}} ${this.counts.at(-1)}`,
+      `${name}_sum{${labels}} ${this.sum}`,
     ];
   }
 }
@@ -35,11 +39,27 @@ const cacheEvents = [
   "oversize",
 ] as const;
 export type CacheEvent = (typeof cacheEvents)[number];
+type Failure = NonNullable<Parameters<BusObserver>[2]>;
+
+function outcome(status: number | null, failure?: Failure) {
+  if (!failure) return status === 404 ? "not_found" : "success";
+  if (failure.response.kind === "timeout") return "timeout";
+  if (failure.response.kind === "transport") return "transport";
+  if (failure.response.kind === "invalid-response") return "invalid_response";
+  return "http_error";
+}
+
 function counters() {
   return {
     cache: new Map<CacheEvent, number>(),
     portal: new Duration(),
     bus: new Duration(),
+    attempts: new Map([
+      ['status="429",outcome="http_error"', 0],
+      ['status="200",outcome="success"', 0],
+    ]),
+    pending: 0,
+    retry: new Duration([1, 5, 10, 30, 60, 120, 300, Infinity]),
     usage: actions.map(() => 0),
   };
 }
@@ -60,6 +80,22 @@ export class Metrics {
   }
   measure(id: string, component: "bus" | "portal", seconds: number, error: boolean) {
     this.get(id)[component].record(seconds, error);
+  }
+  observeBus(id: string, log: (seconds: number, failure: Failure) => void): BusObserver {
+    const item = this.get(id);
+    const finish: BusObserver = (seconds, error, failure, status) => {
+      item.pending--;
+      item.bus.record(seconds, error);
+      const key = `status="${status ?? "none"}",outcome="${outcome(status, failure)}"`;
+      item.attempts.set(key, (item.attempts.get(key) ?? 0) + 1);
+      const retry = failure?.response.retryAfterSeconds;
+      if (retry !== undefined) item.retry.record(retry, false);
+      if (failure) log(seconds, failure);
+    };
+    finish.start = () => {
+      item.pending++;
+    };
+    return finish;
   }
   async request(id: string, handler: () => Promise<Response>) {
     const start = performance.now();
@@ -90,12 +126,20 @@ export class Metrics {
       headers: { "Cache-Control": "no-store" },
     });
   }
-  render(dir = process.env.PORTAL_MONITOR_DIR) {
+  render(dir = process.env.PORTAL_MONITOR_DIR, active: string[] = []) {
+    for (const id of active) this.get(id);
+    const attempts = ["# TYPE portal_bus_attempts_total counter"];
+    const pending = ["# TYPE portal_bus_in_flight gauge"];
+    const retry = ["# TYPE portal_bus_retry_after_seconds histogram"];
     const durations = ["# TYPE portal_request_duration_seconds histogram"];
     const errors = ["# TYPE portal_request_errors_total counter"];
     const counts = ["# TYPE portal_usage_total counter"];
     const cache = ["# TYPE portal_bus_cache_total counter"];
     for (const [id, item] of this.portals) {
+      for (const [key, count] of item.attempts)
+        attempts.push(`portal_bus_attempts_total{portal="${id}",${key}} ${count}`);
+      pending.push(`portal_bus_in_flight{portal="${id}"} ${item.pending}`);
+      retry.push(...item.retry.render(`portal="${id}"`, "portal_bus_retry_after_seconds"));
       for (const event of cacheEvents)
         cache.push(
           `portal_bus_cache_total{portal="${id}",event="${event}"} ${item.cache.get(event) ?? 0}`,
@@ -109,7 +153,17 @@ export class Metrics {
         counts.push(`portal_usage_total{portal="${id}",action="${action}"} ${item.usage[i]}`);
       }
     }
-    return [...durations, ...errors, ...cache, ...counts, ...references(dir), ""].join("\n");
+    return [
+      ...attempts,
+      ...pending,
+      ...retry,
+      ...durations,
+      ...errors,
+      ...cache,
+      ...counts,
+      ...references(dir),
+      "",
+    ].join("\n");
   }
 }
 
@@ -143,4 +197,6 @@ function references(dir?: string) {
   );
 }
 export const metrics = new Metrics();
-Reflect.set(globalThis, Symbol.for("portal.metrics"), () => metrics.render());
+Reflect.set(globalThis, Symbol.for("portal.metrics"), (ids: string[]) =>
+  metrics.render(undefined, ids),
+);

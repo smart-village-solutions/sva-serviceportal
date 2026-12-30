@@ -103,3 +103,51 @@ test("Fixture-Daten erzeugen keine BUS-Laufzeit", async () => {
   await bus.forms("101688305", "10688");
   expect(observe).not.toHaveBeenCalled();
 });
+
+test("BUS-Versuche bleiben pro Portal, Status und Ergebnis getrennt", async () => {
+  const m = new Metrics();
+  const log = vi.fn();
+  const observe = m.observeBus("first", log);
+  const throttled = 'portal_bus_attempts_total{portal="first",status="429",outcome="http_error"}';
+  expect(m.render(undefined, ["first", "second"])).toContain(`${throttled} 0`);
+  const transport = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response("secret", { status: 429, headers: { "retry-after": "55" } }),
+    )
+    .mockResolvedValueOnce(Response.json({ id: "556", name: "Privat" }))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockRejectedValueOnce(new DOMException("late", "TimeoutError"))
+    .mockResolvedValueOnce(Response.json({ id: "555", name: "Privat" }));
+  const bus = createBus({ mode: "live", key: "test-key" }, transport, observe);
+  const attempts = Array.from({ length: 6 }, () => bus.service("555", "12"));
+  expect(m.render()).toContain('portal_bus_in_flight{portal="first"} 6');
+  const results = await Promise.allSettled(attempts);
+  expect(results.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+  const output = m.render();
+  expect(output).toContain(`${throttled} 1`);
+  expect(output).toContain(`${throttled.replace("first", "second")} 0`);
+  for (const [status, outcome] of [
+    ["200", "invalid_response"],
+    ["404", "not_found"],
+    ["none", "transport"],
+    ["none", "timeout"],
+    ["200", "success"],
+  ])
+    expect(output).toContain(
+      `portal_bus_attempts_total{portal="first",status="${status}",outcome="${outcome}"} 1`,
+    );
+  expect(output).toContain('portal_bus_in_flight{portal="first"} 0');
+  expect(output).toContain('portal_bus_retry_after_seconds_sum{portal="first"} 55');
+  expect(output).toContain('portal_bus_retry_after_seconds_bucket{portal="first",le="30"} 0');
+  expect(output).toContain(
+    'portal_request_duration_seconds_count{portal="first",component="bus"} 6',
+  );
+  expect(output).toContain('portal_request_errors_total{portal="first",component="bus"} 4');
+  expect(log).toHaveBeenCalledTimes(4);
+  expect(output + JSON.stringify(log.mock.calls)).not.toMatch(/Privat|secret|offline|test-key/);
+  expect(log.mock.calls.map(([, failure]) => failure.request.operation)).toEqual(
+    Array(4).fill("pstExtended/{id}"),
+  );
+});

@@ -50,3 +50,64 @@ groups:
         labels: { severity: critical }
         annotations:
           summary: Serviceportal ist nicht betriebsbereit
+
+  - name: serviceportal-bus
+    interval: 15s
+    rules:
+      # Pro Auswertung nur beobachtete Zuwächse zählen. Eine Hochrechnung
+      # mit increase() kann kurze Spitzen über die Alarmschwelle heben.
+      # Bei einem Reset zählt der neue Stand, beim ersten Abruf kein Zuwachs.
+      # Bis zu zwei ausgefallene Abrufe mit dem letzten gültigen Wert überbrücken.
+      - record: portal:bus_429:delta15s
+        expr: |
+          sum by (portal) (
+            ((portal_bus_attempts_total{job="serviceportal",status="429",outcome="http_error"}
+              - last_over_time(portal_bus_attempts_total{job="serviceportal",status="429",outcome="http_error"}[45s] offset 15s)) >= 0)
+            or (portal_bus_attempts_total{job="serviceportal",status="429",outcome="http_error"}
+              and last_over_time(portal_bus_attempts_total{job="serviceportal",status="429",outcome="http_error"}[45s] offset 15s))
+          )
+      - record: portal:bus_attempts:delta15s
+        expr: |
+          sum by (portal) (
+            ((portal_request_duration_seconds_count{job="serviceportal",component="bus"}
+              - last_over_time(portal_request_duration_seconds_count{job="serviceportal",component="bus"}[45s] offset 15s)) >= 0)
+            or (portal_request_duration_seconds_count{job="serviceportal",component="bus"}
+              and last_over_time(portal_request_duration_seconds_count{job="serviceportal",component="bus"}[45s] offset 15s))
+          )
+      - record: portal:bus_429:sum1m
+        expr: |
+          sum_over_time(portal:bus_429:delta15s[1m])
+      - record: portal:bus_429:sum5m
+        expr: |
+          sum_over_time(portal:bus_429:delta15s[5m])
+      - record: portal:bus_attempts:sum5m
+        expr: sum_over_time(portal:bus_attempts:delta15s[5m])
+      - alert: PortalBus429Warning
+        expr: |
+          (
+            portal:bus_429:sum1m >= 10
+            or (
+              portal:bus_429:sum5m / portal:bus_attempts:sum5m > 0.05
+              and portal:bus_attempts:sum5m >= 50
+            )
+          ) unless portal:bus_429:sum1m >= 100
+        labels: { severity: warning }
+        annotations:
+          summary: BUS meldet gehäuft HTTP 429
+      - alert: PortalBus429Critical
+        expr: portal:bus_429:sum1m >= 100
+        labels: { severity: critical }
+        annotations:
+          summary: Mindestens 100 BUS-Antworten mit HTTP 429 in einer Minute
+      - alert: PortalBusAttemptsMissing
+        expr: |
+          group by (portal) (
+            (portal_request_duration_seconds_count{job="serviceportal",component="bus"}
+              and on (job, instance) (up{job="serviceportal"} == 1))
+            unless on (job, instance, portal)
+            portal_bus_attempts_total{job="serviceportal",status="429",outcome="http_error"}
+          )
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: BUS-Zähler für HTTP 429 fehlt

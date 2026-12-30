@@ -56,13 +56,13 @@ function readiness() {
     );
   return { portals, ready };
 }
-function sendMetrics(res, ready) {
+function sendMetrics(res, ready, portals) {
   const metrics = globalThis[Symbol.for("portal.metrics")];
   return metrics
     ? reply(
         res,
         200,
-        `# TYPE portal_ready gauge\nportal_ready ${Number(ready)}\n${metrics()}`,
+        `# TYPE portal_ready gauge\nportal_ready ${Number(ready)}\n${metrics(portals.map((p) => p.portalId))}`,
         "text/plain; version=0.0.4; charset=utf-8",
       )
     : reply(res, 503);
@@ -74,7 +74,7 @@ function control(req, res) {
   if (req.method !== "GET") return reply(res, 405);
   if (req.url === "/healthz") return reply(res, availabilityStatus(!stopping), "ok");
   const { portals, ready } = readiness();
-  if (req.url === "/metrics") return sendMetrics(res, ready);
+  if (req.url === "/metrics") return sendMetrics(res, ready, portals);
   if (req.url !== "/readyz") return reply(res, 404);
   reply(
     res,

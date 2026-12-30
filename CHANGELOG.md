@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.2-rc.1
+
+- Der signierte Kandidat unterstützt einen separaten manuellen SSH-Testrollout. BUS-Metriken und Alarme unterscheiden Drosselung und ungültige Antworten.
+- Der Rollout prüft die installierten Compose-Dateien. Bei erweiterten Installationen vor dem Wechsel [composeOverlays eintragen](docs/development/release.md#betrieb-auf-einem-zielhost).
+- Der Release-Prüflauf kontrolliert Alarm, Entwarnung und Fehlermeldung über ein lokales SMTP-Postfach. Die Containerprobe unterstützt eine erweiterte Lastmessung.
+
 ## 0.1.1
 
 - Die CI prüft auch das Nginx-Image. Für den Betrieb das [geprüfte Proxy-Image vorab laden](docs/development/operations.md#proxy-aktualisieren-und-zurücksetzen).

@@ -6,7 +6,8 @@ Der Dateibetrieb benötigt eine erreichbare Teststufe und eine kontrollierte Rü
 
 - OCI-Image, Proxy und Indexierungssperre im Testbetrieb
 - Interne Messwerte und tägliche Referenzprüfung
-- Freigabeprüfung, Wiederanlauf und Rückkehrprobe
+- Freigabeprüfung, Wiederanlauf und Rückkehrprobe mit unverändertem Compose-Dateisatz
+- Erweiterte Lastprobe und isolierte SMTP-Zustellprobe für Alarm, Entwarnung und Fehlermeldung
 
 ## Capabilities
 

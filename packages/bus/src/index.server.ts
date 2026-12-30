@@ -136,8 +136,11 @@ type Failure = {
   request: { method: "GET"; operation: string; language: string; state: "BB" };
   response: { status: number | null; kind: Kind; retryAfterSeconds?: number };
 };
-type Observer = (seconds: number, error: boolean, failure?: Failure) => void;
-export function createBus(config: Config, transport: Transport = fetch, observe?: Observer) {
+export type BusObserver = {
+  (seconds: number, error: boolean, failure: Failure | undefined, status: number | null): void;
+  start?: () => void;
+};
+export function createBus(config: Config, transport: Transport = fetch, observe?: BusObserver) {
   const live = config.mode === "live";
   const key = live ? config.key.trim() : "";
   const timeout = live ? (config.timeoutMs ?? 8000) : 8000;
@@ -155,6 +158,7 @@ export function createBus(config: Config, transport: Transport = fetch, observe?
     const start = performance.now();
     let status: number | null = null;
     let failure: Failure | undefined;
+    if (live) observe?.start?.();
     try {
       const res = live
         ? await transport(url, {
@@ -190,7 +194,7 @@ export function createBus(config: Config, transport: Transport = fetch, observe?
         };
       throw problem;
     } finally {
-      if (live) observe?.((performance.now() - start) / 1000, !!failure, failure);
+      if (live) observe?.((performance.now() - start) / 1000, !!failure, failure, status);
     }
   }
   const pagination = (offset: number, limit: number) => valid(page, { offset, limit });
@@ -335,7 +339,7 @@ export function createBus(config: Config, transport: Transport = fetch, observe?
     },
   };
 }
-export function configuredBus(env: NodeJS.ProcessEnv, observe?: Observer) {
+export function configuredBus(env: NodeJS.ProcessEnv, observe?: BusObserver) {
   const mode = env.BUS_DATA_MODE ?? "fixture";
   if (mode === "fixture") return createBus({ mode });
   if (mode !== "live") throw new BusError("config");

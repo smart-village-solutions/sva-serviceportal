@@ -47,7 +47,7 @@ Nach `pnpm build` lässt sich die Teilmenge mit `pnpm exec playwright test tests
 | Hilfe vor und nach Aktivierung, Portalwechsel, Neustart und Rücknahme im selben Build | 1 bestanden | 1 bestanden |
 | Notfallsperre und Übergabe an lokales Testpostfach | 2 bestanden | 2 bestanden |
 
-Der simulierte Mailclient schreibt vier Nachrichten pro Browserprojekt in ein isoliertes temporäres Postfach. Der Test liest Empfänger, Betreff, Ortsbezug und bereinigten Link zurück und entfernt das Postfach. System-Mailprogramm, SMTP und externer Empfang bleiben ungeprüft.
+Der simulierte Mailclient schreibt vier Nachrichten pro Browserprojekt in ein isoliertes temporäres Postfach. Der Test liest Empfänger, Betreff, Ortsbezug und bereinigten Link zurück und entfernt das Postfach. Die separate [lokale SMTP-Probe](../development/monitoring.md#lokale-zustellprobe) prüft den Transport ins Testpostfach. System-Mailprogramm und externer Empfang bleiben ungeprüft.
 
 ## Bedienbarkeit und Barrierefreiheit
 
@@ -68,3 +68,19 @@ Vor Beginn die Ziele gegen den freigegebenen Stand bestätigen und alle Versuche
 Ziel sind höchstens 60 Sekunden zur Leistung und insgesamt höchstens 120 Sekunden zur richtigen Stelle oder zum Verfahren. Zeitüberschreitungen je Messpunkt separat zählen. Für die Erfolgsquote alle korrekt abgeschlossenen Versuche durch alle vorab festgelegten Versuche teilen. Abbrüche zählen als erfolglos. Ziel sind mindestens 90 Prozent. Jede Fehlleitung vor Freigabe klären und erneut prüfen. Ergebnisse der internen Probe liegen noch nicht vor.
 
 [Technische TSA-Probe und Referenzvergleich](tsa.md)
+
+## Technische Eigenprüfung vom 30.12.2026
+
+Lokaler Anwendungsstand `3b58525` mit ergänzten Betriebsprüfungen für SP-011. Das lokal gebaute Testimage hatte die Docker-Image-ID `sha256:a2686b9ce15ec4ba95874474f2aea1ad62cb7df6b60c9c93168f064fb0682673`. Dieser Wert bezeichnet keinen signierten Registry-Digest. Der Test lief unter Docker Desktop auf ARM64 mit AMD64-Proxy und synthetischen BUS-Daten.
+
+| Prüfung | Beobachtung |
+| --- | --- |
+| [Erweiterte HTTPS-Probe](../development/operations.md#last-und-fehlerfälle-prüfen) | Zwölf parallele Clients, je 480 Antworten pro Route, keine Fehler. p95 für Suchseite 81 ms, Leistungsseite 130 ms und örtliche Zuständigkeit 125 ms. |
+| [Rücksicherung](../development/operations.md#konfiguration-sichern-und-rückkehr-proben) | Zwei Portale aus neu erzeugtem Archiv geladen, 1,197 s. Fehlende Konfiguration löste 503 und geprüfte Rückkehr in 1,871 s aus. |
+| Compose | Alle drei Zusatzdateien im lokalen Containerbestand erkannt. Abweichender Dateisatz blockiert. Wechsel und Rückkehr mit simulierten Docker-Aufrufen geprüft. |
+| [Lokales SMTP-Postfach](../development/monitoring.md#lokale-zustellprobe) | Beim ersten Versuch fehlten veröffentlichte Loopback-Ports im internen Netz. Nach Trennung der Netze Alarm, Rückmeldung zu Wohngeld in Falkensee und Entwarnung über SMTP empfangen und zurückgelesen. |
+| Tastatur in Chromium | Erster Tab erreicht den Sprunglink. Enter fokussiert den Hauptinhalt. Der Dialog für Barrierefreiheit setzt den Fokus auf Schließen, Escape bringt ihn zum Auslöser zurück. |
+| [Login-Ausfall](../../tests/personal.spec.ts) | Die erste Probe mit einem Gebietsparameter am Sprachpfad blieb im Kreiskontext. Mit dem ortsbezogenen Rücksprungpfad nach Abbruch und simuliertem Profilfehler 503 funktionierten Wohngeldsuche und Wechsel von Rathenow zu Falkensee in beiden Browserprojekten. |
+| Gesamtlauf | `pnpm check` mit 266 Modultests, 171 bestandenen Browserfällen und einem ausgelassenen Mauszeigertest auf Mobil. 19 Python-Tests und die Prometheus-Regeltests bestanden. |
+
+Die Prüfung deckt weder Last auf dem produktiven BUS noch echten Login, Screenreader, externe Postfächer oder einen signierten Rollout auf dem Zielhost ab. Die fachliche Abnahme bleibt separat.

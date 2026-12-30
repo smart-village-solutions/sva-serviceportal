@@ -1,5 +1,5 @@
 rule_files: [rules.yml]
-evaluation_interval: 1m
+evaluation_interval: 15s
 tests:
   - interval: 1m
     input_series:
@@ -60,3 +60,118 @@ tests:
         exp_alerts:
           - exp_labels: { portal: second, component: bus, severity: warning }
             exp_annotations: { summary: "Antwortzeit im 95. Perzentil über 2,5 Sekunden" }
+
+  - name: Spitzen, Eskalation, Entwarnung und Zählerreset
+    interval: 15s
+    input_series:
+      - series: 'portal_bus_attempts_total{job="serviceportal",portal="a",status="429",outcome="http_error"}'
+        values: "1000 1009 1010 1099 1100 1100 1100 1100 1100 10"
+      - series: 'portal_bus_attempts_total{job="serviceportal",portal="b",status="429",outcome="http_error"}'
+        values: "0 1x8"
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: PortalBus429Warning
+        exp_alerts: []
+      - eval_time: 30s
+        alertname: PortalBus429Warning
+        exp_alerts:
+          - exp_labels: { portal: a, severity: warning }
+            exp_annotations: { summary: BUS meldet gehäuft HTTP 429 }
+      - eval_time: 45s
+        alertname: PortalBus429Critical
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: PortalBus429Critical
+        exp_alerts:
+          - exp_labels: { portal: a, severity: critical }
+            exp_annotations: { summary: Mindestens 100 BUS-Antworten mit HTTP 429 in einer Minute }
+      - eval_time: 1m
+        alertname: PortalBus429Warning
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: PortalBus429Critical
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: PortalBus429Warning
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: PortalBus429Warning
+        exp_alerts:
+          - exp_labels: { portal: a, severity: warning }
+            exp_annotations: { summary: BUS meldet gehäuft HTTP 429 }
+
+  - name: Quote über fünf Prozent erst ab 50 Versuchen pro Portal
+    interval: 15s
+    input_series:
+      - series: 'portal_bus_attempts_total{job="serviceportal",portal="a",status="429",outcome="http_error"}'
+        values: "0 3x24"
+      - series: 'portal_request_duration_seconds_count{job="serviceportal",portal="a",component="bus"}'
+        values: "0 49 50x23"
+      - series: 'portal_bus_attempts_total{job="serviceportal",portal="b",status="429",outcome="http_error"}'
+        values: "0 3x24"
+      - series: 'portal_request_duration_seconds_count{job="serviceportal",portal="b",component="bus"}'
+        values: "0 60x24"
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: PortalBus429Warning
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: PortalBus429Warning
+        exp_alerts:
+          - exp_labels: { portal: a, severity: warning }
+            exp_annotations: { summary: BUS meldet gehäuft HTTP 429 }
+      - eval_time: 5m15s
+        alertname: PortalBus429Warning
+        exp_alerts: []
+
+  - name: Fehlende 429-Reihe nur bei erreichbarem Messpunkt
+    interval: 15s
+    input_series:
+      - series: 'up{job="serviceportal"}'
+        values: "1x8 0"
+      - series: 'portal_request_duration_seconds_count{job="serviceportal",portal="a",component="bus"}'
+        values: "0x9"
+      - series: 'portal_request_duration_seconds_count{job="serviceportal",portal="b",component="bus"}'
+        values: "0x9"
+      - series: 'portal_bus_attempts_total{job="serviceportal",portal="b",status="429",outcome="http_error"}'
+        values: "0x9"
+    alert_rule_test:
+      - eval_time: 1m45s
+        alertname: PortalBusAttemptsMissing
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: PortalBusAttemptsMissing
+        exp_alerts:
+          - exp_labels: { portal: a, severity: warning }
+            exp_annotations: { summary: BUS-Zähler für HTTP 429 fehlt }
+      - eval_time: 2m15s
+        alertname: PortalBusAttemptsMissing
+        exp_alerts: []
+
+  - name: Kurze Messlücke verschluckt keine Spitze und zählt sie nur einmal
+    interval: 15s
+    input_series:
+      - series: 'portal_bus_attempts_total{job="serviceportal",portal="a",status="429",outcome="http_error"}'
+        values: "0 stale 110 110 110 110 110"
+      - series: 'portal_request_duration_seconds_count{job="serviceportal",portal="a",component="bus"}'
+        values: "0 stale 120 120 120 120 120"
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: PortalBus429Critical
+        exp_alerts:
+          - exp_labels: { portal: a, severity: critical }
+            exp_annotations: { summary: Mindestens 100 BUS-Antworten mit HTTP 429 in einer Minute }
+      - eval_time: 1m30s
+        alertname: PortalBus429Critical
+        exp_alerts: []
+    promql_expr_test:
+      - expr: portal:bus_429:sum1m
+        eval_time: 45s
+        exp_samples:
+          - labels: 'portal:bus_429:sum1m{portal="a"}'
+            value: 110
+      - expr: portal:bus_attempts:sum5m
+        eval_time: 45s
+        exp_samples:
+          - labels: 'portal:bus_attempts:sum5m{portal="a"}'
+            value: 120

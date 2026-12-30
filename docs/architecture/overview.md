@@ -1,30 +1,43 @@
-# Aufbau des Rechercheportals
+# Architektur und Anfrageweg
 
-**Zielbild für die erste Version.** Die lokale Vorschau verbindet die Webanwendung und den [BUS-Adapter](bus.md). Die folgenden Abschnitte beschreiben auch den geplanten Ausbau. Die [Produktgrenze](decisions/0001-rechercheportal.md) bestimmt den Aufbau.
+Die [Produktgrenze](decisions/0001-rechercheportal.md) trennt öffentliche Recherche und externe Antragstellung. Der [Docker-Build](../../Dockerfile) erzeugt eine Anwendung mit statischem Client und TanStack-Server. Dieselbe Anwendung kann mit einem oder mehreren Portalpaketen laufen. Die folgende Beschreibung gilt für den implementierten Dateibetrieb D1.
+
+```text
+Browser → Nginx (TLS 8443) → Node (3000) → TanStack Start → SVA-BUS (HTTPS)
+                               │
+                               ├─ /state, /policy, /run/portal-keys (lesend)
+                               └─ /profiles (optional, SQLite)
+
+Prometheus → Node (9090) ← Status des Referenzlaufs aus /monitor
+```
+
+Der optionale Edge-Router erreicht Nginx intern auf 8080. Die lokale Vite-Vorschau umgeht Nginx und die Node-Laufzeit aus dem Image. Für TLS, Containerrechte und die Trennung von Verwaltungsport und Anwendung ist die [Containerprobe](../development/operations.md) maßgeblich.
 
 ## Der Weg einer Anfrage
 
-1. Der Portalserver ermittelt anhand einer bekannten Domain das Portal. Unbekannte Domains führen zu einer neutralen Fehlerseite. Die Portal-ID legt die veröffentlichte Konfiguration und den erlaubten Gebietsraum fest.
-2. Die Suche liefert auch ohne ausgewählten Ort Orientierung. Für eine verbindliche örtliche Zuordnung benötigt die Anwendung das für die Leistung maßgebliche Gebiet. Bei Wohngeld zählt die Wohnung. Das Standardgebiet des Kreises ersetzt diese Auswahl nicht.
-3. Ein serverseitiger Adapter liest Leistungen, Gebiete, Zuständigkeiten und Formulare aus der SVA-BUS-API. Er validiert die Antworten und trennt zentrale Texte von örtlichen Ergänzungen. Die Fachlogik erhält Quellen, IDs, Geltungsbereich und fehlende Werte.
-4. Die Oberfläche zeigt den gültigen Ort, mögliche nächste Schritte und die zuständige Stelle. Bei Unsicherheit bietet sie eine Rückfrage oder einen geprüften Hilfeweg an. Der Wechsel zum externen Angebot ist erkennbar.
+1. [Nginx](../../ops/nginx.conf) vergleicht bei TLS den Servernamen mit dem Host, sperrt Betriebswege und reicht den Host weiter. Die [Node-Laufzeit](../../apps/portal/runtime.mjs) prüft den Host vor der Auslieferung statischer Dateien. Fehlt ein verwendbarer Portalstand, folgt 503. Eine unbekannte Domain erhält bei geladener Konfiguration 421.
+2. [server.ts](../../apps/portal/src/server.ts) bindet dynamische Anfragen mit `withRegistry` an einen Stand. [registry.server.ts](../../apps/portal/src/registry.server.ts) bestimmt aus der Domain die öffentliche Sicht, die primäre Adresse, den Schlüssel für den BUS-Zugang und die Freigabe zur Indexierung. Weiterleitungsheader wählen kein Portal aus.
+3. [research.ts](../../apps/portal/src/research.ts) validiert Eingaben und koordiniert Suche, Katalog und Detailansichten über TanStack-Serverfunktionen. Portal, ausgewähltes Gebiet und Sitz einer zuständigen Stelle sind getrennte Größen. Für die Ortspflicht sind Portalregel und Anfrageart maßgeblich. Das Kreisgebiet allein belegt keine örtliche Zuständigkeit.
+4. Bei Leistungsdetails lädt `readService` zuerst die Leistung. Danach laufen Stellen, Formulare und [örtlicher Kontext](../../apps/portal/src/service-context.server.ts) parallel. `readOffices` und `readForms` melden Teilfehler separat. Bei einer fehlenden Stelle zuerst zwischen leerer Antwort, fehlendem Ortskontext und Transportfehler unterscheiden. Die [Sperrliste](../../apps/portal/src/blocked-targets.server.ts) filtert externe Ziele bei der Aufbereitung.
+5. [policy.server.ts](../../apps/portal/src/policy.server.ts) setzt die Browserrichtlinie für gerenderte Seiten. `finish` überführt den internen Header `X-Portal-Status` in den HTTP-Status und entfernt ihn. Bei Fehleranalysen Status und gerenderten Inhalt gemeinsam prüfen.
 
-## Module und Verträge
+## Sonderwege vor dem Seitenrendering
 
-| Grenze | Verantwortung | Nachweis |
+| Pfad | Zuständiger Code | Besonderheit |
 | --- | --- | --- |
-| Weboberfläche | Navigation, Suche, Detailseiten, zugängliche Zustände und teilbare Links | Browser- und Tastaturtests |
-| Fachlogik | Gebiete, örtliche Ergänzungen, Zuständigkeit, Zusammenführung und Auswahl externer Angebote | Datierte Referenzfälle mit erwarteten Ergebnissen |
-| BUS-Adapter | Authentifizierung, Antwortprüfung, Zeitlimits und Fehlerübersetzung | Vertragstests ohne echte Schlüssel |
-| Konfiguration | Domainzuordnung, Branding, Navigation, Hilfe, Version und Aktivierung | Gültige, ungültige und ältere Beispieldokumente |
-| Betrieb | Startbereitschaft, Protokolle, Metriken und Rückkehr zur vorherigen Version | Wiederanlauf- und Rücksetztest |
+| `/einstieg` | [entry.server.ts](../../apps/portal/src/entry.server.ts) | [Formularübergabe](../development/external-entry.md) mit POST und 303 auf den Portalpfad |
+| `/auth/*` | [login.server.ts](../../apps/portal/src/login.server.ts) und [profile.server.ts](../../apps/portal/src/profile.server.ts) | Nur hier reicht die Node-Laufzeit das Sitzungscookie `__Host-portal` weiter |
+| `/_usage` | [monitoring.server.ts](../../apps/portal/src/monitoring.server.ts) | Anonyme Ereigniszähler |
+| `/portal-assets/*`, `/office-map/*` | [server.ts](../../apps/portal/src/server.ts) und [office-map.server.ts](../../apps/portal/src/office-map.server.ts) | Paketbilder und separat schaltbare Straßenkarte |
+| `/robots.txt`, `/llms.txt`, `/sitemap.xml` | [discovery.server.ts](../../apps/portal/src/discovery.server.ts) | [Indexierung](decisions/0005-auffindbarkeit.md) je Portal und Betriebsstufe |
 
-Im [Dateibetrieb](../development/file-operation.md) aktiviert der Betreiber lokale Pakete. Ein späterer Studio-Zugang verwendet denselben [Konfigurationsvertrag](../../contracts/v1/README.md). OpenAPI beschreibt Übertragung und Aktivierungsbestätigung, JSON Schema die Nutzdaten. Der Server prüft Portalbindung, Version und Inhalt vor dem atomaren Wechsel. Bei Fehlern bleibt die letzte gültige Fassung aktiv. Fehlt sie, bleibt das Portal gesperrt. Entwürfe erreichen den öffentlichen Pfad nie.
+## Zustand und Lebensdauer
 
-## Auslieferung
+- **Pakete** · Die [CLI](../../scripts/portal-config.ts) prüft die komplette Quelle. [state.ts](../../packages/portal-config/state.ts) schreibt einen Stand mit Prüfsumme und ersetzt danach `active.json` atomar. Bei geändertem Dateiknoten oder Änderungszeitpunkt lädt der Prozess neu. `AsyncLocalStorage` hält den Stand für die laufende dynamische Anfrage fest. [Fehler und Rücknahme](../development/file-operation.md#aktualisieren-und-zurücknehmen).
+- **BUS** · Der [Adapter](../../packages/bus/src/index.server.ts) bleibt serverseitig. [concurrentReads](../../apps/portal/src/concurrent-reads.server.ts) bindet den Speicher an das jeweilige Portalobjekt. Methode und Argumente unterscheiden Abrufe darin. Freie Leistungssuchen und freie Ortssuchen umgehen diesen Cache. [Fristen und Fehlerverhalten](bus.md#gleichzeitige-abrufe-und-az).
+- **Persönliche Daten** · Die [optionale Anmeldung](../development/operations.md#optionale-anmeldung-im-einzelprozess-sp-020) hält Sitzungen im Prozess. Nur das zusätzliche Profilmodul speichert Einstellungen und Merkliste dauerhaft. Mehrere Replikate sind dafür nicht vorgesehen.
+- **Betriebsdaten** · Prometheus liest die [Metriken](../development/monitoring.md) des Prozesses. Der tägliche Referenzlauf schreibt seinen eigenen Status. Eine grüne Bereitschaftsprüfung sagt nichts über die fachliche Aktualität aus.
 
-Ein modularer Monolith wird zunächst als eigenständige Installation für das Havelland auf Hetzner geplant. Vorgesehen sind ein portables OCI-Image und Compose. Eine spätere gemeinsame Installation nutzt dieselben Module. Konfiguration, Schlüssel und Cache werden bereits beim Entwurf pro Portal getrennt. Für Diagnosen sind bereinigte Signale über OpenTelemetry vorgesehen.
+## Ausbau und Entscheidungen
 
-Die [Werkzeugauswahl](decisions/0002-werkzeuge.md) ist festgelegt. Siehe auch [Sicherheit](../security/README.md) und [Nachweise](../compliance/README.md).
-
-Der [Testbetrieb](decisions/0006-testbetrieb.md) trennt öffentlichen Zugriff und interne Überwachung.
+D2 sieht eine Studio-Anbindung auf Basis des [Konfigurationsvertrags](../../contracts/v1/README.md) vor. Der laufende Server hat keinen Studio-Empfang. Für Änderungen gelten die [Architekturentscheidungen](decisions/README.md), [Schutzgrenzen](../security/README.md) und [Pilotnachweise](../compliance/README.md).

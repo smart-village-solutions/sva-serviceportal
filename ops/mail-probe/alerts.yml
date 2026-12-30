@@ -1,0 +1,15 @@
+route:
+  receiver: local
+  group_by: [alertname]
+  group_wait: 1s
+  group_interval: 2s
+receivers:
+  - name: local
+    email_configs:
+      - to: alarms@portal.example
+        from: test@portal.example
+        smarthost: mailbox:1025
+        require_tls: false
+        send_resolved: true
+        headers:
+          Subject: '{{ .Status }} {{ .GroupLabels.alertname }}'
