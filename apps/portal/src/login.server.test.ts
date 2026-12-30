@@ -243,3 +243,35 @@ test("Getrennte Profile, erneute Anmeldung, Versionskonflikte und Löschung", as
   expect((await write(next, saved.binding, saved.version, { items: [] })).status).toBe(200);
   expect((await read(next)).profile).toEqual({ items: [] });
 });
+
+test("Sitzungs- und Profilzugang bleiben an die aktive Konfiguration gebunden", async () => {
+  vi.stubEnv("PORTAL_PROFILE_DB", undefined);
+  expect((await handle("profile")).status).toBe(404);
+  expect((await handle("session", "", { method: "POST" })).status).toBe(404);
+  expect((await handle("login")).status).toBe(403);
+  vi.stubEnv("PORTAL_PROFILE_DB", ":memory:");
+  vi.stubEnv("PORTAL_PROFILE_NAME", "Mein Portal");
+  vi.stubEnv("PORTAL_OIDC_REGISTRATION", "1");
+  expect(loginView("sample", host)).toMatchObject({
+    profileName: "Mein Portal",
+    registration: true,
+  });
+  expect((await handle("profile", "", { method: "POST" })).status).toBe(401);
+  vi.stubEnv("PORTAL_OIDC_PORTAL", undefined);
+  expect((await handle("session")).status).toBe(404);
+});
+test("Unvollständige Formulare lösen keine Weiterleitung aus", async () => {
+  for (const length of [undefined, "8193", "0"]) {
+    const headers: Record<string, string> = {
+      origin,
+      "content-type": "application/x-www-form-urlencoded",
+    };
+    if (length !== undefined) headers["content-length"] = length;
+    const result = await handle("login", "", {
+      method: "POST",
+      headers,
+    });
+    expect(result.status).toBe(400);
+    expect(result.headers.has("location")).toBe(false);
+  }
+});

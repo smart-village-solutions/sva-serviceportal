@@ -290,3 +290,42 @@ test("Themen und Direktzugänge berücksichtigen Gebiet und lokale Zuständigkei
   expect(await loadAccess({ data: { ...data, topic: false } })).toBeNull();
   expect(await loadAccess({ data: { ...data, area: "999999999" } })).toBeNull();
 });
+
+test("Personalisierte Seiten erhalten keine öffentlichen Metadaten", async () => {
+  const data = await loadPortal({});
+  const result = {
+    ...data,
+    indexable: true,
+    view: { ...data.view, profileName: "Mein Testportal" },
+  };
+  for (const lang of [undefined, "en"] as const) {
+    const head = seoHead(result, { page: "konto", lang });
+    expect(head.meta[0]).toMatchObject({
+      title: expect.stringContaining(lang ? "My portal" : "Mein Testportal"),
+    });
+    expect(head.meta).toContainEqual({ name: "robots", content: "noindex,follow" });
+    expect(head.links).toEqual([]);
+    expect(head.scripts).toEqual([]);
+  }
+});
+test.each(["hilfe", "orte", "karte", "start"] as const)(
+  "Englische Metadaten für %s bleiben ohne Ortsparameter indexierbar",
+  async (page) => {
+    const params = { page, lang: "en" } as const;
+    const result = await loadPortal(params);
+    const head = seoHead({ ...result, indexable: true }, params);
+    expect(head.meta).toContainEqual({ name: "robots", content: "index,follow" });
+    expect(head.meta).toContainEqual({ property: "og:locale", content: "en_GB" });
+    expect(head.links[0]?.href).toContain("/en/");
+  },
+);
+test("Katalog verweist auf die tatsächliche Seite und schließt leere Listen aus", async () => {
+  const params = { page: "az", letter: "W", area: "10577" } as const;
+  const result = await loadPortal(params);
+  if (result.type !== "page") throw Error("Katalog fehlt");
+  const catalog = { ...result.catalog, offset: 20, total: 21 };
+  const page = seoHead({ ...result, catalog }, params);
+  expect(page.links[0]?.href).toContain("/leistungen/w/seite/2/");
+  expect(page.meta[0]).toMatchObject({ title: expect.stringContaining("Seite 2") });
+  expect(seoHead({ ...result, catalog: { ...catalog, items: [] } }, params).links).toEqual([]);
+});

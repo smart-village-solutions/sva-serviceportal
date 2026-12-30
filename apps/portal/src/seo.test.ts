@@ -71,3 +71,37 @@ test("Sitemap verwirft Fehlversuche und teilt den Katalog nur innerhalb derselbe
   expect((await read(11)).status).toBe(200);
   expect(connect).toHaveBeenCalledTimes(3);
 });
+
+test.each([
+  "/de/konto/",
+  "/en/orte/3-west/konto/",
+  "/de/orte/3-west/leistungen/123-hilfe/",
+  "/de/behoerden/b/seite/50000/",
+  "/en/unternehmen/123/seite/2/",
+])("Direktlink %s bleibt ohne fremde Suchparameter erhalten", (path) => {
+  const url = new URL(`${path}?q=privat`, "https://portal.example");
+  expect(rewrite.input({ url })?.pathname).toBe("/");
+  expect(url.searchParams.has("q")).toBe(false);
+  expect(url.searchParams.get("publicPath")).toBe(path);
+  expect(rewrite.output({ url })?.href).toBe(`https://portal.example${path}`);
+});
+test.each([
+  "/de/orte/falsch/konto/",
+  "/en/konto/x/",
+  "/de/behoerden/seite/50001/",
+  "/de/leistungen/seite/1/",
+  "/de/privat/abc/",
+  "/de/falsch/",
+  "/fr/konto/",
+])("Ungültige Adresse %s wird nicht umgeschrieben", (path) => {
+  expect(rewrite.input({ url: new URL(path, "https://portal.example") })).toBeUndefined();
+});
+test("Bei Kontextwechsel wird der alte Kontopfad verworfen", () => {
+  const url = new URL("https://portal.example/en/orte/3-west/konto/");
+  rewrite.input({ url });
+  url.searchParams.set("area", "4");
+  expect(rewrite.output({ url })?.pathname).toBe("/");
+  expect(url.searchParams.has("publicPath")).toBe(false);
+  expect(url.searchParams.get("area")).toBe("4");
+  expect(rewrite.output({ url })).toBeUndefined();
+});
