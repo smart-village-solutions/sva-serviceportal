@@ -13,12 +13,19 @@ from restore_drill import backup_file, local_get, local_port, main, verified_ima
 
 
 class RestoreBounds(unittest.TestCase):
-    def test_only_local_digest(self):
+    @patch("restore_drill.docker")
+    def test_only_local_digest(self, docker):
         image = "sha256:" + "a" * 64
+        docker.return_value = image
         self.assertEqual(verified_image(image), image)
+        docker.assert_called_once_with("image", "ls", "--no-trunc", "--quiet")
+        with self.assertRaises(ValueError):
+            verified_image("sha256:" + "b" * 64)
+        docker.reset_mock()
         for value in ("latest", "a" * 64, image + "0", "--help"):
             with self.assertRaises(ValueError):
                 verified_image(value)
+        docker.assert_not_called()
 
     def test_only_regular_local_archives(self):
         with tempfile.TemporaryDirectory() as folder:

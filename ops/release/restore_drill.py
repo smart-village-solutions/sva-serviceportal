@@ -16,7 +16,10 @@ from rollout import require, rollout
 
 def verified_image(image):
     require(re.fullmatch(r"sha256:[0-9a-f]{64}", image))
-    return image
+    for local in docker("image", "ls", "--no-trunc", "--quiet").splitlines():
+        if local == image:
+            return local
+    raise ValueError("Geprüftes Image lokal nicht vorhanden")
 
 
 def backup_file(archive):
@@ -30,7 +33,7 @@ def backup_file(archive):
 
 
 def local_port(address):
-    match = re.fullmatch(r"127[.]0[.]0[.]1:([1-9][0-9]{0,4})", address)
+    match = re.fullmatch(r"127[.]0[.]0[.]1:([1-9]\d{0,4})", address, re.ASCII)
     require(match and int(match[1]) <= 65535)
     return int(match[1])
 
@@ -79,7 +82,7 @@ def restore(archive, root):
 class Drill:
     def __init__(self, path, image, expected):
         self.path = path
-        self.image = verified_image(image)
+        self.image = image
         self.expected = expected
         self.container = None
         self.events = []
@@ -127,15 +130,15 @@ class Drill:
 
 
 def main(archive, image):
-    verified_image(image)
+    local_image = verified_image(image)
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         start = time.monotonic()
         expected = restore(archive, base / "restored")
         (base / "broken").mkdir()
-        drill = Drill(base, image, expected)
+        drill = Drill(base, local_image, expected)
         try:
-            drill.verify(image)
+            drill.verify(local_image)
             drill.activate("restored")
             print("restored", expected, round(time.monotonic()-start, 3))
             start = time.monotonic()

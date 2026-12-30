@@ -5,12 +5,10 @@ import {
   fstatSync,
   openSync,
   readFileSync,
-  realpathSync,
   renameSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseEnv } from "node:util";
 import { configuredBus } from "../packages/bus/src/index.server.ts";
@@ -19,25 +17,15 @@ import reference from "./bus-reference.json" with { type: "json" };
 import { comparePublishedAreas } from "./sync-areas.ts";
 
 const dir = process.env.PORTAL_MONITOR_DIR;
-export function referenceKey(file = ".env.local") {
-  const local = resolve(".env.local");
-  const path = resolve(file);
-  if (path !== local && (!isAbsolute(file) || basename(file) !== ".env.local"))
-    throw Error("Ungültige Referenzdatei");
-  const root = realpathSync(dirname(path));
-  if (path !== local) {
-    const fromHome = relative(realpathSync(homedir()), root);
-    if (fromHome === ".." || fromHome.startsWith(`..${sep}`) || isAbsolute(fromHome))
-      throw Error("Ungültiges Referenzverzeichnis");
-  }
-  const fd = openSync(
-    join(root, ".env.local"),
-    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-  );
+// A scheduler may confirm the expected file, but cannot select another one.
+export function referenceKey(file = ".env.local", root = process.cwd()) {
+  const local = resolve(root, ".env.local");
+  if (resolve(root, file) !== local) throw new Error("Ungültige Referenzdatei");
+  const fd = openSync(local, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const stat = fstatSync(fd);
     if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.size > 65536)
-      throw Error("Ungültige Referenzdatei");
+      throw new Error("Ungültige Referenzdatei");
     return parseEnv(readFileSync(fd, "utf8")).BUS_BB_CONNECTOR_API_KEY;
   } finally {
     closeSync(fd);
