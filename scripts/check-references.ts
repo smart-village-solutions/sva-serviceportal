@@ -1,6 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir } from "node:os";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseEnv } from "node:util";
 import { configuredBus } from "../packages/bus/src/index.server.ts";
@@ -9,9 +19,33 @@ import reference from "./bus-reference.json" with { type: "json" };
 import { comparePublishedAreas } from "./sync-areas.ts";
 
 const dir = process.env.PORTAL_MONITOR_DIR;
+export function referenceKey(file = ".env.local") {
+  const local = resolve(".env.local");
+  const path = resolve(file);
+  if (path !== local && (!isAbsolute(file) || basename(file) !== ".env.local"))
+    throw Error("Ungültige Referenzdatei");
+  const root = realpathSync(dirname(path));
+  if (path !== local) {
+    const fromHome = relative(realpathSync(homedir()), root);
+    if (fromHome === ".." || fromHome.startsWith(`..${sep}`) || isAbsolute(fromHome))
+      throw Error("Ungültiges Referenzverzeichnis");
+  }
+  const fd = openSync(
+    join(root, ".env.local"),
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.size > 65536)
+      throw Error("Ungültige Referenzdatei");
+    return parseEnv(readFileSync(fd, "utf8")).BUS_BB_CONNECTOR_API_KEY;
+  } finally {
+    closeSync(fd);
+  }
+}
 function key() {
   if (dir) return readFileSync("/run/portal-keys/PORTAL_BUS_KEY_HAVELLAND", "utf8").trim();
-  return parseEnv(readFileSync(process.argv[2] ?? ".env.local", "utf8")).BUS_BB_CONNECTOR_API_KEY;
+  return referenceKey(process.argv[2]);
 }
 async function areaStatus(bus: ReturnType<typeof configuredBus>, state: string) {
   try {

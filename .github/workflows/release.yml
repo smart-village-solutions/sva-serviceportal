@@ -48,6 +48,8 @@ jobs:
           pnpm audit --audit-level high --json > "$reports/audit.json"
           docker build --build-arg REVISION="$GITHUB_SHA" --build-arg VERSION="$VERSION" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" -t portal:candidate .
+          bash ops/check-proxy.sh "$RUNNER_TEMP/proxy"
+          cp "$RUNNER_TEMP/proxy/"{proxy.id,proxy-vulnerabilities.json} "$reports/"
           IMAGE=portal:candidate node ops/probe.mjs > "$reports/probe.log"
           docker save -o "$RUNNER_TEMP/portal.tar" portal:candidate
           docker image inspect --format '{{.Id}}' portal:candidate > "$reports/id"

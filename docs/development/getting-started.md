@@ -88,7 +88,7 @@ Die [datierte Referenz](../../scripts/bus-reference.json) enthält Gebiets-, Lei
 
 Bei einer Abweichung die Quelle über den freigegebenen Adapter lesend prüfen. Einen geänderten Stand erst nach fachlicher Entscheidung gezielt mit neuem Prüfdatum versionieren. Der Prüflauf aktualisiert keine Referenzwerte.
 
-Für den getrennten Tageslauf erzeugt `pnpm build:references` eine eigenständige Datei unter `dist/reference/check-references.mjs`. Ein lokaler Zeitplan kann eine feste Kopie der geprüften Version mit Node 24 und dem absoluten Pfad zur Zugangsdatei als erstem Argument ausführen. Die Datei enthält keinen Schlüssel. Die Berechtigung zum Lesen der Zugangsdatei im Hintergrund ist getrennt vom Terminal zu prüfen. Nach Änderungen des Adapters oder der Referenz den geprüften Stand ausdrücklich im Zeitplan ersetzen. Den Zeitpunkt des letzten erfolgreichen Laufs und den Exitcode überwachen.
+Für den getrennten Tageslauf erzeugt `pnpm build:references` eine eigenständige Datei unter `dist/reference/check-references.mjs`. Ein lokaler Zeitplan kann eine feste Kopie der geprüften Version mit Node 24 und dem absoluten Pfad zur eigenen regulären Datei `.env.local` unterhalb des Benutzerverzeichnisses als erstem Argument ausführen. Das gebaute Skript enthält keinen Schlüssel. Die Zugangsdatei darf höchstens 64 KiB groß sein. Symbolische Links als Zugangsdatei werden abgelehnt. Die Berechtigung zum Lesen der Zugangsdatei im Hintergrund ist getrennt vom Terminal zu prüfen. Nach Änderungen des Adapters oder der Referenz den geprüften Stand ausdrücklich im Zeitplan ersetzen. Den Zeitpunkt des letzten erfolgreichen Laufs und den Exitcode überwachen.
 
 ## Gemeindegrenzen aktualisieren
 

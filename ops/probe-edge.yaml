@@ -1,0 +1,12 @@
+services:
+  edge-probe:
+    image: traefik@sha256:bf60d74737622fa3afae634d6d438eb3504befd8c31ea0d89728455e66f57cc2
+    command: ["--entrypoints.test.address=:8080", "--providers.file.filename=/test.yml"]
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./probe-router.yml:/test.yml:ro
+    ports:
+      - "127.0.0.1::8080"

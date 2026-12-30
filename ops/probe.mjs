@@ -18,8 +18,14 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 import { activate } from "../packages/portal-config/state.ts";
 
-import { assertBlockedHeaders, assertDocumentHeaders } from "../scripts/probe-headers.mjs";
+import {
+  assertBlockedHeaders,
+  assertDocumentHeaders,
+  assertRateLimit,
+} from "../scripts/probe-headers.mjs";
 
+const docker = process.platform === "darwin" ? "/usr/local/bin/docker" : "/usr/bin/docker";
+const openssl = process.platform === "darwin" ? "/opt/homebrew/bin/openssl" : "/usr/bin/openssl";
 const dir = mkdtempSync(join(tmpdir(), "portal-e-"));
 const run = `test-${randomUUID().slice(0, 12)}`;
 const root = join(dir, "data");
@@ -34,11 +40,15 @@ const env = {
   PORTAL_OFFICE_MAPS: "off",
 };
 function compose(...args) {
-  return execFileSync("docker", ["compose", "-p", run, "-f", "ops/compose.yaml", ...args], {
-    env,
-    encoding: "utf8",
-    timeout: 120000,
-  }).trim();
+  return execFileSync(
+    docker,
+    ["compose", "-p", run, "-f", "ops/compose.yaml", "-f", "ops/probe-edge.yaml", ...args],
+    {
+      env,
+      encoding: "utf8",
+      timeout: 120000,
+    },
+  ).trim();
 }
 const port = (service, internal) => Number(compose("port", service, internal).split(":").at(-1));
 const state = join(root, "state");
@@ -48,7 +58,7 @@ function prepare() {
   writeFileSync(join(root, "policy/blocklist.json"), "{}");
   const tls = join(root, "tls");
   execFileSync(
-    "openssl",
+    openssl,
     [
       "req",
       "-x509",
@@ -220,6 +230,10 @@ try {
   prepare();
   await up();
   await basic();
+  const endpoint = `http://127.0.0.1:${port("edge-probe", 8080)}/de/hilfe/`;
+  await assertRateLimit(() =>
+    fetch(endpoint, { signal: AbortSignal.timeout(8000), redirect: "error" }),
+  );
   await search();
   await load();
   await recover();

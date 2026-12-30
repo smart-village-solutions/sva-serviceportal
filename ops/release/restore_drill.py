@@ -1,25 +1,62 @@
 """Exercise restoration from an operations archive without a connection to external services."""
 import hashlib
+from http.client import HTTPConnection
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
 import tarfile
 import tempfile
 import time
-from urllib.request import build_opener, ProxyHandler, Request
+from urllib.error import HTTPError
 
 from rollout import require, rollout
 
 
+def verified_image(image):
+    require(re.fullmatch(r"sha256:[0-9a-f]{64}", image))
+    return image
+
+
+def backup_file(archive):
+    base = Path.cwd() / "backups"
+    path = Path(archive)
+    require(not base.is_symlink() and path.parent.resolve() == base)
+    require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*[.]tar", path.name))
+    candidate = base / path.name
+    require(not candidate.is_symlink() and candidate.is_file())
+    return candidate
+
+
+def local_port(address):
+    match = re.fullmatch(r"127[.]0[.]0[.]1:([1-9][0-9]{0,4})", address)
+    require(match and int(match[1]) <= 65535)
+    return int(match[1])
+
+
+def local_get(port, path, host=None):
+    # Only loopback ports of the temporary fixture. Never follow redirects.
+    client = HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        client.request("GET", path, headers={"Host": host} if host else {})
+        response = client.getresponse()
+        if response.status != 200:
+            raise HTTPError(path, response.status, response.reason, response.headers, None)
+        return response.read()
+    finally:
+        client.close()
+
+
 def docker(*args):
-    return subprocess.run(["docker", *args], check=True, capture_output=True,
+    binary = "/usr/local/bin/docker" if sys.platform == "darwin" else "/usr/bin/docker"
+    return subprocess.run([binary, *args], check=True, capture_output=True,
                           text=True, timeout=60).stdout.strip()
 
 
 def restore(archive, root):
     root.mkdir(mode=0o755)
-    with tarfile.open(archive, "r") as backup:
+    with tarfile.open(backup_file(archive), "r") as backup:
         def read(name):
             item = backup.getmember(name)
             require(item.isfile() and item.size <= 64 * 1024 * 1024)
@@ -27,6 +64,7 @@ def restore(archive, root):
         metadata = read("data/state/active.json")
         current = json.loads(metadata)
         digest = current["active"]
+        require(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest))
         data = read("data/state/" + digest + ".json")
         require(hashlib.sha256(data).hexdigest() == digest)
         (root / (digest + ".json")).write_bytes(data)
@@ -41,7 +79,7 @@ def restore(archive, root):
 class Drill:
     def __init__(self, path, image, expected):
         self.path = path
-        self.image = image
+        self.image = verified_image(image)
         self.expected = expected
         self.container = None
         self.events = []
@@ -63,32 +101,33 @@ class Drill:
 
     def activate(self, candidate):
         self.close(candidate)
+        require(candidate in ("broken", "restored"))
         folder = self.path / candidate
-        self.container = docker("run", "-d", "--pull=never", "--read-only",
+        container = docker("run", "-d", "--pull=never", "--read-only",
             "--cap-drop=ALL", "--security-opt=no-new-privileges", "--memory=512m",
             "--pids-limit=120", "-e", "BUS_DATA_MODE=fixture", "-e",
             "PORTAL_BLOCKLIST_FILE=/state/blocklist.json", "-v", str(folder)+":/state:ro",
             "-p", "127.0.0.1::9090", "-p", "127.0.0.1::3000", self.image)
-        admin = docker("port", self.container, "9090/tcp")
-        web = docker("port", self.container, "3000/tcp")
-        client = build_opener(ProxyHandler({}))
+        require(re.fullmatch(r"[0-9a-f]{64}", container))
+        self.container = container
+        admin = local_port(docker("port", self.container, "9090/tcp"))
+        web = local_port(docker("port", self.container, "3000/tcp"))
         for _ in range(50):
             try:
-                client.open("http://"+admin+"/healthz", timeout=1).close()
+                local_get(admin, "/healthz")
                 break
             except OSError:
                 time.sleep(0.1)
-        with client.open("http://"+admin+"/readyz", timeout=5) as response:
-            status = json.load(response)
+        status = json.loads(local_get(admin, "/readyz"))
         require(status["ready"] and {p["portalId"]:p["version"] for p in status["portals"]} == self.expected)
         for portal in status["portals"]:
             for host in portal["domains"]:
-                req = Request("http://"+web+"/de/hilfe/", headers={"Host":host})
-                with client.open(req, timeout=5) as response:
-                    require(b"<h1>Hilfe" in response.read())
+                require(re.fullmatch(r"[a-zA-Z0-9.-]+", host))
+                require(b"<h1>Hilfe" in local_get(web, "/de/hilfe/", host))
 
 
 def main(archive, image):
+    verified_image(image)
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         start = time.monotonic()
@@ -102,8 +141,9 @@ def main(archive, image):
             start = time.monotonic()
             try:
                 rollout(drill, "broken")
-            except OSError as error:
-                require(getattr(error, "code", 0) == 503)
+            except HTTPError as error:
+                error.close()
+                require(error.code == 503)
             require(drill.events == ["starting", "rolled-back"])
             print("rollback seconds", round(time.monotonic()-start, 3))
         finally:

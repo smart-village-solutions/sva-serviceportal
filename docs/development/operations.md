@@ -4,12 +4,23 @@ Für die lokale Probe Docker mit Compose, OpenSSL, Node, die Projektabhängigkei
 
 ```sh
 export IMAGE=sva-serviceportal:probe
+export PROXY_IMAGE=sva-serviceportal-proxy:local
+reports=$(mktemp -d)
+bash ops/check-proxy.sh "$reports"
 docker build --build-arg REVISION="$(git rev-parse HEAD)" --build-arg VERSION=probe -t "$IMAGE" .
 node ops/probe.mjs
 python3 -B -m unittest discover -s ops/release
 ```
 
-Die Probe startet ein temporäres Projekt mit synthetischen Daten. Sie prüft TLS, Portalwechsel und Rücksicherung. Die Laufzeiten dienen als Vergleichswerte für dieses System.
+Die Probe nutzt unter Linux Docker und OpenSSL aus `/usr/bin`, unter macOS Docker aus `/usr/local/bin` und Homebrew-OpenSSL aus `/opt/homebrew/bin`. Sie startet ein temporäres Projekt mit synthetischen Daten. Sie prüft TLS, Portalwechsel und Rücksicherung. Die Laufzeiten dienen als Vergleichswerte für dieses System.
+
+## Proxy aktualisieren und zurücksetzen
+
+Der [Proxy-Build](../../ops/proxy.Dockerfile) aktualisiert die Pakete der festgelegten Nginx-Basis. Der [Prüflauf](../../ops/check-proxy.sh) exportiert das Image und prüft das Archiv mit Trivy. Hohe und kritische Schwachstellen blockieren die Freigabe. Für jeden Zieltyp separat bauen und prüfen. Das Archiv mit der Image-ID und dem Prüfbericht geschützt aufbewahren. Ein späterer Neubau kann andere Paketstände enthalten.
+
+Vor dem Wechsel das geprüfte Archiv über einen vertrauenswürdigen Weg übertragen, seine Prüfsumme abgleichen, mit `docker load` importieren und den installierten Stand mit der geprüften Image-Konfiguration vergleichen. Compose verwendet ausschließlich das vorab geladene Image. Für den Betrieb einen eigenen Versionsnamen in `PROXY_IMAGE` setzen. Den alten Proxy für die Rückkehr bereithalten. Beim Wechsel die Zugänge für Anmeldung und Profile sowie das Monitoring erhalten.
+
+Bei Traefik kann eine Fehler-Middleware für HTTP 429 vor dem bestehenden Ratenlimit des Portalrouters die Antwort von `/_portal/429` abrufen. Den Portalproxy als Dienst und `errorRequestHeaders: []` verwenden. [Das Testbeispiel](../../ops/probe-router.yml) enthält absichtlich ein niedriges Limit für die isolierte Probe. Im Betrieb das bestehende Limit beibehalten. Erst die Portalroute umschalten, wenn HTTPS, CSP, Sitzungsweiterleitung und Fehlerantworten geprüft sind. Bei Abweichungen die gesicherte Routerdatei und das vorherige Proxy-Image wieder aktivieren.
 
 ## Testhost einrichten
 
@@ -19,6 +30,7 @@ In `ops/.env` nur Betriebsparameter hinterlegen. Für den regulären [Release](r
 COMPOSE_PROJECT_NAME=sva-serviceportal-test
 COMPOSE_FILE=compose.yaml:monitor.yaml
 IMAGE=sva-serviceportal:probe
+PROXY_IMAGE=sva-serviceportal-proxy:local
 DATA_DIR=/srv/portal/data
 PORTAL_STAGE=test
 BUS_DATA_MODE=fixture
@@ -45,7 +57,7 @@ sha256sum -c "$backup.sha256"
 python3 -B ops/release/restore_drill.py "$backup" "$VERIFIED_IMAGE_ID"
 ```
 
-VERIFIED_IMAGE_ID bezeichnet die vollständige lokal geprüfte Docker-Image-ID. Die Probe liest den aktiven Stand und die Sperrliste, prüft den Datenhash und startet isolierte Container mit Testdaten. Sie prüft je Domain die Hilfe, provoziert fehlende Konfiguration und erwartet 503 mit automatischer Rückkehr. Zeiten und Versionen protokollieren. Für den vollständigen Wiederaufbau zusätzlich bearbeitbare Quelle und Medien extern sichern, leeres Ziel mit neuen Schlüsseln und Zertifikaten einrichten und den signierten Stand über das Releaseverfahren einspielen. Anschließend Datenverlust, Wiederanlaufzeit, externe Erreichbarkeit und Benachrichtigung prüfen.
+Die Probe akzeptiert reguläre TAR-Dateien direkt im Unterordner `backups`. Symbolische Links sind ausgeschlossen. VERIFIED_IMAGE_ID bezeichnet die vollständige lokal geprüfte Docker-Image-ID mit dem Präfix `sha256:`. HTTP ist auf die lokalen Testports unter 127.0.0.1 begrenzt. Weiterleitungen werden abgelehnt. Die Probe liest den aktiven Stand und die Sperrliste, prüft den Datenhash und startet isolierte Container mit Testdaten. Sie prüft je Domain die Hilfe, provoziert fehlende Konfiguration und erwartet 503 mit automatischer Rückkehr. Zeiten und Versionen protokollieren. Für den vollständigen Wiederaufbau zusätzlich bearbeitbare Quelle und Medien extern sichern, leeres Ziel mit neuen Schlüsseln und Zertifikaten einrichten und den signierten Stand über das Releaseverfahren einspielen. Anschließend Datenverlust, Wiederanlaufzeit, externe Erreichbarkeit und Benachrichtigung prüfen.
 
 [Technische TSA-Probe und Referenzvergleich](../testing/tsa.md)
 
