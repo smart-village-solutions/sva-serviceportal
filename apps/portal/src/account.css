@@ -45,7 +45,7 @@
   background: var(--ice);
   padding: clamp(1.25rem, 3vw, 2.25rem);
   border-radius: 12px;
-  border-inline-start: 6px solid var(--green);
+  border-inline-start: 6px solid var(--accent);
 }
 .benefits ul,
 .personal-page ul {

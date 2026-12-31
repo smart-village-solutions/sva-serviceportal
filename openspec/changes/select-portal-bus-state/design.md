@@ -1,0 +1,1 @@
+Die serverseitige Variable PORTAL_BUS_STATE_<ID> folgt der Kennung des Portalzugangs. Die Auswahl erfolgt pro Client und bleibt bis zum Prozessneustart je Portal konstant. Der Cache ist bereits pro Portalansicht getrennt. Nur BB und ST sind zulässig. Browserparameter haben keinen Einfluss auf die Auswahl.

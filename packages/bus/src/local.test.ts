@@ -27,7 +27,7 @@ test("Zentrale und örtliche Texte bleiben getrennt und in Gebietshierarchie", (
     "Fristen",
   ]);
   expect(JSON.stringify(model)).not.toContain("weg");
-  expect(model.sections.at(-2)?.body).toBe("0 EUR");
+  expect(model.sections.at(-2)?.body).toBe("0,00\u00a0€");
   expect(serviceView(data, "10654", true, true, [areas[0] ?? ""]).sections).toHaveLength(4);
 });
 test("Alle Formularziele bleiben unabhängig von Titel und ID erhalten", () => {
@@ -171,11 +171,11 @@ test("Gebühren, Gültigkeitszeiträume und Fristen bleiben auch bei einseitigen
     false,
   );
   expect(data.sections.map((s) => s.body)).toEqual([
-    "ab 5 EUR · Gültig ab 2026-01-01 · Vorkasse möglich\nbis 25 EUR · Gültig bis 2026-12-31\n1 EUR – 3 EUR · Gültig 2026-02-01 – 2026-03-01\nKostenfrei",
-    "1 Tag – 2 Wochen · jährlich",
+    "ab 5,00\u00a0€\nGültig ab 2026-01-01\nVorkasse möglich\nbis 25,00\u00a0€\nGültig bis 2026-12-31\n1,00\u00a0€ – 3,00\u00a0€\nGültig 2026-02-01 – 2026-03-01\nKostenfrei",
+    "1 Tag – 2 Wochen\njährlich",
   ]);
   expect(data.sections[0]?.references).toContainEqual({
-    name: "Gebührenberechnung",
+    name: "Gebühreninformation",
     url: "https://gebuehren.example/rechner",
   });
 });

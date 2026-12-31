@@ -1,0 +1,20 @@
+{
+  "region": { "de": "Stadt Beispielstadt", "en": "City of Beispielstadt" },
+  "headline": {
+    "de": "Was möchten Sie erledigen?",
+    "en": "What would you like to do?"
+  },
+  "intro": {
+    "de": "Finden Sie Leistungen, Anträge und die zuständige Stelle in Beispielstadt.",
+    "en": "Find services, applications and the responsible office in Beispielstadt."
+  },
+  "languages": ["de", "en"],
+  "features": {
+    "location": false,
+    "map": false,
+    "theme": true,
+    "topics": false,
+    "popular": false,
+    "offices": true
+  }
+}

@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 const host = "http://127.0.0.1:4194";
 test("TSA · Gebiet, strukturierte Angaben, Parameter und Sichtbarkeit", async ({ page }) => {
   for (const [area, fee, other] of [
-    ["10577", "5 EUR – 25 EUR", "40 EUR"],
-    ["10688", "40 EUR", "5 EUR – 25 EUR"],
+    ["10577", "5,00 € – 25,00 €", "40,00 €"],
+    ["10688", "40,00 €", "5,00 € – 25,00 €"],
   ] as const) {
     const response = await page.goto(`${host}/?area=${area}&service=99009`);
     expect(response?.status()).toBe(200);
@@ -16,7 +16,7 @@ test("TSA · Gebiet, strukturierte Angaben, Parameter und Sichtbarkeit", async (
       fee,
       "Es können Gebühren entstehen.",
       "2027-01-01 – 2027-02-01",
-      "1 TAG – 4 TAG",
+      "1 Tag – 4 Tage",
       "Testausweis",
       "Onlinezahlung erforderlich",
       "Testkontakt",
@@ -25,6 +25,21 @@ test("TSA · Gebiet, strukturierte Angaben, Parameter und Sichtbarkeit", async (
     ])
       await expect(main).toContainText(value);
     await expect(main).not.toContainText(other);
+    const fees = main.locator(".service-entries > li").filter({ hasText: "Gebühr" });
+    await expect(fees).toHaveCount(3);
+    for (const [index, path] of ["eins", "zwei", "eins"].entries()) {
+      await expect(fees.nth(index).locator("a")).toHaveAttribute(
+        "href",
+        `https://amt.example/${path}`,
+      );
+    }
+    await expect(main.getByRole("heading", { name: "Fristen", exact: true })).toHaveCount(1);
+    const periods = main.locator(".service-entries > li").filter({ hasText: "Geltungsdauer" });
+    await expect(periods.first()).toContainText("6 Jahre");
+    await expect(periods.first()).toContainText("unter 24");
+    await expect(periods.last()).toContainText("10 Jahre");
+    await expect(periods.last()).toContainText("ab 24");
+    await expect(main.locator("table tbody tr")).toHaveCount(2);
     await expect(page.locator(".application a")).toHaveAttribute(
       "href",
       `${host}/beispiel.html?gebiet=${area}&art=antrag%20stellen#formular`,

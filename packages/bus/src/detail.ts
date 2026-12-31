@@ -10,9 +10,23 @@ function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 type Reference = { name: string; url: string };
+const elements = [
+  "p",
+  "ul",
+  "ol",
+  "li",
+  "table",
+  "caption",
+  "thead",
+  "tbody",
+  "tfoot",
+  "tr",
+  "td",
+  "th",
+] as const;
 type Part =
   | { kind: "text"; value: string; id: number }
-  | { kind: "ul" | "ol" | "li"; children: Part[]; id: number };
+  | { kind: (typeof elements)[number]; children: Part[]; id: number };
 function clean(value: string) {
   return value
     .replace(/[ \t]+/g, " ")
@@ -30,8 +44,9 @@ function embeddedLink(
   if (url && !embedded.some((link) => link.url === url))
     embedded.push({ name: content.trim() || url, url });
 }
-function listTarget(tag: string, out?: Part[]) {
-  if (!out || !(tag === "ul" || tag === "ol" || tag === "li")) return out;
+function elementTarget(name: string, out?: Part[]) {
+  const tag = elements.find((item) => item === name);
+  if (!out || !tag) return out;
   const children: Part[] = [];
   out.push({ kind: tag, children, id: out.length });
   return children;
@@ -43,6 +58,14 @@ function append(out: Part[] | undefined, value: string) {
     else out.push({ kind: "text", id: out.length, value });
   }
   return value;
+}
+function plainBlock(tag: string, content: string, block: boolean) {
+  if (["th", "td"].includes(tag)) return `${content.trim()} `;
+  if (tag === "li") return `• ${content.trim()}\n`;
+  if (tag === "tr") return `${content.trim()}\n`;
+  if (tag === "table" || tag === "ul" || tag === "ol")
+    return `\n${content.trim().replace(/\n[ \t]*\n+/g, "\n")}\n`;
+  return block ? `\n${content}\n` : content;
 }
 function readable(input: unknown, embedded?: Reference[], parts?: Part[]) {
   const html = text(input);
@@ -59,14 +82,12 @@ function readable(input: unknown, embedded?: Reference[], parts?: Part[]) {
     const tag = node.tagName;
     if (tag === "br") return append(out, "\n");
     const block = /^(p|div|h[1-6]|tr)$/.test(tag);
-    const target = listTarget(tag, out);
-    if (block) append(out, "\n");
+    const target = elementTarget(tag, out);
+    if (block && target === out) append(out, "\n");
     const content = node.childNodes.map((n) => visit(n, depth + 1, target)).join("");
-    if (block) append(out, "\n");
-    if (["th", "td"].includes(tag)) return content + append(out, " ");
+    if (block && target === out) append(out, "\n");
     embeddedLink(node, content, embedded);
-    if (tag === "li") return `\n• ${content.trim()}\n`;
-    return block || tag === "ul" || tag === "ol" ? `\n${content}\n` : content;
+    return plainBlock(tag, content, block);
   }
   const body = clean(
     parseFragment(html)
@@ -108,6 +129,7 @@ function section(row: Fields) {
     title: label(row.type),
     body,
     references,
+    entries: [] as ReturnType<typeof entry>[],
     parts: parts.some((p) => p.kind !== "text") ? parts : [],
   };
 }
@@ -117,8 +139,27 @@ type Extras = {
   servicePeriods?: Fields[];
   documents?: Fields[];
 };
+const units = new Map([
+  ["MINUTE", ["Minute", "Minuten"]],
+  ["STUNDE", ["Stunde", "Stunden"]],
+  ["TAG", ["Tag", "Tage"]],
+  ["WERKTAG", ["Werktag", "Werktage"]],
+  ["ARBEITSTAG", ["Arbeitstag", "Arbeitstage"]],
+  ["WOCHE", ["Woche", "Wochen"]],
+  ["MONAT", ["Monat", "Monate"]],
+  ["JAHR", ["Jahr", "Jahre"]],
+]);
+const euro = new Intl.NumberFormat("de-DE", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 20,
+});
 function span(value: unknown, unit: unknown) {
-  return typeof value === "number" ? [value, text(unit)].join(" ") : "";
+  if (typeof value !== "number") return "";
+  const code = text(unit);
+  if (code === "EUR") return euro.format(value);
+  const suffix = units.get(code)?.[value === 1 ? 0 : 1] ?? code;
+  return [String(value).replace(".", ","), suffix].filter(Boolean).join(" ");
 }
 function interval(from: string, to: string) {
   if (from && to) return [from, to].join(" – ");
@@ -136,23 +177,33 @@ function amountOrPeriod(row: Fields) {
   const to = span(row.amountTo ?? row.upperLimit ?? row.timeSpanTo, row.periodUnitTo ?? unit);
   return row.lowerLimit !== undefined && from && !to ? `ab ${from}` : interval(from, to);
 }
-function rowText(row: Fields, references: Reference[]) {
+function entry(row: Fields, id: number, references: Reference[]) {
+  const start = references.length;
+  const own: Reference[] = [];
   const validity = dates(row.validFrom, row.validTo);
   const url = busLink(row.chargeSpecificationUrl);
-  if (url) references.push({ name: text(row.name) || "Gebührenberechnung", url });
-  return [
-    text(row.name),
-    row.type === "KOSTENFREI" && text(row.name).toLowerCase() !== "kostenfrei" && "Kostenfrei",
-    amountOrPeriod(row),
+  const name = text(row.name);
+  if (url) own.push({ name: "Gebühreninformation", url });
+  const value = amountOrPeriod(row) || (row.type === "KOSTENFREI" ? "Kostenfrei" : "");
+  const notes = [
+    row.type === "KOSTENFREI" && value !== "Kostenfrei" && name.toLowerCase() !== "kostenfrei"
+      ? "Kostenfrei"
+      : "",
+    readable(row.note, own),
+    readable(row.description, own),
     dates(row.dateFrom, row.dateTo),
     text(row.periodRepetition ?? row.PeriodRepetition),
     validity && `Gültig ${validity}`,
-    row.prepayment === true && "Vorkasse möglich",
-    readable(row.note, references),
-    readable(row.description, references),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+    row.prepayment === true ? "Vorkasse möglich" : "",
+  ].filter(Boolean);
+  references.push(...own);
+  return {
+    id,
+    name: name.toLowerCase() === value.toLowerCase() ? "" : name,
+    value,
+    notes,
+    links: own.map((_, i) => start + i),
+  };
 }
 function structured(service: Extras, hierarchy: string[]) {
   const groups: [string, Fields[] | undefined][] = [
@@ -177,17 +228,21 @@ function structured(service: Extras, hierarchy: string[]) {
       )
       .flatMap(([localArea, group]) => {
         const references: Reference[] = [];
-        const body = group
-          .map((row) => rowText(row, references))
+        const entries = group
+          .map((row, id) => entry(row, id, references))
+          .filter((x) => x.name || x.value || x.notes.length || x.links.length);
+        if (!entries.length) return [];
+        const body = entries
+          .flatMap((x) => [x.name, x.value, ...x.notes])
           .filter(Boolean)
           .join("\n");
-        if (!body && !references.length) return [];
         return [
           {
             key: [title, localArea].filter(Boolean).join("-"),
             localArea,
             title: [title, localArea].filter(Boolean).join(" · "),
             body,
+            entries,
             parts: [] as Part[],
             references,
           },
@@ -424,7 +479,11 @@ export function officeView(office: {
     note: readable(office.optionalName),
     appointmentRequired: office.appointmentRequired === true,
     appointment: appointment(office.onlineAppointment),
-    hours: readable(office.openingHours),
+    hours: readable(office.openingHours)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .join("\n"),
   };
 }
 

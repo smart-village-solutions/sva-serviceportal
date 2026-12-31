@@ -39,9 +39,7 @@ function enabledAnalytics({ view, keyName }: Portal) {
 export function portalContext(portal: Portal, host: string) {
   const { view, keyName, primaryDomain, discovery } = portal;
   const local =
-    primaryDomain === "127.0.0.1" ||
-    primaryDomain === "localhost" ||
-    primaryDomain.endsWith(".localhost");
+    ["127.0.0.1", "localhost"].includes(primaryDomain) || primaryDomain.endsWith(".localhost");
   const origin = local ? `http://${host}` : `https://${primaryDomain}`;
   const fixture =
     (process.env.BUS_DATA_MODE ?? "fixture") === "fixture" ||
@@ -61,6 +59,7 @@ export function portalContext(portal: Portal, host: string) {
       const bus = configuredBus(
         {
           BUS_DATA_MODE: process.env.BUS_DATA_MODE,
+          BUS_FEDERAL_STATE: process.env[keyName.replace("PORTAL_BUS_KEY_", "PORTAL_BUS_STATE_")],
           BUS_BB_CONNECTOR_API_KEY:
             process.env[keyName] ??
             (process.env.PORTAL_CONFIG_DIR === undefined &&

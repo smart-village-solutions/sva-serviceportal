@@ -240,7 +240,7 @@ function OfficeContact({ office: o }: Readonly<{ office: OfficeData }>) {
             <Clock size={18} aria-hidden="true" />
             {t("Öffnungszeiten", "Opening hours")}
           </h4>
-          <p className="official" lang="de">
+          <p className="office-hours" lang="de">
             {o.hours}
           </p>
         </div>
@@ -518,12 +518,12 @@ export function Detail() {
   const { result, t, area, params } = usePageResult();
   if (result.type !== "detail") return null;
   const metadata = result.sections.filter(isMetadata);
-  const sections = result.sections
-    .filter((s) => !isMetadata(s))
-    .map((section, index) => ({
+  const sections = groupSections(result.sections.filter((s) => !isMetadata(s))).map(
+    (section, index) => ({
       ...section,
       anchor: `abschnitt-${index + 1}`,
-    }));
+    }),
+  );
   const relatedFirst = !result.intro && !sections.some((s) => s.body);
   return (
     <article id="leistung" className="stack service-detail" aria-labelledby="service-title">
@@ -554,6 +554,7 @@ export function Detail() {
                 </small>
               )}
               <SectionContent section={section} />
+              {section.supplement && <SectionContent section={section.supplement} />}
             </section>
           ))}
           {!relatedFirst && <RelatedServices />}
@@ -571,16 +572,65 @@ const metaKeys = new Set(["URHEBER", "FREIGABE", "FREIGABEDATUM"]);
 function isMetadata(section: ServiceSection) {
   return metaKeys.has(section.key.split("-")[0] ?? "");
 }
+const sectionKeys = new Map([
+  ["Kosten", ["GEBUEHREN", "KOSTEN"]],
+  ["Fristen", ["FRISTEN", "FRIST"]],
+  ["Bearbeitungsdauer", ["BEARBEITUNGSDAUER"]],
+  ["Unterlagen", ["WASMITBRINGEN"]],
+]);
+function groupSections(sections: ServiceSection[]) {
+  const grouped: (ServiceSection & { supplement?: ServiceSection })[] = [];
+  for (const section of sections) {
+    const keys = sectionKeys.get(section.key.split("-")[0] ?? "");
+    const match =
+      section.entries.length &&
+      grouped.find(
+        (s) =>
+          !s.supplement &&
+          !s.entries.length &&
+          s.localArea === section.localArea &&
+          s.lang === section.lang &&
+          keys?.includes(s.key.split("-")[0] ?? ""),
+      );
+    if (match) match.supplement = section;
+    else grouped.push({ ...section });
+  }
+  return grouped;
+}
 function SectionContent({ section }: Readonly<{ section: ServiceSection }>) {
+  const { entries, references, parts, body } = section;
+  const assigned = new Set(entries.flatMap((item) => item.links));
   return (
     <>
-      {section.parts.length ? (
-        <SectionParts parts={section.parts} />
+      {entries.length ? (
+        <ul className="service-entries">
+          {entries.map((item) => (
+            <li className="service-entry" key={item.id}>
+              {(item.name || item.value) && (
+                <div className="entry-heading">
+                  {item.name && <span>{item.name}</span>}
+                  {item.value && <strong>{item.value}</strong>}
+                </div>
+              )}
+              {item.notes.length > 0 && <p className="official">{item.notes.join("\n")}</p>}
+              {item.links.map((index) => {
+                const link = references[index];
+                return link?.url ? (
+                  <External href={link.url} key={index}>
+                    {link.name}
+                  </External>
+                ) : null;
+              })}
+            </li>
+          ))}
+        </ul>
+      ) : parts.length ? (
+        <SectionParts parts={parts} />
       ) : (
-        section.body && <p className="official">{section.body}</p>
+        body && <p className="official">{body}</p>
       )}
-      {section.references.map((link) =>
-        link.url ? (
+      {references.map((link, index) =>
+        assigned.has(index) ? null : link.url ? (
           <External href={link.url} key={link.name + link.url}>
             {link.name}
           </External>
@@ -591,18 +641,34 @@ function SectionContent({ section }: Readonly<{ section: ServiceSection }>) {
     </>
   );
 }
-function SectionParts({ parts }: { parts: ServiceSection["parts"] }): ReactNode {
+function SectionParts({
+  parts,
+  inline = false,
+}: {
+  parts: ServiceSection["parts"];
+  inline?: boolean;
+}): ReactNode {
   return parts.map((part) => {
     if (part.kind === "text")
-      return (
+      return inline ? (
+        part.value
+      ) : (
         <p className="official" key={part.id}>
           {part.value}
         </p>
       );
     const Tag = part.kind;
+    if (Tag === "table")
+      return (
+        <div className="service-table" key={part.id}>
+          <table>
+            <SectionParts parts={part.children} />
+          </table>
+        </div>
+      );
     return (
-      <Tag key={part.id}>
-        <SectionParts parts={part.children} />
+      <Tag key={part.id} className={Tag === "p" ? "official" : undefined}>
+        <SectionParts parts={part.children} inline={Tag === "p"} />
       </Tag>
     );
   });

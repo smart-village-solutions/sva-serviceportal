@@ -16,7 +16,7 @@ type Options = {
   features?: Partial<typeof havelland.features>;
 };
 type Portal = {
-  branding: { primary: string; secondary: string; accent: string; font: string };
+  branding: { primary: string; secondary: string; action?: string; accent: string; font: string };
   navigation: (string | { serviceId: string; label: Localized })[];
   presentation?: Options;
   help: Localized;
@@ -36,16 +36,18 @@ function luminance(color: string) {
   };
   return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
 }
-function palette({ primary, secondary, accent, font }: Portal["branding"]) {
+function palette({ primary, secondary, action = primary, accent, font }: Portal["branding"]) {
   if (!Object.hasOwn(fonts, font)) throw new Error("Schriftart nicht freigegeben");
   for (const color of [primary, secondary]) {
     if ((luminance("#e0eff8") + 0.05) / (luminance(color) + 0.05) < 4.5)
       throw new Error("Unzureichender Farbkontrast");
   }
+  if (1.05 / (luminance(action) + 0.05) < 4.5)
+    throw new Error("Unzureichender Kontrast der Aktionsfarbe zu Weiß");
   const fallback = luminance(accent) > 0.179 ? "#000" : "#fff";
   const accentText =
     (luminance(accent) + 0.05) / (luminance(primary) + 0.05) >= 4.5 ? primary : fallback;
-  return { primary, secondary, accent, accentText, font: fonts[font] };
+  return { primary, secondary, action, accent, accentText, font: fonts[font] };
 }
 function switches(portal: Portal, config: Options) {
   const flags = config.features ?? {};

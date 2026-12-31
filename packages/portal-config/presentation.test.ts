@@ -64,6 +64,18 @@ test("Kontraste, lokale Schriftarten und Ortspflicht vor Aktivierung prüfen", (
   ).toThrow();
 });
 
+test("Aktionsfarbe ist optional und muss weiße Schrift tragen", () => {
+  const withAction = (action: string) =>
+    presentation({ ...demo, branding: { ...demo.branding, action } }, false);
+  expect(local({})?.action).toBe(demo.branding.primary);
+  expect(withAction("#C44D36")).toMatchObject({
+    primary: demo.branding.primary,
+    action: "#C44D36",
+  });
+  expect(() => withAction("#eeeeee")).toThrow(/Kontrast/);
+  expect(() => withAction("red")).toThrow(/Farbwert/);
+});
+
 test("PNG benötigt genau einen Bildkopf und einen vollständigen Abschluss", () => {
   const png = readFileSync(new URL("../../apps/portal/sample/havel.png", import.meta.url));
   const load = (bytes: Buffer) =>

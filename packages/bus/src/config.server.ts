@@ -5,5 +5,7 @@ export function configuredBus(env: NodeJS.ProcessEnv, observe?: BusObserver) {
   const mode = env.BUS_DATA_MODE ?? "fixture";
   if (mode === "fixture") return createBus({ mode });
   if (mode !== "live") throw new BusError("config");
-  return createBus({ mode, key: env.BUS_BB_CONNECTOR_API_KEY ?? "" }, fetch, observe);
+  const state = env.BUS_FEDERAL_STATE ?? "BB";
+  if (state !== "BB" && state !== "ST") throw new BusError("config");
+  return createBus({ mode, state, key: env.BUS_BB_CONNECTOR_API_KEY ?? "" }, fetch, observe);
 }
