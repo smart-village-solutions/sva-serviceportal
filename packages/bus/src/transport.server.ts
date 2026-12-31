@@ -23,7 +23,9 @@ export class BusError extends Error {
   }
 }
 export type Transport = (url: URL, options: RequestInit) => Promise<Response>;
-export type Config = { mode: "fixture" } | { mode: "live"; key: string; timeoutMs?: number };
+type FederalState = "BB" | "ST";
+export type Config =
+  { mode: "fixture" } | { mode: "live"; key: string; state?: FederalState; timeoutMs?: number };
 function retry(header: string | null) {
   if (!header) return undefined;
   const s = /^\d+$/.test(header)
@@ -33,7 +35,7 @@ function retry(header: string | null) {
 }
 type Failure = {
   timestamp: string;
-  request: { method: "GET"; operation: string; language: string; state: "BB" };
+  request: { method: "GET"; operation: string; language: string; state: FederalState };
   response: { status: number | null; kind: Kind; retryAfterSeconds?: number };
 };
 export type BusObserver = {
@@ -42,6 +44,7 @@ export type BusObserver = {
 };
 export function createRequest(config: Config, transport: Transport = fetch, observe?: BusObserver) {
   const live = config.mode === "live";
+  const state = live ? (config.state ?? "BB") : "BB";
   const key = live ? config.key.trim() : "";
   const timeout = live ? (config.timeoutMs ?? 8000) : 8000;
   if ((live && !key) || !Number.isInteger(timeout) || timeout < 1 || timeout > 60000)
@@ -68,7 +71,7 @@ export function createRequest(config: Config, transport: Transport = fetch, obse
             cache: "no-store",
             headers: {
               "x-api-key": key,
-              "x-federal-state": "BB",
+              "x-federal-state": state,
               "Accept-Language": language,
               Accept: "application/json",
             },
@@ -88,7 +91,7 @@ export function createRequest(config: Config, transport: Transport = fetch, obse
             method: "GET",
             operation: path.replace(/\/\d+$/, "/{id}"),
             language,
-            state: "BB",
+            state,
           },
           response: { status, kind: problem.kind, retryAfterSeconds: problem.retryAfterSeconds },
         };

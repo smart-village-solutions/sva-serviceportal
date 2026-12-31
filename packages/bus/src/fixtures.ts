@@ -254,7 +254,7 @@ function officeExamples(params: URLSearchParams) {
               area: { name: city },
             },
           ],
-          openingHours: "Beispiel · Montag 9 bis 12 Uhr",
+          openingHours: "<p>Beispiel · Montag 9 bis 12 Uhr&nbsp;</p><p>Dienstag geschlossen</p>",
         },
       ]
     : [];

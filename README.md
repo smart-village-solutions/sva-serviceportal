@@ -13,22 +13,55 @@ Das **SVA Serviceportal** ist eine serverseitig gerenderte TanStack-Start-Anwend
 | Aufgabe | Einstieg |
 | --- | --- |
 | Lokal entwickeln und Fehler nachstellen | [Einrichtung und Testauswahl](docs/development/getting-started.md) · [Anfrageweg im Code](docs/architecture/overview.md) |
+| Ein neues kommunales Portal anlegen | [Basisvorlage](templates/portal/basis/) · [Ausfüllanleitung](docs/development/portal-ausfuellen.md) |
 | Ein Portal konfigurieren oder zurücksetzen | [Dateibetrieb](docs/development/file-operation.md) · [Vertrag v1](contracts/v1/README.md) |
 | Einen Host einrichten und prüfen | [Betrieb und Wiederherstellung](docs/development/operations.md) · [Releaseverfahren](docs/development/release.md) |
 | Eine Störung eingrenzen | [Diagnose nach Symptom](docs/development/operations.md#störungen-eingrenzen) · [Messwerte und Alarme](docs/development/monitoring.md) |
 
-## Schnellstart
+## Quickstart
 
-Mit Git, Node.js gemäß [.nvmrc](.nvmrc) und pnpm gemäß [package.json](package.json) in einer frischen Arbeitskopie starten.
+Starte das Portal für die fiktive Gemeinde **Beispielstadt** mit lokalen Testdaten. Du brauchst Git, Node.js gemäß [.nvmrc](.nvmrc) und pnpm gemäß [package.json](package.json). Die Vorschau läuft ohne API-Schlüssel und ohne SVA Studio.
+
+### 1. Projekt einrichten
 
 ```sh
 git clone https://github.com/smart-village-solutions/sva-serviceportal.git
 cd sva-serviceportal
 pnpm install --frozen-lockfile
-BUS_DATA_MODE=fixture pnpm dev
 ```
 
-Der Entwicklungsserver bindet standardmäßig an [127.0.0.1:5173](http://127.0.0.1:5173). Die eingebaute Vorschau benötigt weder API-Schlüssel noch Studio. Für einen reproduzierbaren Test mit mehreren Domains siehe [lokale Aktivierung](docs/development/file-operation.md#erste-einrichtung).
+### 2. Basisvorlage kopieren und starten
+
+Lege im Projektordner eine temporäre Arbeitskopie an. Der letzte Befehl zeigt, wo du die drei JSON-Dateien findest. Deine bestehenden Portale bleiben unverändert.
+
+```sh
+work=$(mktemp -d) && cp -R templates/portal "$work/source" && echo "$work/source/basis"
+```
+
+Prüfe und starte die Kopie in derselben Shell.
+
+```sh
+(
+  set -e
+  unset PORTAL_CONFIG_DIR PORTAL_BLOCKLIST_FILE
+  export PORTAL_STATE_DIR="${work:?}/state"
+  pnpm portal:config check "$work/source"
+  pnpm portal:config activate "$work/source"
+  BUS_DATA_MODE=fixture pnpm --filter @sva/portal dev --port 5197 --strictPort
+)
+```
+
+Öffne **[basis.localhost:5197](http://basis.localhost:5197/)**. Du solltest „Serviceportal Beispielstadt“ sehen. Der Hostname bestimmt, welches Portal geladen wird.
+
+### 3. Die erste Anpassung ausprobieren
+
+Beende den Server mit Strg+C. Ändere im ausgegebenen Ordner die Überschrift unter `headline.de` in `presentation.json`. Erhöhe in `portal.json` die `version` von 1 auf 2. Wiederhole nur den Prüf- und Startblock in derselben Shell und lade die Seite neu.
+
+Für eine dauerhafte Kopie unter `config/<portal-id>/` folge der [Ausfüllanleitung](docs/development/portal-ausfuellen.md). Sie erklärt, wie du die Domain, Farben, Texte und Gebiete für deine Kommune einrichtest.
+
+### Eingebaute Vorschau ohne eigene Konfiguration
+
+Für die Havelland-Vorschau genügt nach Schritt 1 in einer frischen Shell im Projektordner `BUS_DATA_MODE=fixture pnpm dev`. Öffne [127.0.0.1:5173](http://127.0.0.1:5173). Die [Anleitung zum Dateibetrieb](docs/development/file-operation.md#erste-einrichtung) beschreibt den Test mit mehreren Domains.
 
 ## Aufbau
 

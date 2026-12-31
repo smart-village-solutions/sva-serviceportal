@@ -2,7 +2,7 @@
 
 Der Einstieg ist `@sva/bus/server` in `packages/bus`. Die Serverfunktion der Anwendung wählt mit `configuredBus` und dem für die Domain aufgelösten Zugang den Transport. Ohne Modus gilt `fixture`. Ein unbekannter Modus oder ein fehlender Live-Schlüssel löst einen Konfigurationsfehler aus.
 
-Der einzige externe Ursprung ist [SVA-BUS](https://bus-api.smart-village.app/api/v1/). GET-Anfragen verwenden HTTPS, `x-federal-state: BB`, `Accept-Language: de` (bei englischer Leistungssuche, Vorschlägen und englischen Detailtexten `en`) und den serverseitigen Header `x-api-key`. Der Browser legt weder Ursprung noch Header fest. Weiterleitungen werden abgelehnt. Die reguläre Zeitgrenze beträgt acht Sekunden.
+Der einzige externe Ursprung ist [SVA-BUS](https://bus-api.smart-village.app/api/v1/). GET-Anfragen verwenden HTTPS, `x-federal-state` (standardmäßig `BB` für Brandenburg, optional `ST` für Sachsen-Anhalt über die serverseitige Variable `PORTAL_BUS_STATE_<ID>` je Portal, analog zu `PORTAL_BUS_KEY_<ID>`, Änderung erfordert einen Neustart), `Accept-Language: de` (bei englischer Leistungssuche, Vorschlägen und englischen Detailtexten `en`) und den serverseitigen Header `x-api-key`. Der Browser legt weder Ursprung noch Header fest. Weiterleitungen werden abgelehnt. Die reguläre Zeitgrenze beträgt acht Sekunden.
 
 | Methode | Pfad | Eingabe |
 | --- | --- | --- |
@@ -52,6 +52,12 @@ Der Server liest die Textbausteine mit parse5 (MIT) als inaktives HTML und über
 Die fachliche Verantwortung für die Zielauswahl liegt beim BUS. Informationslinks, Behördenwebsites, Verwaltungshilfe, Termine, Formulare und Onlineverfahren benötigen keine Einzelfreigabe im Portal. Die [Linkaufbereitung](../../packages/bus/src/service-targets.ts) übernimmt absolute HTTP- und HTTPS-Adressen sowie Mail- und Telefonlinks einschließlich vorhandener Parameter und Fragmente. Das Portal ruft die Ziele nicht zur Prüfung ab. Es ergänzt keine Portalparameter und setzt separate Konfigurationsfelder nicht in URL-Parameter um.
 
 Identische Onlineangebote innerhalb einer Leistung und eines Gebiets werden nach Name, Ziel und Konfigurationsparametern gruppiert. Quell-IDs verbleiben auf dem Server. Die Testvorschau verwendet lokale Antragsziele. Der kopierbare Direktlink enthält nur Leistung, Gebiet und gegebenenfalls Sprache.
+
+### Textstruktur, Kosten und Fristen
+
+Bei Textblöcken bleiben Absätze, einfache Umbrüche, Listen und Tabellen als geprüfte Struktur erhalten. Für die Textansicht von Öffnungszeiten werden Leerzeilen entfernt. Die API liefert strukturierte Kosten, Fristen, Bearbeitungszeiten und Unterlagen separat. Innerhalb eines Gebiets behalten sie ihre ursprüngliche Reihenfolge. Die Oberfläche zeigt sie nur bei übereinstimmendem Gebiet und gleicher Sprache mit dem passenden Textblock zusammen.
+
+Jede Position verweist über Indizes auf ihre eigenen geprüften Abschnittslinks. Eine wiederholte URL bleibt jeder zugehörigen Position zugeordnet. Die Notfallsperre wirkt weiterhin auf die zentrale Linkliste. Ohne Zuordnung zum Datensatz verbleiben Verweise beim gesamten Abschnitt. Eurobeträge und bekannte Zeiteinheiten werden für die deutsche Anzeige formatiert, unbekannte Einheiten bleiben erhalten.
 
 ### Kontakte der zuständigen Stelle
 

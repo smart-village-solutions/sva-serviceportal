@@ -8,6 +8,9 @@ test("E2E-03 · Gewerbe außerhalb des gewählten Orts", async ({ page }) => {
   await expect(page.locator("#stelle")).toContainText("Rathenow · Ordnung und Gewerbe");
   await expect(page.locator("#stelle figcaption")).toContainText("Rathenow");
   const office = page.locator("#stelle");
+  expect(await office.locator(".office-hours").textContent()).toBe(
+    "Beispiel · Montag 9 bis 12 Uhr\nDienstag geschlossen",
+  );
   const contacts = office.locator("dl.contact-list");
   await expect(contacts.locator("dt")).toHaveText(["Telefon", "E-Mail"]);
   await expect(contacts.locator("dt svg")).toHaveCount(2);

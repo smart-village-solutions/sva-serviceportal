@@ -124,7 +124,7 @@ export function OfficeMap({ area, example }: Readonly<{ area: string; example: b
                 key={s.id}
                 d={s.path}
                 fillRule="evenodd"
-                fill="#096798"
+                fill="var(--secondary)"
                 stroke="white"
                 strokeWidth="2"
                 opacity={s === focus ? 1 : 0.11}

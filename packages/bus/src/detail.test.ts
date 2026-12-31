@@ -91,7 +91,7 @@ test("Strukturierte Unterlagen erhalten eingebettete Verweise", () => {
   expect(model.sections[0]?.references).toEqual([
     { name: "Blatt", url: "https://forms.example/b" },
   ]);
-  expect(model.sections[0]?.body).toBe("Blatt · Hinweis");
+  expect(model.sections[0]?.body).toBe("Blatt\nHinweis");
 });
 
 test("Strukturierte Zeiträume und Gebühren respektieren die Gebietshierarchie", () => {
@@ -114,10 +114,10 @@ test("Strukturierte Zeiträume und Gebühren respektieren die Gebietshierarchie"
   };
   const sections = serviceView(record, "2", true, false, ["Muster"]).sections;
   expect(sections.map((s) => s.body)).toEqual([
-    "0 EUR",
-    "5 EUR – 25 EUR",
+    "0,00\u00a0€",
+    "5,00\u00a0€ – 25,00\u00a0€",
     "2027-01-01 – 2027-02-01",
-    "1 TAG – 4 TAG",
+    "1 Tag – 4 Tage",
   ]);
   expect(sections[1]?.references[0]?.url).toBe("https://example.org/kosten");
   expect(serviceView(record, "3", false, false).sections).toHaveLength(3);
@@ -128,4 +128,33 @@ test("Kostenfreiheit ist ohne Betrag oder Hinweis sichtbar", () => {
     serviceView({ id: "1", name: "Beispiel", charges: [{ type: "KOSTENFREI" }] }, "1", true, false)
       .sections[0]?.body,
   ).toBe("Kostenfrei");
+});
+
+test("Gleiche Linkziele gehören zu den jeweiligen Datensätzen, Einträge ohne Ziel bleiben ohne Link", () => {
+  const url = "https://amt.example/preise";
+  const charges = [
+    { name: "Gebühr", amount: 12.5, currency: "EUR", chargeSpecificationUrl: url },
+    { name: "Ausnahme", type: "KOSTENFREI", chargeSpecificationUrl: "javascript:alert(1)" },
+    { name: "Zuschlag", note: `<a href="${url}">Quelle</a>` },
+  ];
+  const section = serviceView({ id: "1", name: "Test", charges }, "1", true, false).sections[0];
+  expect(section?.entries.map((x) => x.links)).toEqual([[0], [], [1]]);
+  expect(section?.references.map((x) => x.url)).toEqual([url, url]);
+  expect(section?.entries[0]?.value).toBe("12,50\u00a0€");
+  expect(section?.entries[1]?.value).toBe("Kostenfrei");
+});
+
+test("Absätze, Zeilenwechsel, Tabellen und Listen behalten ihre Grenzen", () => {
+  const text =
+    "<p>A<br>B</p><p>C</p><ul><li>D</li><li>E</li></ul><table><tr><td>F</td><td>G</td></tr><tr><td>H</td><td>I</td></tr></table>";
+  const section = serviceView(
+    { id: "1", name: "Test", textBlocks: [{ type: { name: "Info" }, text }] },
+    "1",
+    true,
+    false,
+  ).sections[0];
+  expect(section?.parts.map((p) => p.kind)).toEqual(["p", "p", "ul", "table"]);
+  expect(section?.body).toContain("A\nB\n\nC");
+  expect(section?.body).toContain("• D\n• E");
+  expect(section?.body).toContain("F G\nH I");
 });

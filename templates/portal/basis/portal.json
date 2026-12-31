@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "portalId": "basis",
+  "version": 1,
+  "domains": ["basis.localhost"],
+  "defaultAreaId": "901",
+  "locationPolicy": "before-local-details",
+  "name": {
+    "de": "Serviceportal Beispielstadt",
+    "en": "Beispielstadt Service Portal"
+  },
+  "branding": {
+    "primary": "#173650",
+    "secondary": "#185B65",
+    "accent": "#FFD36B",
+    "font": "system",
+    "titleImages": [],
+    "header": { "de": "Beispielstadt", "en": "Beispielstadt" },
+    "footer": {
+      "de": "Stadtverwaltung Beispielstadt",
+      "en": "Beispielstadt City Administration"
+    }
+  },
+  "help": { "de": "Hilfe und Kontakt", "en": "Help and contact" },
+  "helpContact": { "email": "kontakt@beispielstadt.example" },
+  "feedbackEmail": "feedback@beispielstadt.example",
+  "feedbackEnabled": false,
+  "footerLinks": {
+    "homepage": "https://beispielstadt.example/",
+    "contact": "https://beispielstadt.example/kontakt",
+    "imprint": "https://beispielstadt.example/impressum",
+    "privacy": "https://beispielstadt.example/datenschutz",
+    "accessibility": "https://beispielstadt.example/barrierefreiheit"
+  },
+  "navigation": ["search", "az", "offices", "help"],
+  "popularServiceIds": [],
+  "discovery": {
+    "index": false,
+    "chatgptSearch": false,
+    "gptBot": false,
+    "llmsTxt": false
+  },
+  "analytics": { "enabled": false }
+}

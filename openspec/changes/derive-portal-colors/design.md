@@ -1,0 +1,1 @@
+Die Primärfarbe bestimmt die Tönung der Oberflächen. Auf hellen Flächen begrenzen wir die Beimischung auf sechs Prozent für ausreichenden Textkontrast. Der Dunkelmodus mischt helle Textfarben und dunkle Hintergründe getrennt. Die optionale Aktionsfarbe erhält eine eigene Prüfung für weiße Schrift.

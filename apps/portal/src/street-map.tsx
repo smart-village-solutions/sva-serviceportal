@@ -82,7 +82,13 @@ async function startMap(
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
-  if (exact) new Marker({ color: "#064569", scale: 0.9 }).setLngLat([lon, lat]).addTo(map);
+  if (exact)
+    new Marker({
+      color: getComputedStyle(element).getPropertyValue("--primary").trim(),
+      scale: 0.9,
+    })
+      .setLngLat([lon, lat])
+      .addTo(map);
 
   return { map, exact };
 }

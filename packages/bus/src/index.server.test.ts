@@ -31,6 +31,21 @@ describe("BUS server boundary", () => {
     expect(fetcher.mock.calls[1]?.[0].searchParams.get("searchWord")).toBe("abc&areaId=999");
     expect(fetcher.mock.calls[1]?.[0].searchParams.getAll("areaId")).toEqual(["34"]);
   });
+  it("selects the state per live client and rejects unknown values", async () => {
+    const env = { BUS_DATA_MODE: "live", BUS_BB_CONNECTOR_API_KEY: "test-secret" };
+    const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(json(empty));
+    try {
+      const st = configuredBus({ ...env, BUS_FEDERAL_STATE: "ST" });
+      await st.officeDirectory("901");
+      await configuredBus(env).officeDirectory("901");
+      expect(
+        fetcher.mock.calls.map(([, init]) => new Headers(init?.headers).get("x-federal-state")),
+      ).toEqual(["ST", "BB"]);
+      expect(() => configuredBus({ ...env, BUS_FEDERAL_STATE: "XX" })).toThrow("config");
+    } finally {
+      fetcher.mockRestore();
+    }
+  });
   it("does not accept an invalid mode or a missing key", () => {
     expect(() => configuredBus({ BUS_DATA_MODE: "other" })).toThrow(BusError);
     expect(() => configuredBus({ BUS_DATA_MODE: "live" })).toThrow("config");

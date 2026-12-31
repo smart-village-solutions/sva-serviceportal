@@ -46,13 +46,27 @@ function sample(id: string) {
     id,
     name: "Prüfleistung · synthetische Daten",
     textBlocks: [
+      {
+        type: { key: "FRISTEN", name: "Fristen" },
+        text: "<p>Hinweis<br>Zusatz</p><table><tr><th>Fall</th><th>Angabe</th></tr><tr><td>A</td><td>B</td></tr></table>",
+      },
       { type: { key: "GEBUEHREN", name: "Kosten" }, text: "Es können Gebühren entstehen." },
     ],
     charges: [
+      ...["eins", "zwei", "eins"].map((path, i) => ({
+        name: "Gebühr",
+        amount: i + 1,
+        currency: "EUR",
+        chargeSpecificationUrl: `https://amt.example/${path}`,
+      })),
       { restrictedArea: "Stadt Rathenow", lowerLimit: 5, upperLimit: 25, currency: "EUR" },
       { restrictedArea: "Stadt Falkensee", amount: 40, currency: "EUR" },
     ],
-    periods: [{ dateFrom: "2027-01-01", dateTo: "2027-02-01" }],
+    periods: [
+      { name: "Geltungsdauer", timeSpan: 6, periodUnit: "JAHR", note: "unter 24" },
+      { name: "Geltungsdauer", timeSpan: 10, periodUnit: "JAHR", note: "ab 24" },
+      { dateFrom: "2027-01-01", dateTo: "2027-02-01" },
+    ],
     servicePeriods: [{ timeSpan: 1, timeSpanTo: 4, periodUnit: "TAG" }],
     onlineServices: [
       { id: "882", name: method, url, configurationParameters: [{ value: "nur-intern" }] },

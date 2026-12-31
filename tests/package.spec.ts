@@ -92,7 +92,13 @@ const city = {
     "help",
   ],
   name,
-  branding: { ...sample.branding, header: name, footer: name },
+  branding: {
+    ...sample.branding,
+    primary: "#383838",
+    action: "#C44D36",
+    header: name,
+    footer: name,
+  },
   popularServiceIds: [],
   presentation: { languages: ["de"], features: { map: false, location: false } },
   seo: { title: name },
@@ -170,6 +176,9 @@ async function checkReplacement(
   const response = await page.goto(`${url}/?ref=test`);
   expect(await response?.text()).toContain("statistics.example");
   await expect(page).toHaveTitle("Musterstadt");
+  await expect(page.locator(".hero")).toHaveCSS("background-color", "rgb(196, 77, 54)");
+  await expect(page.locator(".region")).toHaveCSS("color", "rgb(56, 56, 56)");
+  await expect(page.locator(".region")).not.toHaveCSS("background-color", "rgb(234, 245, 251)");
   await expect.poll(() => tracking.length).toBeGreaterThan(0);
   await expect(page.locator("header nav a").filter({ hasText: "Wohngeld" })).toHaveAttribute(
     "href",
