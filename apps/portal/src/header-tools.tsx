@@ -9,7 +9,7 @@ const icons = {
     "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM13.3 6.7a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 1 1 2.6 0ZM6.5 9.5 12 11l5.5-1.5M12 11v3l-3 4.5M12 14l3 4.5",
   globe: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2C6 7 6 17 12 22 18 17 18 7 12 2Z",
 };
-function Icon({ name }: { name: keyof typeof icons }) {
+function Icon({ name }: Readonly<{ name: keyof typeof icons }>) {
   return (
     <svg
       aria-hidden="true"

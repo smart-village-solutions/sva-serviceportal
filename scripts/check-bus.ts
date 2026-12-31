@@ -13,7 +13,7 @@ for (const [name, query] of Object.entries({
 })) {
   try {
     const response = await query();
-    if ("items" in response && !response.items.length) throw Error();
+    if ("items" in response && !response.items.length) throw new Error("Keine BUS-Treffer");
     console.log(name, "OK");
   } catch (e) {
     console.error(name, e instanceof BusError ? e.kind : "unexpected-result");

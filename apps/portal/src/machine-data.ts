@@ -167,5 +167,8 @@ export function machineData(r: Result, p: Params, url: string, title: string, de
           }
         : undefined,
   };
-  return JSON.stringify({ "@context": "https://schema.org", ...page }).replaceAll("<", "\\u003c");
+  return JSON.stringify({ "@context": "https://schema.org", ...page }).replaceAll(
+    "<",
+    String.raw`\u003c`,
+  );
 }

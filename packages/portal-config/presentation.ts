@@ -42,12 +42,9 @@ function palette({ primary, secondary, accent, font }: Portal["branding"]) {
     if ((luminance("#e0eff8") + 0.05) / (luminance(color) + 0.05) < 4.5)
       throw new Error("Unzureichender Farbkontrast");
   }
+  const fallback = luminance(accent) > 0.179 ? "#000" : "#fff";
   const accentText =
-    (luminance(accent) + 0.05) / (luminance(primary) + 0.05) >= 4.5
-      ? primary
-      : luminance(accent) > 0.179
-        ? "#000"
-        : "#fff";
+    (luminance(accent) + 0.05) / (luminance(primary) + 0.05) >= 4.5 ? primary : fallback;
   return { primary, secondary, accent, accentText, font: fonts[font] };
 }
 function switches(portal: Portal, config: Options) {
@@ -78,7 +75,7 @@ export function presentation(input: unknown, preview: boolean) {
   const languages: ("de" | "en")[] = config.languages ?? ["de", "en"];
   const links = portal.navigation.filter((key) => typeof key !== "string");
   if (new Set(links.map((x) => x.serviceId)).size !== links.length)
-    throw Error("Doppelte Leistungsreferenz");
+    throw new Error("Doppelte Leistungsreferenz");
   return {
     ...palette(portal.branding),
     features,

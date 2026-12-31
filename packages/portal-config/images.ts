@@ -51,16 +51,17 @@ export function images(
     if (!name) continue;
     const data = Buffer.from(files[name] ?? "", "base64");
     try {
-      if (!png(data)) throw Error();
+      if (!png(data)) throw new Error("Ungültiges PNG");
     } catch {
-      throw Error(`Ungültiges oder fehlendes PNG für ${role}`);
+      throw new Error(`Ungültiges oder fehlendes PNG für ${role}`);
     }
     const path = `/portal-assets/${digest(data)}/${name}`;
     media.set(path, data);
     used.add(name);
     resolved[role] = path;
   }
-  if (Object.keys(files).some((name) => !used.has(name))) throw Error("Nicht zugeordnetes Medium");
+  if (Object.keys(files).some((name) => !used.has(name)))
+    throw new Error("Nicht zugeordnetes Medium");
   return { media, resolved };
 }
 
@@ -68,7 +69,9 @@ function imageSize(body: Buffer) {
   if (body.length !== 13 || body[8] !== 8 || body[10] || body[11] || body[12]) return 0;
   const width = body.readUInt32BE(0),
     height = body.readUInt32BE(4);
-  const channels = body[9] === 2 ? 3 : body[9] === 6 ? 4 : 0;
+  let channels = 0;
+  if (body[9] === 2) channels = 3;
+  else if (body[9] === 6) channels = 4;
   if (!channels || !width || !height || width * height > 12_000_000) return 0;
   return (width * channels + 1) * height;
 }

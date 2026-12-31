@@ -261,7 +261,7 @@ test("Sitzungs- und Profilzugang bleiben an die aktive Konfiguration gebunden", 
   expect((await handle("session")).status).toBe(404);
 });
 test("Unvollständige Formulare lösen keine Weiterleitung aus", async () => {
-  for (const length of [undefined, "8193", "0"]) {
+  for (const length of [undefined, "8193", "0", "abc", "-1", "1.5"]) {
     const headers: Record<string, string> = {
       origin,
       "content-type": "application/x-www-form-urlencoded",
@@ -270,6 +270,7 @@ test("Unvollständige Formulare lösen keine Weiterleitung aus", async () => {
     const result = await handle("login", "", {
       method: "POST",
       headers,
+      body: length === "0" ? "" : "back=/de/",
     });
     expect(result.status).toBe(400);
     expect(result.headers.has("location")).toBe(false);

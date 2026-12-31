@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { AccountNotice } from "../account";
 import { Chat } from "../chat";
 import { PendingCatalog } from "../directory";
@@ -89,26 +89,27 @@ function Portal() {
   const main = useNavigationFocus();
   const { target, preview, busy } = useNavigationProgress(params, result);
 
+  const context = useMemo(() => ({ params, result, displayDialog }), [params, result]);
+  const header = useMemo(
+    () => ({ ...context, params: target ?? context.params }),
+    [target, context],
+  );
   let body = <Content />;
   if (preview) body = <PendingCatalog letter={preview.letter} />;
   else if (busy && result.type === "detail")
     body = <p>{t("Die Auskunft wird aktualisiert…", "Updating service information…")}</p>;
   return (
-    <Context.Provider value={{ params, result, displayDialog }}>
+    <Context.Provider value={context}>
       <PersonalProvider key={result.view.portalId}>
         <Statistics />
         <PortalBranding />
         <a className="skip" href="#inhalt">
           {t("Zum Inhalt", "Skip to content")}
         </a>
-        <Context.Provider value={{ params: target ?? params, result, displayDialog }}>
+        <Context.Provider value={header}>
           <Header />
         </Context.Provider>
-        {busy && (
-          <div role="status" className="loading">
-            {t("Wird geladen…", "Loading…")}
-          </div>
-        )}
+        {busy && <output className="loading">{t("Wird geladen…", "Loading…")}</output>}
         <main className="wrap" id="inhalt" tabIndex={-1} ref={main} aria-busy={busy} inert={busy}>
           {body}
         </main>
@@ -190,11 +191,11 @@ function FooterLink({
   url,
   page,
   children,
-}: {
+}: Readonly<{
   url?: string;
   page?: "impressum" | "datenschutz" | "barrierefreiheit";
   children: string;
-}) {
+}>) {
   if (url)
     return (
       <a href={url} rel="noreferrer">

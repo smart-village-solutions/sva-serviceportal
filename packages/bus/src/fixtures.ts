@@ -153,7 +153,9 @@ export function fixtureResponse(url: URL, language = "de") {
 }
 
 function localExample(area: string | null) {
-  const city = area === "10577" ? "Rathenow" : area === "10688" ? "Falkensee" : "";
+  let city = "";
+  if (area === "10577") city = "Rathenow";
+  else if (area === "10688") city = "Falkensee";
   const block = (key: string, name: string, body: string) => ({ type: { key, name }, text: body });
   const rent = {
     id: "8001",
@@ -232,12 +234,9 @@ function officeExamples(params: URLSearchParams) {
       { id: "7014", name: "Landkreis Havelland" },
     ];
   const name = contacts[`${params.get("pstId")}:${params.get("areaId")}`];
-  const city =
-    params.get("areaId") === "10659"
-      ? "Nennhausen"
-      : params.get("areaId") === "10688"
-        ? "Falkensee"
-        : "Rathenow";
+  let city = "Rathenow";
+  if (params.get("areaId") === "10659") city = "Nennhausen";
+  else if (params.get("areaId") === "10688") city = "Falkensee";
   return name
     ? [
         {

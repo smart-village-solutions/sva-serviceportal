@@ -53,14 +53,14 @@ type Config = Pick<
 const valid = ajv.compile<Config>(schema);
 
 function hostname(host: string | null | undefined) {
-  const match = /^([a-z0-9.-]+)(?::([0-9]{1,5}))?$/i.exec(host ?? "");
+  const match = /^([a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(host ?? "");
   if (!match?.[1] || (match[2] && (Number(match[2]) < 1 || Number(match[2]) > 65535))) return;
   return match[1].toLowerCase();
 }
 
 function validateConfig(value: unknown): asserts value is Config {
   if (!valid(value))
-    throw Error(
+    throw new Error(
       "Ungültige Portalkonfiguration: " +
         (valid.errors?.[0]?.instancePath || "/") +
         " " +
@@ -129,7 +129,7 @@ export function createRegistry(
   assets: Record<string, string>[] = [],
   sample = false,
 ) {
-  if (!values.length) throw Error("Keine Portalkonfiguration");
+  if (!values.length) throw new Error("Keine Portalkonfiguration");
   const byHost = new Map<string, ReturnType<typeof project>>();
   const ids = new Set<string>();
   const stats = new Set<string>();
@@ -140,12 +140,12 @@ export function createRegistry(
       reserve(stats, JSON.stringify(portal.publicView.analytics), "Doppelte Matomo-Zuordnung");
     for (const domain of portal.domains) {
       if (hostname(domain) !== domain || byHost.has(domain))
-        throw Error("Ungültige oder doppelte Domain");
+        throw new Error("Ungültige oder doppelte Domain");
       byHost.set(domain, portal);
     }
   }
   if (Object.keys(areaLists).some((id) => !ids.has(id)))
-    throw Error("Unbekannte Portal-ID in Gebietsliste");
+    throw new Error("Unbekannte Portal-ID in Gebietsliste");
   return (host: string | null | undefined) => {
     const name = hostname(host);
     const portal = name && byHost.get(name);
@@ -182,14 +182,14 @@ export function loadRegistry(directory: string | undefined) {
       ],
       true,
     );
-  if (!directory.trim()) throw Error("Konfigurationspfad fehlt");
+  if (!directory.trim()) throw new Error("Konfigurationspfad fehlt");
   const entries = readdirSync(directory);
   const files = entries.filter((name) => name.endsWith(".json") && name !== "areas.json");
   const lists = entries.includes("areas.json")
     ? JSON.parse(readFileSync(join(directory, "areas.json"), "utf8"))
     : {};
   if (!lists || typeof lists !== "object" || Array.isArray(lists))
-    throw Error("Ungültige Gebietsliste");
+    throw new Error("Ungültige Gebietsliste");
   return createRegistry(
     files.map((name) => JSON.parse(readFileSync(join(directory, name), "utf8"))),
     lists,
@@ -199,14 +199,14 @@ export function loadRegistry(directory: string | undefined) {
 function readAreas(value: Config, areaList: Record<string, unknown>) {
   const { defaultAreaId, branding, portalId } = value;
   const areas: Record<string, string> = { [defaultAreaId]: branding.header.de };
-  if (value.areas && Object.hasOwn(areaList, portalId)) throw Error("Doppelte Gebietsliste");
+  if (value.areas && Object.hasOwn(areaList, portalId)) throw new Error("Doppelte Gebietsliste");
   const extra = value.areas ?? areaList[portalId];
   if (value.areas || Object.hasOwn(areaList, portalId)) {
     if (!extra || typeof extra !== "object" || Array.isArray(extra))
-      throw Error("Ungültige Gebietsliste");
+      throw new Error("Ungültige Gebietsliste");
     for (const [id, label] of Object.entries(extra)) {
       if (!/^\d{1,20}$/.test(id) || typeof label !== "string" || !label.trim())
-        throw Error("Ungültiges Gebiet");
+        throw new Error("Ungültiges Gebiet");
       areas[id] = label;
     }
   }
@@ -220,11 +220,11 @@ function validateTree(
 ) {
   for (const [id, parent] of Object.entries(areaParents)) {
     if (id === defaultAreaId || !Object.hasOwn(areas, id) || !Object.hasOwn(areas, parent))
-      throw Error("Unbekannte oder ungültige Gebietsbeziehung");
+      throw new Error("Unbekannte oder ungültige Gebietsbeziehung");
     const seen = new Set<string>();
     let next: string | undefined = id;
     while (next) {
-      if (seen.has(next)) throw Error("Zyklische Gebietsbeziehung");
+      if (seen.has(next)) throw new Error("Zyklische Gebietsbeziehung");
       seen.add(next);
       next = areaParents[next];
     }

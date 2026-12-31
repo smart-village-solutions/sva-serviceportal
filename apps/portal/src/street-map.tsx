@@ -147,7 +147,7 @@ export function MapCaption({ status }: Readonly<{ status: MapStatus }>) {
     </figcaption>
   );
 }
-export function StreetMap({ id, label }: { id: string; label: string }) {
+export function StreetMap({ id, label }: Readonly<{ id: string; label: string }>) {
   const { lang, view } = usePortal();
 
   const { style: mapStyle, zoom, service } = view.geography;
@@ -169,7 +169,7 @@ export function StreetMap({ id, label }: { id: string; label: string }) {
     };
     async function start(element: HTMLDivElement) {
       const response = await fetch(`${base}/point`, { signal });
-      if (!response.ok) throw Error();
+      if (!response.ok) throw new Error("Karte nicht verfügbar");
       const { lon, lat, exact } = await response.json();
       const {
         Map: LibreMap,

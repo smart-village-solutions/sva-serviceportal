@@ -42,7 +42,7 @@ test("E2E-09 · Bei langsamer Antwort sofort den gewählten Buchstaben zeigen", 
   });
   await page.getByRole("link", { name: "A", exact: true }).click();
   try {
-    await expect(page.locator("main [role=status]")).toContainText("Leistungen mit A");
+    await expect(page.getByRole("main").getByRole("status")).toContainText("Leistungen mit A");
     await expect(page.locator(".letters .current")).toHaveText("A");
     await expect(page.locator(".catalog-skeleton")).toBeInViewport();
     await expect(page.locator("main .rows a")).toHaveCount(0);

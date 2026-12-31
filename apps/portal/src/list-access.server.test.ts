@@ -60,3 +60,13 @@ test("Mehrere Stellen führen nicht zur Auswahl der ersten Stelle", async () => 
   );
   expect(result).toMatchObject({ office: "", multipleOffices: true, url: "" });
 });
+
+test.each([
+  ["a".repeat(210), "a".repeat(210)],
+  ["a".repeat(211), `${"a".repeat(207)}…`],
+  [`Kurzer   Text\n${"b".repeat(210)}`, "Kurzer Text…"],
+])("Themenvorschau kürzt lange Texte an der Wortgrenze (Fall %#)", async (teaser, expected) => {
+  const service = async () => ({ id: "42", name: "Beispiel", teaser });
+  const result = await topicAccess({ ...bus, service }, "10547", "42", "example", true, false);
+  expect(result.intro).toBe(expected);
+});

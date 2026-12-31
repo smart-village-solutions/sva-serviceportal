@@ -85,10 +85,10 @@ export function useDisplay() {
 export function DisplayDialog({
   dialog,
   display,
-}: {
+}: Readonly<{
   dialog: RefObject<HTMLDialogElement | null>;
   display: ReturnType<typeof useDisplay>;
-}) {
+}>) {
   const { t, view } = usePortal();
   const { snapshot, save, saving, error, notice } = usePersonal();
   const settings = [
@@ -151,7 +151,9 @@ export function DisplayDialog({
             >
               {t("Anzeige im Konto speichern", "Save display settings to account")}
             </button>
-            <p role="status">{error || notice}</p>
+            <p>
+              <output>{error || notice}</output>
+            </p>
           </>
         )}
         <button type="button" className="dismiss" onClick={display.reset}>

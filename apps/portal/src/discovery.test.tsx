@@ -80,7 +80,7 @@ test("Verspätete Themen überschreiben den neuen Ort nicht", async () => {
     .mockRejectedValueOnce(Error("offline"))
     .mockResolvedValueOnce({ privat: [], unternehmen: [] });
   await show(<TopicPreview />);
-  expect(host.querySelector('[role="status"]')).toBeTruthy();
+  expect(host.querySelector("output")?.textContent).toContain("Themen werden geladen");
   mocks.area = "2";
   await show(<TopicPreview />);
   await act(async () => pending.resolve({ privat: [] }));

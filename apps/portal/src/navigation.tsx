@@ -12,16 +12,23 @@ type PageState = {
 export const Context = createContext<PageState | null>(null);
 export function usePortal() {
   const state = useContext(Context);
-  if (!state) throw Error("Portal fehlt");
+  if (!state) throw new Error("Portal fehlt");
   const { params, result } = state;
   const lang: "de" | "en" = params.lang ?? "de";
   const t = (de: string, en: string) => (lang === "en" ? en : de);
   return { ...state, t, lang, view: result.view, area: result.area };
 }
+export function formText(form: HTMLFormElement, key: string) {
+  const field = new FormData(form).get(key);
+  return typeof field === "string" ? field : "";
+}
 export function orderedAreas(view: Result["view"]) {
-  return Object.entries(view.areas).sort(([a, x], [b, y]) =>
-    a === view.defaultAreaId ? -1 : b === view.defaultAreaId ? 1 : x.localeCompare(y, "de"),
-  );
+  return Object.entries(view.areas).sort(([a, x], [b, y]) => {
+    if (a === b) return 0;
+    if (a === view.defaultAreaId) return -1;
+    if (b === view.defaultAreaId) return 1;
+    return x.localeCompare(y, "de");
+  });
 }
 export function Go({
   to = {},
@@ -30,14 +37,14 @@ export function Go({
   label,
   description,
   title,
-}: {
+}: Readonly<{
   to?: Params;
   children: ReactNode;
   className?: string;
   label?: string;
   description?: string;
   title?: string;
-}) {
+}>) {
   const { params, result } = usePortal();
   if (!availablePage(result.view, to.page)) return null;
   const search: Params = {
@@ -60,7 +67,7 @@ export function Go({
     </Link>
   );
 }
-export function Button({ children }: { children: ReactNode }) {
+export function Button({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <button type="submit" className="kern-btn kern-btn--primary">
       <span className="kern-label">{children}</span>
@@ -78,7 +85,7 @@ export function changeArea(params: Params, area: string): Params {
     publicPath: undefined,
   };
 }
-export function PlaceSelector({ requiredLocal = false }: { requiredLocal?: boolean }) {
+export function PlaceSelector({ requiredLocal = false }: Readonly<{ requiredLocal?: boolean }>) {
   const { area, result, view, t, params } = usePortal();
   const navigate = useNavigate({ from: "/" });
   const invalid = result.type === "invalid-area" || requiredLocal;
@@ -111,7 +118,7 @@ export function PlaceSelector({ requiredLocal = false }: { requiredLocal?: boole
       onSubmit={(e) => {
         e.preventDefault();
         void navigate({
-          search: changeArea(params, String(new FormData(e.currentTarget).get("area"))),
+          search: changeArea(params, formText(e.currentTarget, "area")),
         });
       }}
     >
@@ -123,7 +130,7 @@ export function PlaceSelector({ requiredLocal = false }: { requiredLocal?: boole
     </form>
   );
 }
-export function Rows({ items }: { items: readonly { id: string; name: string }[] }) {
+export function Rows({ items }: Readonly<{ items: readonly { id: string; name: string }[] }>) {
   const { params, result, area, view, lang } = usePortal();
   const topicPage = params.page === "privat" || params.page === "unternehmen";
   return (

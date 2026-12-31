@@ -86,7 +86,7 @@ const symbols: [RegExp, typeof House][] = [
   [/sozial|ehrenamt|verein/i, Handshake],
   [/wahl|politik|verwaltung/i, Landmark],
 ];
-export function TopicGrid({ items, page }: { items: Preview[Audience]; page: Audience }) {
+export function TopicGrid({ items, page }: Readonly<{ items: Preview[Audience]; page: Audience }>) {
   const { lang, t } = usePortal();
   return (
     <ul className="topic-grid">
@@ -129,17 +129,17 @@ export function TopicGrid({ items, page }: { items: Preview[Audience]; page: Aud
 
 export function TopicPreview() {
   const { area, t } = usePortal();
-  const [audience, choose] = useState<Audience>("privat");
-  const [loaded, setData] = useState<{ area: string; value: Preview | null }>();
+  const [audience, setAudience] = useState<Audience>("privat");
+  const [loaded, setLoaded] = useState<{ area: string; value: Preview | null }>();
   const data = loaded?.area === area ? loaded.value : undefined;
   useEffect(() => {
     const controller = new AbortController();
     loadTopics({ data: { area }, signal: controller.signal })
       .then((value) => {
-        if (!controller.signal.aborted) setData({ area, value });
+        if (!controller.signal.aborted) setLoaded({ area, value });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setData({ area, value: null });
+        if (!controller.signal.aborted) setLoaded({ area, value: null });
       });
     return () => controller.abort();
   }, [area]);
@@ -149,20 +149,24 @@ export function TopicPreview() {
     <section className="stack home-topics" aria-labelledby="topics-title">
       <h2 id="topics-title">{t("Leistungen nach Themen", "Services by topic")}</h2>
       <div className="audiences">
-        <button type="button" aria-pressed={residents} onClick={() => choose("privat")}>
+        <button type="button" aria-pressed={residents} onClick={() => setAudience("privat")}>
           <Users size={20} aria-hidden="true" />
           {t("Lebenslagen", "Life events")}
         </button>
-        <button type="button" aria-pressed={!residents} onClick={() => choose("unternehmen")}>
+        <button type="button" aria-pressed={!residents} onClick={() => setAudience("unternehmen")}>
           <BriefcaseBusiness size={20} aria-hidden="true" />
           {t("Für Unternehmen", "For businesses")}
         </button>
       </div>
-      {data === undefined ? (
-        <p role="status">{t("Themen werden geladen …", "Loading topics…")}</p>
-      ) : items.length ? (
+      {data === undefined && (
+        <p>
+          <output>{t("Themen werden geladen …", "Loading topics…")}</output>
+        </p>
+      )}
+      {data !== undefined && items.length > 0 && (
         <TopicGrid page={audience} items={items.slice(0, 6)} />
-      ) : (
+      )}
+      {data !== undefined && !items.length && (
         <p>
           {data
             ? t("Für dieses Gebiet sind keine Themen zugeordnet.", "No topics for this area.")

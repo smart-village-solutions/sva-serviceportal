@@ -16,7 +16,7 @@ type Part =
 function clean(value: string) {
   return value
     .replace(/[ \t]+/g, " ")
-    .replace(/ *\n */g, "\n")
+    .replace(/ ?\n ?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -276,21 +276,21 @@ export function serviceView(
     intro,
     related: relatedServices(service),
     sections: [...sections, ...structured(service, hierarchy)],
-    updated: text(service.lastUpdated).match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? "",
+    updated: /^\d{4}-\d{2}-\d{2}/.exec(text(service.lastUpdated))?.[0] ?? "",
     ...applications(local ? (service.onlineServices ?? []) : [], area, preview),
   };
 }
 function rows(input: unknown) {
   return z.array(z.record(z.string(), z.unknown()).catch({})).safeParse(input).data ?? [];
 }
+function booleanLabel(value: unknown, yes: string, no: string) {
+  if (typeof value !== "boolean") return "";
+  return value ? yes : no;
+}
 function directions(row: Fields) {
   const access = [
-    row.wheelchairAccessible === true
-      ? "Barrierefreier Zugang"
-      : row.wheelchairAccessible === false
-        ? "Kein barrierefreier Zugang"
-        : "",
-    row.elevator === true ? "Aufzug vorhanden" : row.elevator === false ? "Kein Aufzug" : "",
+    booleanLabel(row.wheelchairAccessible, "Barrierefreier Zugang", "Kein barrierefreier Zugang"),
+    booleanLabel(row.elevator, "Aufzug vorhanden", "Kein Aufzug"),
     readable(row.accessibleInfo),
   ].filter(Boolean);
   const parking = rows(row.parkingLots)
@@ -299,7 +299,7 @@ function directions(row: Fields) {
         label(p.type),
         text(p.name),
         typeof p.count === "number" ? `Anzahl ${p.count}` : "",
-        p.feeApply === true ? "gebührenpflichtig" : p.feeApply === false ? "gebührenfrei" : "",
+        booleanLabel(p.feeApply, "gebührenpflichtig", "gebührenfrei"),
       ]
         .filter(Boolean)
         .join(" · "),

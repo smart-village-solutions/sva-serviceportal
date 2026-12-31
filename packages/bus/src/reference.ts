@@ -14,18 +14,23 @@ type Result =
   | { status: "changed"; fields: string[] }
   | { status: "unavailable"; reason: BusError["kind"] };
 
+// Die Prüfsumme benötigt dieselbe UTF-16-Reihenfolge auf allen Systemen.
+function compareText(a: string, b: string) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === "object")
     return Object.fromEntries(
       Object.entries(value)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .sort(([a], [b]) => compareText(a, b))
         .map(([k, v]) => [k, canonical(v)]),
     );
   return value;
 }
 function fingerprint(rows: unknown[]) {
-  const lines = rows.map((row) => JSON.stringify(canonical(row))).sort();
+  const lines = rows.map((row) => JSON.stringify(canonical(row))).sort(compareText);
   return createHash("sha256").update(JSON.stringify(lines)).digest("hex");
 }
 export async function inspectCase(bus: Client, { area, service }: Identity): Promise<Reference> {

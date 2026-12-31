@@ -17,7 +17,7 @@ export const Route = createRootRoute({
   }),
   shellComponent: Shell,
 });
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ children }: Readonly<{ children: ReactNode }>) {
   const lang = useRouterState({ select: (s) => (s.location.search.lang === "en" ? "en" : "de") });
   return (
     <html lang={lang}>

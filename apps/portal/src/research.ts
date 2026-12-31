@@ -395,7 +395,7 @@ function hierarchy(
     const name = areas[id] ?? "";
     chain.unshift(name.replace(/ \(.+\)$/, ""));
     if (!areaParents[id]) {
-      const parent = name.match(/\(([^()]+)\)$/)?.[1];
+      const parent = /\(([^()]+)\)$/.exec(name)?.[1];
       if (parent) chain.unshift(parent);
     }
   }
@@ -416,7 +416,7 @@ export const retryPart = createServerFn({ method: "POST" })
       (data.area === view.defaultAreaId) === view.presentation.features.location ||
       !Object.hasOwn(view.areas, data.area)
     )
-      throw Error("Ungültiges Gebiet");
+      throw new Error("Ungültiges Gebiet");
     const bus = connect();
     if (data.part === "forms")
       return { forms: await readForms(bus, data.service, data.area, true, fixture) };

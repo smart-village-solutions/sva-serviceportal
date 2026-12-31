@@ -17,7 +17,7 @@ function drain() {
   }
 }
 type Props = { topic: boolean; area: string; service: string; name: string; lang: "de" | "en" };
-export function ListAccess({ topic, area, service, name, lang }: Props) {
+export function ListAccess({ topic, area, service, name, lang }: Readonly<Props>) {
   const ref = useRef<HTMLSpanElement>(null);
   const [access, setAccess] = useState<Awaited<ReturnType<typeof loadAccess>>>(null);
   useEffect(() => {

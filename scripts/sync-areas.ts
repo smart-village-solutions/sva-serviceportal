@@ -21,23 +21,23 @@ function readArea(row: Area): RecordArea {
   const parent =
     row.parent && typeof row.parent === "object" && "refId" in row.parent && row.parent.refId;
   if (typeof kind !== "string" || typeof parent !== "string" || !/^\d{1,20}$/.test(parent))
-    throw Error(`Gebietstyp oder Eltern-ID fehlt bei ${row.id}`);
+    throw new Error(`Gebietstyp oder Eltern-ID fehlt bei ${row.id}`);
   return { name: row.name, kind, parent, ags: row.ags };
 }
 
 function query(label: string) {
   const term = label.replace(/^(Gesamtes|Amt|Gemeinde|Stadt) /, "").split(/[\s/-]/)[0];
-  if (!term) throw Error("Gebietsname fehlt");
+  if (!term) throw new Error("Gebietsname fehlt");
   return term;
 }
 
 function mergeArea(rows: Map<string, RecordArea>, seen: Set<string>, item: Area) {
-  if (seen.has(item.id)) throw Error(`Überlappende Suchseiten für Gebiet ${item.id}`);
+  if (seen.has(item.id)) throw new Error(`Überlappende Suchseiten für Gebiet ${item.id}`);
   seen.add(item.id);
   const value = readArea(item);
   const previous = rows.get(item.id);
   if (previous && !isDeepStrictEqual(previous, value))
-    throw Error(`Widersprüchliche Gebiets-ID ${item.id}`);
+    throw new Error(`Widersprüchliche Gebiets-ID ${item.id}`);
   rows.set(item.id, value);
 }
 async function collect(lookup: Lookup, terms: Set<string>) {
@@ -50,7 +50,7 @@ async function collect(lookup: Lookup, terms: Set<string>) {
       const { items, total } = await lookup(term, offset, 500);
       size ??= total;
       if (total !== size || !items.length || offset + items.length > total || total > 50000)
-        throw Error("Unvollständige Gebietssuche");
+        throw new Error("Unvollständige Gebietssuche");
       for (const item of items) mergeArea(rows, seen, item);
       offset += items.length;
     } while (offset < size);
@@ -71,15 +71,15 @@ function addOffices(rows: Map<string, RecordArea>, root: string, result: Snapsho
 function project(rows: Map<string, RecordArea>, root: string, towns: Set<string>) {
   const district = rows.get(root);
   if (district?.kind !== "Landkreis" || district.parent === root || towns.has(district.parent))
-    throw Error("Landkreis fehlt");
+    throw new Error("Landkreis fehlt");
   const result: Snapshot = { areas: { [root]: `Gesamtes ${district.name}` }, parents: {} };
   const offices = addOffices(rows, root, result);
   for (const id of towns) {
     const town = rows.get(id);
     if (!town || !["Stadt", "Gemeinde"].includes(town.kind))
-      throw Error(`Kartenbezug fehlt für ${id}`);
+      throw new Error(`Kartenbezug fehlt für ${id}`);
     if (town.parent !== root) {
-      if (!offices.has(town.parent)) throw Error(`Kreiszuordnung fehlt für ${id}`);
+      if (!offices.has(town.parent)) throw new Error(`Kreiszuordnung fehlt für ${id}`);
       result.parents[id] = town.parent;
     }
     result.areas[id] =
@@ -97,7 +97,7 @@ function addVillages(
 ) {
   for (const [id, entry] of rows) {
     if (towns.has(entry.parent)) {
-      if (entry.kind !== "Ortsteil") throw Error(`Unbekannte Gebietsebene ${id}`);
+      if (entry.kind !== "Ortsteil") throw new Error(`Unbekannte Gebietsebene ${id}`);
       result.parents[id] = entry.parent;
       result.areas[id] = `${entry.name} (${rows.get(entry.parent)?.name})`;
     } else if (
@@ -105,7 +105,7 @@ function addVillages(
       !offices.has(id) &&
       (entry.parent === root || offices.has(entry.parent))
     ) {
-      throw Error(`Kartenzuordnung prüfen für ${id}`);
+      throw new Error(`Kartenzuordnung prüfen für ${id}`);
     }
   }
   return result;
@@ -120,7 +120,7 @@ export async function syncAreas(
 ) {
   const towns = new Set(ids);
   if (towns.size !== ids.length || !towns.size || towns.has(root))
-    throw Error("Fehlerhafte Kartenzuordnung");
+    throw new Error("Fehlerhafte Kartenzuordnung");
   const seeds = [
     root,
     ...ids,
@@ -129,12 +129,12 @@ export async function syncAreas(
   const terms = new Set(seeds.map((id) => query(labels[id] ?? "")));
   const rows = await collect(lookup, terms);
   for (const [code, id] of Object.entries(byCode ?? {})) {
-    if (rows.get(id)?.ags !== code) throw Error(`Gemeindeschlüssel prüfen für ${id}`);
+    if (rows.get(id)?.ags !== code) throw new Error(`Gemeindeschlüssel prüfen für ${id}`);
   }
   const result = project(rows, root, towns);
   // Die Suche ist kein vollständiger Gebietsexport. Fehlende Treffer dürfen keine Löschung auslösen.
   const missing = Object.keys(labels).filter((id) => !Object.hasOwn(result.areas, id));
-  if (missing.length) throw Error(`Fehlende Gebiete manuell prüfen: ${missing.join(", ")}`);
+  if (missing.length) throw new Error(`Fehlende Gebiete manuell prüfen: ${missing.join(", ")}`);
   return result;
 }
 
@@ -142,7 +142,7 @@ export async function syncAreas(
 export async function comparePublishedAreas(lookup: Lookup, dir: string) {
   const key = json(join(dir, "active.json")).active;
   const config = snapshot(dir, key).find((x) => x.config.portalId === "havelland")?.config;
-  if (!config || config.defaultAreaId !== portal.defaultAreaId) throw Error("Pilotpaket fehlt");
+  if (config?.defaultAreaId !== portal.defaultAreaId) throw new Error("Pilotpaket fehlt");
   const expected = { areas: config.areas as Labels, parents: config.parents as Labels };
   const actual = await syncAreas(
     lookup,
@@ -152,7 +152,7 @@ export async function comparePublishedAreas(lookup: Lookup, dir: string) {
     mapping,
   );
   if (json(join(dir, "active.json")).active !== key)
-    throw Error("Paketwechsel während Gebietsprüfung");
+    throw new Error("Paketwechsel während Gebietsprüfung");
   return isDeepStrictEqual(actual, expected);
 }
 function replaceFiles(snapshot: Snapshot, dir?: string) {
@@ -196,7 +196,7 @@ function source(dir?: string) {
       key: process.env.BUS_BB_CONNECTOR_API_KEY,
     };
   const config = json(join(dir, "portal.json"));
-  if (!/^[a-z][a-z0-9-]{0,62}$/.test(config.portalId)) throw Error("Portal-ID prüfen");
+  if (!/^[a-z][a-z0-9-]{0,62}$/.test(config.portalId)) throw new Error("Portal-ID prüfen");
   const ids: string[] = json(join(dir, "maps.json")).geometry.shapes.map(
     (row: { id: string }) => row.id,
   );
@@ -247,15 +247,14 @@ async function main() {
   }
 }
 
-if (import.meta.main)
-  main().catch((error: unknown) => {
-    console.error(
-      "Gebietsabgleich abgebrochen.",
-      error instanceof BusError
-        ? error.kind
-        : error instanceof Error && error.constructor === Error
-          ? error.message
-          : "Dateien prüfen.",
-    );
+if (import.meta.main) {
+  try {
+    await main();
+  } catch (error) {
+    let reason = "Dateien prüfen.";
+    if (error instanceof BusError) reason = error.kind;
+    else if (error instanceof Error && error.constructor === Error) reason = error.message;
+    console.error("Gebietsabgleich abgebrochen.", reason);
     process.exitCode = 1;
-  });
+  }
+}

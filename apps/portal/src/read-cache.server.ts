@@ -14,12 +14,12 @@ function temporary(error: unknown): error is BusError {
 }
 
 export class ReadCache {
-  private entries = new Map<string, Entry>();
-  private pending = new Map<string, Promise<unknown>>();
+  private readonly entries = new Map<string, Entry>();
+  private readonly pending = new Map<string, Promise<unknown>>();
   private bytes = 0;
   constructor(
-    private policy: Policy,
-    private observe: Observe,
+    private readonly policy: Policy,
+    private readonly observe: Observe,
   ) {}
   private remove(key: string) {
     const entry = this.entries.get(key);

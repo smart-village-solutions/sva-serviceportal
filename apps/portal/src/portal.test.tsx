@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OfficeRows } from "./detail";
-import { Context } from "./navigation";
+import { Context, orderedAreas } from "./navigation";
 import {
   loadPortal,
   type Params,
@@ -328,4 +328,39 @@ test("Katalog verweist auf die tatsächliche Seite und schließt leere Listen au
   expect(page.links[0]?.href).toContain("/leistungen/w/seite/2/");
   expect(page.meta[0]).toMatchObject({ title: expect.stringContaining("Seite 2") });
   expect(seoHead({ ...result, catalog: { ...catalog, items: [] } }, params).links).toEqual([]);
+});
+
+test.each([
+  ["impressum", "Impressum"],
+  ["datenschutz", "Datenschutz"],
+  ["barrierefreiheit", "Barrierefreiheit"],
+] as const)("Fehlende Inhalte für %s bleiben als solche erkennbar", async (page, title) => {
+  const result = await loadPortal({ page: "start" });
+  const html = render(result, { page });
+  expect(html).toContain(`<h1>${title}</h1>`);
+  expect(html).toContain("derzeit nicht verfügbar");
+});
+test("Standardgebiet vor alphabetisch sortierten Orten anzeigen", async () => {
+  const { view } = await loadPortal({ page: "start" });
+  const areas = { "1": "West", "2": "Kreis", "3": "Ost", "4": "Nord" };
+  expect(orderedAreas({ ...view, defaultAreaId: "2", areas }).map(([id]) => id)).toEqual([
+    "2",
+    "4",
+    "3",
+    "1",
+  ]);
+});
+
+test("Leere Suche und bereits angezeigte Treffer haben unterschiedliche Hinweise", async () => {
+  const params = { page: "suche", ref: remember("Wohngeld") } as const;
+  const result = await loadPortal(params);
+  if (result.type !== "results") throw new Error("Suchergebnis erwartet");
+  const list = { ...result.list, items: [] };
+  const seen = render({ ...result, list: { ...list, received: 1 } }, params);
+  expect(seen).toContain("bereits angezeigt");
+  expect(seen).not.toContain("Ändern Sie den Suchbegriff");
+  const empty = render({ ...result, list: { ...list, received: 0, total: 0 } }, params);
+  expect(empty).toContain("0 Treffer");
+  expect(empty).toContain("Ändern Sie den Suchbegriff");
+  expect(empty).not.toContain("bereits angezeigt");
 });

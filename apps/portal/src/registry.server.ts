@@ -28,7 +28,7 @@ export const { resolve: resolvePortal, run: withRegistry } = createRuntime(
 );
 export function requestPortal() {
   const portal = resolvePortal?.(getRequestHeader("host"));
-  if (!portal) throw Error("Portal nicht verfügbar");
+  if (!portal) throw new Error("Portal nicht verfügbar");
   return portalContext(portal, getRequestHeader("host") ?? "");
 }
 type Portal = NonNullable<ReturnType<NonNullable<typeof resolvePortal>>>;

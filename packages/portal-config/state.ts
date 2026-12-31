@@ -39,7 +39,7 @@ export function check(dir: string) {
   return data;
 }
 function write(dir: string, name: string, data: string) {
-  if (Buffer.byteLength(data) > 64 * 1024 * 1024) throw Error("Stand größer als 64 MiB");
+  if (Buffer.byteLength(data) > 64 * 1024 * 1024) throw new Error("Stand größer als 64 MiB");
   const temp = join(dir, `${randomUUID()}.tmp`);
   writeFileSync(temp, data, { flag: "wx", mode: 0o600, flush: true });
   renameSync(temp, join(dir, name));
@@ -77,7 +77,7 @@ function checkVersions(
     if (old && isDeepStrictEqual(old, item)) continue;
     if (rollback) item.config.version = last + 1;
     const version = Number(item.config.version);
-    if (version <= last) throw Error(`${id}: Inhaltsversion muss größer als ${last} sein`);
+    if (version <= last) throw new Error(`${id}: Inhaltsversion muss größer als ${last} sein`);
     highest.set(id, version);
   }
   return Object.fromEntries(highest);
@@ -89,7 +89,7 @@ export function activate(dir: string, source?: string) {
   try {
     const prev = existsSync(join(dir, "active.json")) ? index(dir) : undefined;
     const current = prev ? snapshot(dir, prev.active) : [];
-    if (source === undefined && !prev?.previous) throw Error("Kein vorheriger Stand");
+    if (source === undefined && !prev?.previous) throw new Error("Kein vorheriger Stand");
     const data = source === undefined ? snapshot(dir, prev?.previous ?? "") : check(source);
     const highest = checkVersions(data, current, prev?.highest, source === undefined);
     if (isDeepStrictEqual(data, current)) return;

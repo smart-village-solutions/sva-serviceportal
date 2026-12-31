@@ -60,7 +60,7 @@ async function sitemap({ view, origin, connect }: Context) {
     if (rows.length) add({ page: "az" });
     for (const { id, name } of rows) add({ service: id }, name);
   }
-  if (urls.size > 50000) throw Error("Sitemap zu groß");
+  if (urls.size > 50000) throw new Error("Sitemap zu groß");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...urls].map(xml).join("\n")}\n</urlset>`;
 }
 const cache = new Map<string, { until: number; body: Promise<string> }>();

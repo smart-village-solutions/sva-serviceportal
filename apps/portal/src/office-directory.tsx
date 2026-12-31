@@ -6,7 +6,7 @@ import { Go, usePortal } from "./navigation";
 import type { Params, Result } from "./research";
 import "./office-directory.css";
 
-function OfficeAlphabet({ letters }: { letters: string[] }) {
+function OfficeAlphabet({ letters }: Readonly<{ letters: string[] }>) {
   const { t, params } = usePortal();
   return (
     <section className="info stack">
@@ -35,7 +35,7 @@ function OfficeAlphabet({ letters }: { letters: string[] }) {
   );
 }
 
-function Pages({ offset, total }: { offset: number; total: number }) {
+function Pages({ offset, total }: Readonly<{ offset: number; total: number }>) {
   const { t, params } = usePortal();
   if (total <= 20) return null;
   const target = (start: number) => ({

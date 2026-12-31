@@ -99,7 +99,11 @@ export async function readTopics(bus: Bus, area: string, root: string, topic?: s
   const children = childrenOf(data, root, selected.id);
   if (!children) return [];
   const items = selected.publicServiceTypes.flatMap(({ id }) => data.local.get(id) ?? []);
-  const list = await directoryPage(async () => ({ items, total: items.length }), undefined, offset);
+  const list = await directoryPage(
+    () => Promise.resolve({ items, total: items.length }),
+    undefined,
+    offset,
+  );
   return [
     {
       ...entry(selected),
