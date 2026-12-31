@@ -5,7 +5,6 @@ import "@kern-ux/native/dist/fonts/fira-sans.css";
 import "@fontsource/lato/latin-400.css";
 import "@fontsource/lato/latin-700.css";
 import "@fontsource/lato/latin-900.css";
-import "maplibre-gl/dist/maplibre-gl.css";
 import "../style.css";
 export const Route = createRootRoute({
   head: () => ({

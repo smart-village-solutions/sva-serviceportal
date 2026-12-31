@@ -4,6 +4,7 @@ Die [EUPL-1.2](LICENSE) gilt für den eigenen Projektcode. Prüfe bei Weitergabe
 
 | Bestandteil | Herkunft und Hinweise |
 | --- | --- |
+| Auslieferung | [Sharp](https://github.com/lovell/sharp) (Apache-2.0) mit libvips für WebP und [Negotiator](https://github.com/jshttp/negotiator) (MIT) für HTTP-Inhaltskodierung. |
 | Anmeldung | [openid-client](https://github.com/panva/openid-client), MIT. Die gepflegte serverseitige Bibliothek übernimmt Discovery, Codeaustausch und Prüfung signierter ID-Token. |
 | Oberfläche | KERN UX Native, [EUPL-1.2](apps/portal/public/EUPL-1.2.txt). Die Abhängigkeit enthält weitere Bestandteile wie [Fira Sans](apps/portal/public/Fira-LICENSE.txt). |
 | Schrift und Symbole | [Lato](apps/portal/public/Lato-LICENSE.txt) und [Lucide](apps/portal/public/Lucide-LICENSE.txt) |

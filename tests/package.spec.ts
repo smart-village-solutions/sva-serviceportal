@@ -182,6 +182,7 @@ async function checkReplacement(
   expect(tracking[0]).not.toMatch(/ref|test|10547/);
   await expect(page.locator('link[hreflang="en"]')).toHaveCount(0);
   expect((await request.get(url + media)).status()).toBe(404);
+  expect((await request.get(url + media?.replace(".png", "-800.webp"))).status()).toBe(404);
   expect(await page.content()).not.toMatch(/havelland|havel[.]png|rathenow/i);
   expect(await (await request.get(`${url}/sitemap.xml`)).text()).not.toContain("/de/karte/");
   stage(replacement, { ...city, domains: [] });

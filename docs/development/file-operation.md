@@ -83,3 +83,9 @@ In `presentation.json` kann eine Kommune unter `neurabot` den Anzeigenamen und d
 Die Kennung wird im Browser sichtbar. Hier dürfen keine Zugangsdaten stehen. Beim Öffnen lädt das Portal die Chatansicht von `https://prod-chat-app.neurabot.neuraflow.de` ohne Referrer, Suchtext oder Ortsangabe. Beim Schließen entfernt es die Ansicht. Der Anbieter verwaltet die Unterhaltung. Die Mikrofonfreigabe bleibt im Portal deaktiviert. Für einen separaten Aufruf gibt es einen Link im Dialog.
 
 Vor Freigabe den richtigen Assistenten und die Datenschutzhinweise prüfen. Zum Abschalten das Feld entfernen. Änderungen mit höherer Inhaltsversion prüfen und aktivieren. Vorhandene Pakete ohne dieses Feld bleiben unverändert nutzbar.
+
+## Übertragung der Startseite
+
+Als Titelbild weiterhin ein geprüftes PNG liefern. Die Anwendung erzeugt bei Bedarf WebP mit 480, 800, 1120 oder 1792 Pixeln Zielbreite und Qualität 85. Kleinere Originale werden nicht vergrößert. Die erzeugten Varianten liegen nur im Prozessspeicher. Logo und Wappen bleiben im Originalformat.
+
+Für eine Messung die Node-Laufzeit verwenden. Mit und ohne Gzip auf der Startseite und bei CSS und JavaScript prüfen, ob der Inhalt gleich bleibt. Pro HTML-Aufruf ändert sich die CSP-Nonce. Ein vorgeschalteter Proxy muss Accept-Encoding weiterreichen und Vary erhalten. In einem frischen Browserprofil Desktop und Mobil getrennt messen. Prüfen, dass nur eine Titelbilddatei übertragen wird und die Straßenkartenstile erst bei Bedarf laden.

@@ -4,8 +4,9 @@ import { extname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-
 import { parseEnv } from "node:util";
+import { createGzip, gzipSync } from "node:zlib";
+import Negotiator from "negotiator";
 
 const {
   PORTAL_STATE_DIR,
@@ -21,6 +22,7 @@ const mime = {
   ".js": "text/javascript",
   ".woff2": "font/woff2",
   ".woff": "font/woff",
+  ".ico": "image/x-icon",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".txt": "text/plain",
@@ -33,10 +35,15 @@ function indexFiles(client) {
     if (type && (path !== "beispiel.html" || BUS_DATA_MODE === "fixture"))
       files.set(`/${path}`, {
         filename: join(client, path),
+        gzip: /[.](css|js|svg)$/.test(path)
+          ? gzipSync(readFileSync(join(client, path)))
+          : undefined,
         type,
         immutable: path.startsWith("assets/"),
       });
   }
+  const marker = files.get("/images/location.svg");
+  if (marker && !files.has("/favicon.ico")) files.set("/favicon.ico", marker);
   return files;
 }
 let stopping = false;
@@ -84,11 +91,23 @@ function control(req, res) {
   );
 }
 
-function serveFile(res, { filename, type, immutable }) {
-  res.writeHead(200, {
+function negotiate(req, headers) {
+  headers.append("Vary", "Accept-Encoding");
+  if (new Negotiator(req).encoding(["gzip", "identity"]) !== "gzip") return false;
+  headers.set("Content-Encoding", "gzip");
+  headers.delete("Content-Length");
+  return true;
+}
+
+function serveFile(req, res, { filename, type, immutable, gzip }) {
+  const headers = new Headers({
     "content-type": type,
     "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
   });
+  const compressed = gzip && negotiate(req, headers);
+  res.writeHead(200, Object.fromEntries(headers));
+  if (req.method === "HEAD") return res.end();
+  if (compressed) return res.end(gzip);
   return pipeline(createReadStream(filename), res);
 }
 function requestError(host, path) {
@@ -108,7 +127,7 @@ async function serve(req, res, files, app) {
   if (["/readyz", "/healthz", "/metrics"].includes(url.pathname)) return reply(res, 404);
   if (!["GET", "HEAD", "POST"].includes(req.method)) return reply(res, 405);
   const file = files.get(url.pathname);
-  if (file) return serveFile(res, file);
+  if (file) return serveFile(req, res, file);
   return forward(req, res, url, app);
 }
 function forwardedHeaders(input) {
@@ -121,6 +140,17 @@ function forwardedHeaders(input) {
       headers.set(name, value);
   return headers;
 }
+function publicDocument(req, url, result) {
+  return (
+    ["GET", "HEAD"].includes(req.method) &&
+    result.status === 200 &&
+    !url.pathname.startsWith("/auth/") &&
+    !result.headers.has("set-cookie") &&
+    !result.headers.has("content-encoding") &&
+    result.headers.get("content-type")?.startsWith("text/html")
+  );
+}
+
 async function forward(req, res, url, app) {
   const abort = new AbortController();
   res.once("close", () => abort.abort());
@@ -137,9 +167,13 @@ async function forward(req, res, url, app) {
     signal: abort.signal,
   });
   const result = await app.fetch(request);
-  res.writeHead(result.status, Object.fromEntries(result.headers));
-  if (result.body && req.method !== "HEAD") await pipeline(Readable.fromWeb(result.body), res);
-  else res.end();
+  const outgoing = new Headers(result.headers);
+  const compress = publicDocument(req, url, result) && negotiate(req, outgoing);
+  res.writeHead(result.status, Object.fromEntries(outgoing));
+  if (!result.body || req.method === "HEAD") return res.end();
+  const stream = Readable.fromWeb(result.body);
+  if (compress) await pipeline(stream, createGzip(), res);
+  else await pipeline(stream, res);
 }
 function listener(handle) {
   return createServer({ requestTimeout: 30000, headersTimeout: 10000 }, async (req, res) => {

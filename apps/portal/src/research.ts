@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import { type Page, type Params, schema } from "./search-params";
+import { z } from "./validation";
 
 let recent: { id: string; text: string; pages: Map<string, Map<number, string[]>> } | undefined;
 export function remember(text: string) {
