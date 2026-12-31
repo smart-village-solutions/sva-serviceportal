@@ -1,4 +1,5 @@
-import { BusError, configuredBus } from "../packages/bus/src/index.server.ts";
+import { configuredBus } from "../packages/bus/src/config.server.ts";
+import { BusError } from "../packages/bus/src/transport.server.ts";
 
 const bus = configuredBus({ ...process.env, BUS_DATA_MODE: "live" });
 const area = "10577",

@@ -1,9 +1,8 @@
-import type { configuredBus } from "@sva/bus/server";
+import type { BusClient as Bus } from "@sva/bus/client.server";
 import { cacheDefaults } from "@sva/portal-config/server";
 import type { CacheEvent } from "./monitoring.server";
 import { ReadCache } from "./read-cache.server";
 
-type Bus = ReturnType<typeof configuredBus>;
 const scopes = new WeakMap<object, ReadCache>();
 export function concurrentReads(
   bus: Bus,

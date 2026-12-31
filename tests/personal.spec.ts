@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import type { Profile } from "../apps/portal/src/preferences";
 import { chooseLocation } from "./location";
 
@@ -21,18 +21,8 @@ test("Gäste sehen den Nutzen auf der Startseite und direkt bei einer Leistung",
   await expect(page.locator("main form[action='/auth/login']")).toBeVisible();
   await expect(page.locator(".personal-body")).toHaveCount(0);
 });
-test("Merkliste, Gemeinde und Anzeige bleiben nach dem nächsten Einstieg erhalten", async ({
-  page,
-}) => {
-  let profile: Profile = { items: [] };
-  await page.route("**/auth/profile", async (route) => {
-    const req = route.request();
-    if (req.method() === "POST") {
-      expect(req.headers()["x-portal-profile"]).toBe("fixture");
-      profile = req.postDataJSON().profile;
-    }
-    await route.fulfill({ json: { profile, version: "", binding: "fixture", remaining: 100000 } });
-  });
+
+async function bookmarkService(page: Page) {
   await page.goto(`${base}/?service=101688305&area=10577`);
   await page.getByRole("button", { name: "Leistung merken" }).click();
   await expect(page.getByRole("button", { name: "Gemerkt", pressed: true })).toBeVisible();
@@ -59,6 +49,23 @@ test("Merkliste, Gemeinde und Anzeige bleiben nach dem nächsten Einstieg erhalt
   await expect(page.getByRole("button", { name: "Leistung merken", pressed: false })).toBeVisible();
   await page.getByRole("button", { name: "Leistung merken" }).click();
   await expect(page.getByRole("button", { name: "Gemerkt", pressed: true })).toBeVisible();
+
+  return account;
+}
+test("Merkliste, Gemeinde und Anzeige bleiben nach dem nächsten Einstieg erhalten", async ({
+  page,
+}) => {
+  let profile: Profile = { items: [] };
+  await page.route("**/auth/profile", async (route) => {
+    const req = route.request();
+    if (req.method() === "POST") {
+      expect(req.headers()["x-portal-profile"]).toBe("fixture");
+      profile = req.postDataJSON().profile;
+    }
+    await route.fulfill({ json: { profile, version: "", binding: "fixture", remaining: 100000 } });
+  });
+
+  const account = await bookmarkService(page);
   await page.goto(`${base}/?page=behoerden&area=10577`);
   await page.locator(".office-list a").first().click();
   await page.getByRole("button", { name: "Behörde merken" }).click();

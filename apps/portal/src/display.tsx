@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useState } from "react";
 import type { z } from "zod";
-import { usePortal } from "./navigation";
 import { usePersonal } from "./personal";
+import { usePortalSettings } from "./portal-settings";
 import { preferences } from "./preferences";
 
 type Preferences = z.infer<typeof preferences>;
@@ -30,7 +30,7 @@ function useSystem(query: string) {
   return active;
 }
 export function useDisplay() {
-  const { view } = usePortal();
+  const { view } = usePortalSettings();
   const { snapshot, active } = usePersonal();
   const [local, setLocal] = useState<Preferences>(defaults);
   const [temporary, setTemporary] = useState<{ owner: string; choice: Preferences }>();
@@ -82,6 +82,50 @@ export function useDisplay() {
   };
 }
 
+function DisplaySettings({ display }: Readonly<{ display: ReturnType<typeof useDisplay> }>) {
+  const { t, view } = usePortalSettings();
+  const settings = [
+    ["contrast", t("Kontrast erhöhen", "Increase contrast")],
+    ["dark", t("Dunkelmodus", "Dark mode")],
+    ["links", t("Links unterstreichen", "Underline links")],
+    ["motion", t("Bewegungen reduzieren", "Reduce motion")],
+  ] as const;
+  return (
+    <>
+      {" "}
+      <fieldset>
+        <legend>{t("Schriftgröße", "Text size")}</legend>
+        <div className="sizes">
+          {(["100", "125", "150"] as const).map((size) => (
+            <label key={size}>
+              <input
+                type="radio"
+                name="scale"
+                checked={display.size === size}
+                onChange={() => display.update({ size })}
+              />
+              <span>{size} %</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div>
+        {settings
+          .filter(([name]) => name !== "dark" || view.presentation.features.theme)
+          .map(([name, label]) => (
+            <label className="display-row" key={name}>
+              {label}
+              <input
+                type="checkbox"
+                checked={display[name]}
+                onChange={(event) => display.update({ [name]: event.currentTarget.checked })}
+              />
+            </label>
+          ))}
+      </div>
+    </>
+  );
+}
 export function DisplayDialog({
   dialog,
   display,
@@ -89,14 +133,9 @@ export function DisplayDialog({
   dialog: RefObject<HTMLDialogElement | null>;
   display: ReturnType<typeof useDisplay>;
 }>) {
-  const { t, view } = usePortal();
+  const { t } = usePortalSettings();
   const { snapshot, save, saving, error, notice } = usePersonal();
-  const settings = [
-    ["contrast", t("Kontrast erhöhen", "Increase contrast")],
-    ["dark", t("Dunkelmodus", "Dark mode")],
-    ["links", t("Links unterstreichen", "Underline links")],
-    ["motion", t("Bewegungen reduzieren", "Reduce motion")],
-  ] as const;
+
   return (
     <dialog ref={dialog} className="display-dialog" aria-labelledby="display-heading">
       <div className="stack">
@@ -111,36 +150,8 @@ export function DisplayDialog({
             <span aria-hidden="true">×</span>
           </button>
         </div>
-        <fieldset>
-          <legend>{t("Schriftgröße", "Text size")}</legend>
-          <div className="sizes">
-            {(["100", "125", "150"] as const).map((size) => (
-              <label key={size}>
-                <input
-                  type="radio"
-                  name="scale"
-                  checked={display.size === size}
-                  onChange={() => display.update({ size })}
-                />
-                <span>{size} %</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <div>
-          {settings
-            .filter(([name]) => name !== "dark" || view.presentation.features.theme)
-            .map(([name, label]) => (
-              <label className="display-row" key={name}>
-                {label}
-                <input
-                  type="checkbox"
-                  checked={display[name]}
-                  onChange={(event) => display.update({ [name]: event.currentTarget.checked })}
-                />
-              </label>
-            ))}
-        </div>
+
+        <DisplaySettings display={display} />
         {snapshot && (
           <>
             <button

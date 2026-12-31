@@ -1,5 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
+async function installClipboard(page: Page) {
+  await page.addInitScript(() => {
+    let value = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (s: string) => {
+          value = s;
+        },
+        readText: async () => value,
+      },
+    });
+  });
+}
 test("Suchtext bleibt im ersten Tab und fehlt in Direktlink und neuer Sitzung", async ({
   page,
   browser,
@@ -15,17 +28,8 @@ test("Suchtext bleibt im ersten Tab und fehlt in Direktlink und neuer Sitzung", 
   page.on("console", (m) => {
     if (m.text().includes("probe-share-")) leaks.push("Konsole");
   });
-  await page.addInitScript(() => {
-    let value = "";
-    Object.defineProperty(navigator, "clipboard", {
-      value: {
-        writeText: async (s: string) => {
-          value = s;
-        },
-        readText: async () => value,
-      },
-    });
-  });
+
+  await installClipboard(page);
   await page.goto("/?area=10577");
   const input = page.getByLabel("Ihr Anliegen");
   await input.fill(error);

@@ -2,16 +2,10 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OfficeRows } from "./detail";
-import { Context, orderedAreas } from "./navigation";
-import {
-  loadPortal,
-  type Params,
-  type Result,
-  remember,
-  retryPart,
-  sameCatalogContext,
-  trackLetter,
-} from "./research";
+import { orderedAreas } from "./place-selector";
+import { Context } from "./portal-context";
+import type { Params, Result } from "./portal-result";
+import { loadPortal, remember, retryPart, sameCatalogContext, trackLetter } from "./research";
 import { Route } from "./routes/index";
 import { seoHead, statusOf } from "./seo";
 import { recordVisit } from "./statistics";

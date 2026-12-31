@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { BusObserver } from "@sva/bus/server";
+import type { BusObserver } from "@sva/bus/transport.server";
 import { actions } from "./usage";
 
 const limits = [0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, Infinity];

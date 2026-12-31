@@ -41,7 +41,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Go, usePortal } from "./navigation";
+import { Go } from "./navigation";
+import { usePageResult } from "./page-result";
 import { loadTopics } from "./research";
 import "./topics.css";
 
@@ -87,7 +88,7 @@ const symbols: [RegExp, typeof House][] = [
   [/wahl|politik|verwaltung/i, Landmark],
 ];
 export function TopicGrid({ items, page }: Readonly<{ items: Preview[Audience]; page: Audience }>) {
-  const { lang, t } = usePortal();
+  const { lang, t } = usePageResult();
   return (
     <ul className="topic-grid">
       {items.map((item) => {
@@ -127,9 +128,7 @@ export function TopicGrid({ items, page }: Readonly<{ items: Preview[Audience]; 
   );
 }
 
-export function TopicPreview() {
-  const { area, t } = usePortal();
-  const [audience, setAudience] = useState<Audience>("privat");
+function useTopicPreview(area: string) {
   const [loaded, setLoaded] = useState<{ area: string; value: Preview | null }>();
   const data = loaded?.area === area ? loaded.value : undefined;
   useEffect(() => {
@@ -143,6 +142,14 @@ export function TopicPreview() {
       });
     return () => controller.abort();
   }, [area]);
+
+  return data;
+}
+export function TopicPreview() {
+  const { area, t } = usePageResult();
+  const [audience, setAudience] = useState<Audience>("privat");
+
+  const data = useTopicPreview(area);
   const items = data?.[audience] ?? [];
   const residents = audience === "privat";
   return (

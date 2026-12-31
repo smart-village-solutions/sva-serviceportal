@@ -1,23 +1,17 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { Remember } from "./account";
-import { Button, changeArea, formText, orderedAreas, usePortal } from "./navigation";
+import { useAreaSelection } from "./area-selection";
+import { Button, changeArea, formText, orderedAreas } from "./place-selector";
 import { findAreas } from "./research";
 
 type Suggestions = Awaited<ReturnType<typeof findAreas>>;
 
-export function LocationDialog() {
-  const { area, params, view, t } = usePortal();
-  const navigate = useNavigate({ from: "/" });
-  const dialog = useRef<HTMLDialogElement>(null);
+function useAreaSearch() {
   const sequence = useRef(0);
   const [suggestions, setSuggestions] = useState<Suggestions>();
   const [pending, setPending] = useState(false);
-  const selected = area !== view.defaultAreaId && view.areas[area];
-  const title =
-    area === view.defaultAreaId
-      ? t("Ort wählen", "Choose location")
-      : t("Ort ändern", "Change location");
+
   function reset() {
     sequence.current++;
     setPending(false);
@@ -32,30 +26,94 @@ export function LocationDialog() {
     setPending(false);
     setSuggestions(next);
   }
+
+  return { suggestions, pending, reset, search };
+}
+function AreaSearch({
+  title,
+  search,
+  reset,
+}: Readonly<{ title: string; search: (q: string) => Promise<void>; reset: () => void }>) {
+  const { t } = useAreaSelection();
+  return (
+    <search aria-label={title}>
+      <form
+        className="town-search stack"
+        method="post"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void search(formText(e.currentTarget, "town").trim());
+        }}
+      >
+        <label htmlFor="town">
+          {t("Ort, Ortsteil oder Postleitzahl", "Town, district or postcode")}
+        </label>
+        <div>
+          <input
+            id="town"
+            name="town"
+            type="search"
+            autoComplete="off"
+            maxLength={120}
+            required
+            pattern=".*\S.*"
+            onChange={reset}
+          />
+          <Button>{t("Suchen", "Search")}</Button>
+        </div>
+      </form>
+    </search>
+  );
+}
+function PlaceButton({
+  selected,
+  title,
+  open,
+}: Readonly<{ selected: string | false | undefined; title: string; open: () => void }>) {
+  return (
+    <button
+      className={selected ? "place selected" : "place"}
+      type="button"
+      aria-haspopup="dialog"
+      onClick={open}
+    >
+      {selected ? (
+        <>
+          {selected}
+          <span className="sr">, {title}</span>
+        </>
+      ) : (
+        title
+      )}
+    </button>
+  );
+}
+export function LocationDialog() {
+  const { area, params, view, t } = useAreaSelection();
+  const navigate = useNavigate({ from: "/" });
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  const { suggestions, pending, reset, search } = useAreaSearch();
+  const selected = area !== view.defaultAreaId && view.areas[area];
+  const title =
+    area === view.defaultAreaId
+      ? t("Ort wählen", "Choose location")
+      : t("Ort ändern", "Change location");
+
   function choose(id: string) {
     dialog.current?.close();
     void navigate({ search: changeArea(params, id) });
   }
   return (
     <>
-      <button
-        className={selected ? "place selected" : "place"}
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => {
+      <PlaceButton
+        selected={selected}
+        title={title}
+        open={() => {
           dialog.current?.showModal();
           dialog.current?.querySelector("input")?.focus();
         }}
-      >
-        {selected ? (
-          <>
-            {selected}
-            <span className="sr">, {title}</span>
-          </>
-        ) : (
-          title
-        )}
-      </button>
+      />
       <dialog
         ref={dialog}
         aria-labelledby="location-title"
@@ -72,33 +130,8 @@ export function LocationDialog() {
             </button>
           </div>
           <Remember key={area} />
-          <search aria-label={title}>
-            <form
-              className="town-search stack"
-              method="post"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void search(formText(e.currentTarget, "town").trim());
-              }}
-            >
-              <label htmlFor="town">
-                {t("Ort, Ortsteil oder Postleitzahl", "Town, district or postcode")}
-              </label>
-              <div>
-                <input
-                  id="town"
-                  name="town"
-                  type="search"
-                  autoComplete="off"
-                  maxLength={120}
-                  required
-                  pattern=".*\S.*"
-                  onChange={reset}
-                />
-                <Button>{t("Suchen", "Search")}</Button>
-              </div>
-            </form>
-          </search>
+
+          <AreaSearch title={title} search={search} reset={reset} />
           {pending ? (
             <p>
               <output>{t("Orte werden gesucht…", "Searching…")}</output>
@@ -114,7 +147,7 @@ export function LocationDialog() {
 function SuggestionStatus({
   suggestions,
 }: Readonly<{ suggestions: NonNullable<Suggestions> | undefined }>) {
-  const { t } = usePortal();
+  const { t } = useAreaSelection();
   let message = t("Verfügbare Gebiete", "Available areas");
   if (suggestions) {
     message = suggestions.items.length
@@ -137,7 +170,7 @@ function SuggestionsList({
   suggestions: Suggestions | undefined;
   choose: (id: string) => void;
 }>) {
-  const { view, t } = usePortal();
+  const { view, t } = useAreaSelection();
   if (suggestions === null)
     return (
       <p role="alert">

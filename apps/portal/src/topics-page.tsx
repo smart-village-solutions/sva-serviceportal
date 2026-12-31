@@ -1,9 +1,11 @@
 import { BriefcaseBusiness, Users } from "lucide-react";
-import { Go, Rows, usePortal } from "./navigation";
+import { Go, Rows } from "./navigation";
+import { usePageResult } from "./page-result";
+import { Shortcut } from "./shortcuts";
 import { TopicGrid } from "./topic-grid";
 
 function TopicNavigation({ offset, total }: Readonly<{ offset: number; total: number }>) {
-  const { params, t } = usePortal();
+  const { params, t } = usePageResult();
   const link = (start: number) => ({
     page: params.page,
     topic: params.topic,
@@ -21,7 +23,7 @@ function TopicNavigation({ offset, total }: Readonly<{ offset: number; total: nu
 }
 
 export function TopicsPage() {
-  const { params, result, t } = usePortal();
+  const { params, result, t } = usePageResult();
   if (result.type !== "page") return null;
   const topic = result.topics[0];
   const page = params.page;
@@ -73,14 +75,14 @@ export function TopicsPage() {
             "Some services have no topic. You can also use the search or the alphabetical directory.",
           )}
         </p>
-        <Go to={{ page: "suche" }}>{t("Leistung suchen", "Find a service")}</Go>
+        <Shortcut page="suche" />
         <Go to={{ page: "az" }}>{t("Leistungen von A–Z", "Services A–Z")}</Go>
       </section>
     </>
   );
 }
 function TopicHeading({ title }: Readonly<{ title: string }>) {
-  const { params, result, t, lang } = usePortal();
+  const { params, result, t, lang } = usePageResult();
   if (result.type !== "page") return null;
   const topic = result.topics[0];
   const page = params.page;

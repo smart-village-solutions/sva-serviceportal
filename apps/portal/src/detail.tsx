@@ -14,9 +14,11 @@ import { Fragment, type ReactNode, useState } from "react";
 import { Remember } from "./account";
 import { Contents, OfficeMap, SectionIcon } from "./detail-guide";
 import { EmergencyNotice, Feedback } from "./feedback";
-import { Go, Rows, usePortal } from "./navigation";
-import { publicPath } from "./public-path";
-import { type Result, recall, retryPart } from "./research";
+import { Go, Rows } from "./navigation";
+import { usePageResource, usePageResult } from "./page-result";
+import type { DetailData } from "./portal-result";
+
+import { recall, retryPart } from "./research";
 import { Retry } from "./retry";
 import { StreetMap } from "./street-map";
 
@@ -29,7 +31,7 @@ function External({
   children: ReactNode;
   description?: string;
 }>) {
-  const { t } = usePortal();
+  const { t } = usePageResult();
   if (/^(mailto|tel):/i.test(href))
     return (
       <a href={href} aria-describedby={description}>
@@ -50,20 +52,17 @@ function External({
   );
 }
 function Share() {
-  const { params, area, t, result } = usePortal();
+  const { t } = usePageResult();
+  const resource = usePageResource();
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   async function share() {
-    if (result.type !== "detail") return;
-    const target = new URL(
-      publicPath(result.view, { area, service: result.id, lang: params.lang }, result.name),
-      result.origin,
-    );
+    if (resource?.kind !== "service") return;
     try {
-      await navigator.clipboard.writeText(target.href);
+      await navigator.clipboard.writeText(resource.url);
       setCopied(true);
     } catch {
-      setUrl(target.href);
+      setUrl(resource.url);
     }
   }
   return (
@@ -84,11 +83,12 @@ function Share() {
     </div>
   );
 }
-type DetailData = Extract<Result, { type: "detail" }>;
+
 function Office({ initial }: Readonly<{ initial: DetailData["officePart"] }>) {
   const [part, setPart] = useState(initial);
   const [attempt, setAttempt] = useState(0);
-  const { result, t, area, view } = usePortal();
+  const { result, t, area } = usePageResult();
+  const { view } = result;
   if (result.type !== "detail") return null;
   if (view.presentation.features.location && area === view.defaultAreaId)
     return (
@@ -130,7 +130,7 @@ function OfficeHelp({
   help,
   retry,
 }: Readonly<{ help: DetailData["officePart"]["help"]; retry: ReactNode }>) {
-  const { t } = usePortal();
+  const { t } = usePageResult();
   return (
     <>
       <p>
@@ -198,7 +198,7 @@ function standaloneWebsite(o: OfficeData) {
   return site.url;
 }
 function OfficeContact({ office: o }: Readonly<{ office: OfficeData }>) {
-  const { t } = usePortal();
+  const { t } = usePageResult();
   function contactLabel(type: string) {
     if (type === "WWW") return [Globe, "Website"] as const;
     if (type === "Mail") return [Mail, t("E-Mail", "Email")] as const;
@@ -249,7 +249,7 @@ function OfficeContact({ office: o }: Readonly<{ office: OfficeData }>) {
   );
 }
 function OfficeLocation({ office: o }: Readonly<{ office: OfficeData }>) {
-  const { result } = usePortal();
+  const { result } = usePageResult();
   return (
     <>
       {o.addresses.map((a) => (
@@ -288,7 +288,7 @@ function OfficeLocation({ office: o }: Readonly<{ office: OfficeData }>) {
   );
 }
 function OfficeRow({ office: o }: Readonly<{ office: OfficeData }>) {
-  const { t } = usePortal();
+  const { t } = usePageResult();
   const website = standaloneWebsite(o);
   if (website) {
     return (
@@ -320,7 +320,7 @@ export function OfficeRows({ offices }: { offices: OfficeData[] }) {
 function People({
   people,
 }: Readonly<{ people: DetailData["officePart"]["offices"][number]["people"] }>) {
-  const { t } = usePortal();
+  const { t } = usePageResult();
   if (!people.length) return null;
   return (
     <div className="office-contact stack">
@@ -342,7 +342,7 @@ function People({
   );
 }
 function Actions() {
-  const { result, t } = usePortal();
+  const { result, t } = usePageResult();
   if (result.type !== "detail" || (!result.actions.length && !result.unavailableLink)) return null;
   return (
     <section className="stack online-services">
@@ -390,7 +390,7 @@ function Actions() {
   );
 }
 function RelatedServices() {
-  const { result, t } = usePortal();
+  const { result, t } = usePageResult();
   if (result.type !== "detail" || !result.related.length) return null;
   return (
     <section className="stack" aria-labelledby="related-heading">
@@ -403,7 +403,7 @@ function RelatedServices() {
   );
 }
 function SourceHint() {
-  const { result, t } = usePortal();
+  const { result, t } = usePageResult();
   if (result.type !== "detail" || !result.sections.some((s) => s.localArea)) return null;
   return (
     <small className="example">
@@ -418,7 +418,7 @@ function ServiceIntro({
   result,
   hasSections,
 }: Readonly<{ result: DetailData; hasSections: boolean }>) {
-  const { area, params, t } = usePortal();
+  const { area, params, t } = usePageResult();
   return (
     <div className="stack service-intro">
       <div className="service-heading">
@@ -453,7 +453,7 @@ function ServiceMetadata({
   result,
   metadata,
 }: Readonly<{ result: DetailData; metadata: ServiceSection[] }>) {
-  const { t } = usePortal();
+  const { t } = usePageResult();
   return (
     <div className="service-meta stack">
       {metadata.length > 0 && (
@@ -480,7 +480,7 @@ function ServiceMetadata({
   );
 }
 function ReturnLink() {
-  const { params, t } = usePortal();
+  const { params, t } = usePageResult();
   if (params.page === "az")
     return (
       <Go to={{ page: "az", letter: params.letter, offset: params.offset }}>
@@ -501,8 +501,21 @@ function ReturnLink() {
     </Go>
   );
 }
+
+function ResponsibleOffice({ result }: Readonly<{ result: DetailData }>) {
+  const { t, area } = usePageResult();
+  return (
+    <section className="stack info" id="stelle" aria-labelledby="office-heading" tabIndex={-1}>
+      <h2 className="with-icon" id="office-heading">
+        <Landmark aria-hidden="true" />
+        {t("Zuständige Stelle", "Responsible office")}
+      </h2>
+      <Office key={[result.id, area].join("-")} initial={result.officePart} />
+    </section>
+  );
+}
 export function Detail() {
-  const { result, t, area, params } = usePortal();
+  const { result, t, area, params } = usePageResult();
   if (result.type !== "detail") return null;
   const metadata = result.sections.filter(isMetadata);
   const sections = result.sections
@@ -522,18 +535,8 @@ export function Detail() {
         <Contents sections={sections} relatedFirst={relatedFirst} />
         <div className="stack service-body">
           {relatedFirst && <RelatedServices />}
-          <section
-            className="stack info"
-            id="stelle"
-            aria-labelledby="office-heading"
-            tabIndex={-1}
-          >
-            <h2 className="with-icon" id="office-heading">
-              <Landmark aria-hidden="true" />
-              {t("Zuständige Stelle", "Responsible office")}
-            </h2>
-            <Office key={[result.id, area].join("-")} initial={result.officePart} />
-          </section>
+
+          <ResponsibleOffice result={result} />
           <Forms key={[result.id, area].join("-")} initial={result.formPart} />
           {sections.map((section) => (
             <section
@@ -608,7 +611,7 @@ function SectionParts({ parts }: { parts: ServiceSection["parts"] }): ReactNode 
 function Forms({ initial }: Readonly<{ initial: DetailData["formPart"] }>) {
   const [part, setPart] = useState(initial);
   const [attempt, setAttempt] = useState(0);
-  const { result, t } = usePortal();
+  const { result, t } = usePageResult();
   if (result.type !== "detail") return null;
   const { forms, failure } = part;
   if (failure)

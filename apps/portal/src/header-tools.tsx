@@ -1,6 +1,7 @@
 import { Account } from "./account";
 import { DisplayDialog, useDisplay } from "./display";
-import { Go, usePortal } from "./navigation";
+import { usePortalSettings } from "./portal-settings";
+import { LanguageLink } from "./shortcuts";
 
 const icons = {
   moon: "M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z",
@@ -27,25 +28,8 @@ function Icon({ name }: Readonly<{ name: keyof typeof icons }>) {
   );
 }
 
-function LanguageLink() {
-  const { params, t } = usePortal();
-  const language = t("English", "Deutsch");
-  return (
-    <Go
-      to={{
-        ...params,
-        offset: params.page === "suche" ? undefined : params.offset,
-        lang: params.lang ? undefined : "en",
-      }}
-      label={language}
-      title={language}
-    >
-      <Icon name="globe" />
-    </Go>
-  );
-}
 export function HeaderTools() {
-  const { t, displayDialog: dialog, view } = usePortal();
+  const { t, displayDialog: dialog, view } = usePortalSettings();
 
   const display = useDisplay();
   const accessibility = t("Barrierefreiheit", "Accessibility");
@@ -76,7 +60,11 @@ export function HeaderTools() {
         >
           <Icon name="access" />
         </button>
-        {view.presentation.languages.includes("en") && <LanguageLink />}
+        {view.presentation.languages.includes("en") && (
+          <LanguageLink>
+            <Icon name="globe" />
+          </LanguageLink>
+        )}
         <Account />
       </div>
       <DisplayDialog dialog={dialog} display={display} />

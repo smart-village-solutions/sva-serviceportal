@@ -3,7 +3,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./server": "./src/index.server.ts"
+    "./server": "./src/index.server.ts",
+    "./client.server": "./src/client.server.ts",
+    "./transport.server": "./src/transport.server.ts",
+    "./pages": "./src/pages.ts",
+    "./detail": "./src/detail.ts",
+    "./service-targets": "./src/service-targets.ts"
   },
   "dependencies": {
     "parse5": "^8.1.1",

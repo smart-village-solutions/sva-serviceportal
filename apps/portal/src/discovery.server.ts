@@ -1,7 +1,7 @@
-import { collectPages } from "@sva/bus/server";
+import { collectPages } from "@sva/bus/pages";
 import { publicPath } from "./public-path";
 import type { portalContext } from "./registry.server";
-import type { Params } from "./research";
+import type { Params } from "./search-params";
 
 type Context = ReturnType<typeof portalContext>;
 export function robots(ctx: Pick<Context, "origin" | "indexable" | "discovery">) {

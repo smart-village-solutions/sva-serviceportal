@@ -1,49 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { type Page, type Params, schema } from "./search-params";
 
-const pages = [
-  "start",
-  "suche",
-  "az",
-  "karte",
-  "orte",
-  "behoerden",
-  "hilfe",
-  "konto",
-  "privat",
-  "unternehmen",
-  "impressum",
-  "datenschutz",
-  "barrierefreiheit",
-] as const;
-export type Page = (typeof pages)[number];
-const optionalId = z
-  .string()
-  .regex(/^\d{1,20}$/)
-  .optional()
-  .catch(undefined);
-const schema = z.object({
-  publicPath: z.string().max(300).optional().catch(undefined),
-  area: z.string().max(20).optional().catch(""),
-  office: optionalId,
-  topic: optionalId,
-  service: optionalId,
-  page: z.enum(pages).optional().catch(undefined),
-  lang: z.literal("en").optional().catch(undefined),
-  letter: z
-    .string()
-    .regex(/^[A-Z]$/)
-    .optional()
-    .catch(undefined),
-  offset: z
-    .string()
-    .regex(/^[1-9]\d{0,5}$/)
-    .optional()
-    .catch(undefined),
-  ref: z.string().uuid().optional().catch(undefined),
-});
-export type Params = z.infer<typeof schema>;
-export const parseSearch = (values: Record<string, unknown>) => schema.parse(values);
 let recent: { id: string; text: string; pages: Map<string, Map<number, string[]>> } | undefined;
 export function remember(text: string) {
   recent = { id: crypto.randomUUID(), text, pages: new Map() };
@@ -229,7 +187,7 @@ export type Result = Awaited<ReturnType<typeof queryPortal>>;
 
 async function readCatalog(bus: Bus, area: string, params: Params) {
   const { page } = params;
-  const { directoryPage } = await import("@sva/bus/server");
+  const { directoryPage } = await import("@sva/bus/pages");
 
   const catalog =
     page === "az"

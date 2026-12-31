@@ -4,9 +4,12 @@ import { AccountPage, Benefits } from "./account";
 import { Detail } from "./detail";
 import { Directory, LocalHint } from "./directory";
 import { MapPage } from "./map-page";
-import { Button, formText, Go, PlaceSelector, Rows, usePortal } from "./navigation";
+import { Go, Rows } from "./navigation";
+import { Button, formText, PlaceSelector } from "./place-selector";
+import { usePortal } from "./portal-context";
 import { findInitials, recall, remember } from "./research";
 import { Retry } from "./retry";
+import { Shortcut } from "./shortcuts";
 import { TopicPreview } from "./topic-grid";
 
 function Suggestions({ text }: Readonly<{ text: string }>) {
@@ -103,9 +106,7 @@ function LocalSupport() {
           {t("Behörden und Einrichtungen", "Offices and institutions")}
         </Go>
       )}
-      {visible("help") && (
-        <Go to={{ page: "hilfe" }}>{t("Hilfe und Kontakt", "Help and contact")}</Go>
-      )}
+      {visible("help") && <Shortcut page="hilfe" />}
     </section>
   );
 }

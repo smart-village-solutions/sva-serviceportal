@@ -1,7 +1,7 @@
-import { usePortal } from "./navigation";
+import { usePortalSettings } from "./portal-settings";
 
 export function MapCredit() {
-  const { t, view } = usePortal();
+  const { t, view } = usePortalSettings();
   const credit = view.geography.geometry?.credit;
   if (!credit) return null;
   return (

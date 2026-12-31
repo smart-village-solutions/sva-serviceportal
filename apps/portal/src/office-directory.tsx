@@ -2,12 +2,14 @@ import { Building2, MapPin } from "lucide-react";
 import { Remember } from "./account";
 import { OfficeRows } from "./detail";
 import { Feedback } from "./feedback";
-import { Go, usePortal } from "./navigation";
-import type { Params, Result } from "./research";
+import { Go } from "./navigation";
+import { usePageResult } from "./page-result";
+import type { PageResult, Params } from "./portal-result";
+import { Shortcut } from "./shortcuts";
 import "./office-directory.css";
 
 function OfficeAlphabet({ letters }: Readonly<{ letters: string[] }>) {
-  const { t, params } = usePortal();
+  const { t, params } = usePageResult();
   return (
     <section className="info stack">
       <nav aria-label={t("Behörden A–Z", "Offices A–Z")} className="letters">
@@ -36,7 +38,7 @@ function OfficeAlphabet({ letters }: Readonly<{ letters: string[] }>) {
 }
 
 function Pages({ offset, total }: Readonly<{ offset: number; total: number }>) {
-  const { t, params } = usePortal();
+  const { t, params } = usePageResult();
   if (total <= 20) return null;
   const target = (start: number) => ({
     page: "behoerden" as const,
@@ -58,7 +60,7 @@ function Pages({ offset, total }: Readonly<{ offset: number; total: number }>) {
 }
 
 export function OfficeDirectory() {
-  const { result, t, params, area } = usePortal();
+  const { result, t, params, area } = usePageResult();
   if (result.type !== "page" || !result.officeDirectory) return null;
   const { officeDetail, officeMissing, officeOffset } = result.officeDirectory;
   const title = t("Behörden und Einrichtungen", "Offices and institutions");
@@ -77,7 +79,7 @@ export function OfficeDirectory() {
             "These offices have a location in the selected area. Check the service description to find the office responsible for your request.",
           )}
         </p>
-        <Go to={{ page: "suche" }}>{t("Leistung suchen", "Find a service")}</Go>
+        <Shortcut page="suche" />
       </div>
       {officeDetail || officeMissing ? (
         <>
@@ -117,7 +119,7 @@ export function OfficeDirectory() {
     </>
   );
 }
-type PageResult = Extract<Result, { type: "page" }>;
+
 function OfficeList({
   directory,
   back,
@@ -125,7 +127,7 @@ function OfficeList({
   directory: NonNullable<PageResult["officeDirectory"]>;
   back: Params;
 }>) {
-  const { t, view, area } = usePortal();
+  const { t, view, area } = usePageResult();
   const { officeLetters, officeTotal, officeItems, officeOffset } = directory;
   return (
     <>

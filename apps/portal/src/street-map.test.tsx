@@ -12,8 +12,8 @@ let host: HTMLDivElement, root: Root;
 let intersect: (visible: boolean) => void, loaded: () => void, failed: () => void;
 let geography: { service: string; style: string; zoom: number };
 let lang: string, empty: boolean;
-vi.mock("./navigation", () => ({
-  usePortal: () => ({ view: { geography }, lang, t: (de: string) => de }),
+vi.mock("./portal-settings", () => ({
+  usePortalSettings: () => ({ view: { geography }, lang, t: (de: string) => de }),
 }));
 vi.mock("maplibre-gl", () => ({
   setWorkerUrl: vi.fn(),

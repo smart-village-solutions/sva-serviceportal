@@ -7,22 +7,30 @@ import { ListAccess } from "./list-access";
 import { TopicPreview } from "./topic-grid";
 
 const mocks = vi.hoisted(() => ({ topics: vi.fn(), access: vi.fn(), area: "1", chat: false }));
-vi.mock("./research", () => ({ loadTopics: mocks.topics, loadAccess: mocks.access }));
-vi.mock("./navigation", () => ({
+vi.mock("./research", () => ({
+  availablePage: () => true,
+  loadTopics: mocks.topics,
+  loadAccess: mocks.access,
+}));
+vi.mock("./portal-context", () => ({
   usePortal: () => ({
     lang: "de",
     area: mocks.area,
+    params: { area: mocks.area },
+    result: { view: { areas: { [mocks.area]: "Ort" } } },
     t: (de: string) => de,
     view: { presentation: { neurabot: mocks.chat ? { name: "Theo", id: "demo" } : undefined } },
   }),
-  Go: ({
+}));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
     children,
-    description,
-    to,
+    "aria-describedby": description,
+    search: to,
   }: {
     children: ReactNode;
-    description?: string;
-    to: { page: string; topic?: string };
+    "aria-describedby"?: string;
+    search: { page: string; topic?: string };
   }) => (
     <a aria-describedby={description} href={`/${to.page}/${to.topic ?? ""}`}>
       {children}

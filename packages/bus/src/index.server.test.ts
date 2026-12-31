@@ -40,6 +40,8 @@ describe("BUS server boundary", () => {
     await expect(createBus(params, fetcher).service("../x", "1")).rejects.toThrow("invalid-input");
     expect(fetcher).not.toHaveBeenCalled();
   });
+});
+describe("BUS fixture and response fields", () => {
   it("uses synthetic data without transport and keeps area boundaries", async () => {
     const fetcher = vi.fn(json(empty));
     const bus = createBus({ mode: "fixture" }, fetcher);
@@ -80,6 +82,8 @@ describe("BUS server boundary", () => {
       retryAfterSeconds: status === 429 ? 17 : undefined,
     });
   });
+});
+describe("BUS transport failures", () => {
   it("does not leak transport errors", async () => {
     const bus = createBus(params, async () => {
       throw new Error(params.key);

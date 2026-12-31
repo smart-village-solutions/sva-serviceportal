@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { officeView } from "@sva/bus/server";
+import { officeView } from "@sva/bus/detail";
 import { expect, test, vi } from "vitest";
 import { blockedTargets } from "./blocked-targets.server";
 import { withOfficeMap } from "./registry.server";

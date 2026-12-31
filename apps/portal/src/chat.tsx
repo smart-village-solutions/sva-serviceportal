@@ -1,10 +1,26 @@
 import { MessageCircle, X } from "lucide-react";
 import { useRef, useState } from "react";
-import { usePortal } from "./navigation";
+import { usePortalSettings } from "./portal-settings";
 import "./chat.css";
 
+function ChatNotice({ url }: Readonly<{ url: string }>) {
+  const { t } = usePortalSettings();
+  return (
+    <div className="chat-note">
+      <span>
+        {t(
+          "KI-Chat von neuraflow. Bitte keine persönlichen Daten eingeben.",
+          "AI chat by neuraflow. Please do not enter personal data.",
+        )}
+      </span>
+      <a href={url} target="_blank" rel="noopener noreferrer">
+        {t("Chat in neuem Tab öffnen", "Open chat in new tab")} ↗
+      </a>
+    </div>
+  );
+}
 export function Chat() {
-  const { view, t } = usePortal();
+  const { view, t } = usePortalSettings();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const chat = view.presentation.neurabot;
@@ -52,17 +68,8 @@ export function Chat() {
             sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
           />
         )}
-        <div className="chat-note">
-          <span>
-            {t(
-              "KI-Chat von neuraflow. Bitte keine persönlichen Daten eingeben.",
-              "AI chat by neuraflow. Please do not enter personal data.",
-            )}
-          </span>
-          <a href={url} target="_blank" rel="noopener noreferrer">
-            {t("Chat in neuem Tab öffnen", "Open chat in new tab")} ↗
-          </a>
-        </div>
+
+        <ChatNotice url={url} />
       </dialog>
     </>
   );

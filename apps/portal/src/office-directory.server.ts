@@ -1,4 +1,5 @@
-import { collectPages, directoryInitial as initial, officeView } from "@sva/bus/server";
+import { officeView } from "@sva/bus/detail";
+import { collectPages, directoryInitial as initial } from "@sva/bus/pages";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { requestPortal, resolvePortal, withOfficeMap } from "./registry.server";
 

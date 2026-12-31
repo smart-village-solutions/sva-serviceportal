@@ -11,7 +11,7 @@ import {
 import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseEnv } from "node:util";
-import { configuredBus } from "../packages/bus/src/index.server.ts";
+import { configuredBus } from "../packages/bus/src/config.server.ts";
 import { compareCase, message } from "../packages/bus/src/reference.ts";
 import reference from "./bus-reference.json" with { type: "json" };
 import { comparePublishedAreas } from "./sync-areas.ts";

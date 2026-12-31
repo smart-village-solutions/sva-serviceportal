@@ -1,35 +1,10 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { createContext, type ReactNode, useContext } from "react";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { ListAccess } from "./list-access";
+import { usePageResult } from "./page-result";
+import type { Params } from "./portal-result";
 import { publicPath } from "./public-path";
-import { availablePage, type Params, type Result } from "./research";
-
-type PageState = {
-  displayDialog: React.RefObject<HTMLDialogElement | null>;
-  params: Params;
-  result: Result;
-};
-export const Context = createContext<PageState | null>(null);
-export function usePortal() {
-  const state = useContext(Context);
-  if (!state) throw new Error("Portal fehlt");
-  const { params, result } = state;
-  const lang: "de" | "en" = params.lang ?? "de";
-  const t = (de: string, en: string) => (lang === "en" ? en : de);
-  return { ...state, t, lang, view: result.view, area: result.area };
-}
-export function formText(form: HTMLFormElement, key: string) {
-  const field = new FormData(form).get(key);
-  return typeof field === "string" ? field : "";
-}
-export function orderedAreas(view: Result["view"]) {
-  return Object.entries(view.areas).sort(([a, x], [b, y]) => {
-    if (a === b) return 0;
-    if (a === view.defaultAreaId) return -1;
-    if (b === view.defaultAreaId) return 1;
-    return x.localeCompare(y, "de");
-  });
-}
+import { availablePage } from "./research";
 export function Go({
   to = {},
   children,
@@ -45,7 +20,7 @@ export function Go({
   description?: string;
   title?: string;
 }>) {
-  const { params, result } = usePortal();
+  const { params, result } = usePageResult();
   if (!availablePage(result.view, to.page)) return null;
   const search: Params = {
     lang: params.lang,
@@ -67,71 +42,8 @@ export function Go({
     </Link>
   );
 }
-export function Button({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <button type="submit" className="kern-btn kern-btn--primary">
-      <span className="kern-label">{children}</span>
-    </button>
-  );
-}
-
-export function changeArea(params: Params, area: string): Params {
-  return {
-    ...params,
-    area,
-    office: undefined,
-    offset: undefined,
-    letter: params.page === "behoerden" ? undefined : params.letter,
-    publicPath: undefined,
-  };
-}
-export function PlaceSelector({ requiredLocal = false }: Readonly<{ requiredLocal?: boolean }>) {
-  const { area, result, view, t, params } = usePortal();
-  const navigate = useNavigate({ from: "/" });
-  const invalid = result.type === "invalid-area" || requiredLocal;
-  const selector = (
-    <select
-      id="ort"
-      name="area"
-      aria-label={t("Ort", "Location")}
-      required
-      key={area}
-      defaultValue={invalid ? "" : area}
-    >
-      {invalid && (
-        <option disabled value="">
-          {t("Ort auswählen", "Select location")}
-        </option>
-      )}
-      {orderedAreas(view)
-        .filter(([id]) => !requiredLocal || id !== view.defaultAreaId)
-        .map(([v, s]) => (
-          <option key={v} value={v}>
-            {s}
-          </option>
-        ))}
-    </select>
-  );
-  return (
-    <form
-      className="picker"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void navigate({
-          search: changeArea(params, formText(e.currentTarget, "area")),
-        });
-      }}
-    >
-      <label htmlFor="ort">
-        {t("Ort", "Location")}
-        {selector}
-      </label>
-      <Button>{t("Ort übernehmen", "Use location")}</Button>
-    </form>
-  );
-}
 export function Rows({ items }: Readonly<{ items: readonly { id: string; name: string }[] }>) {
-  const { params, result, area, view, lang } = usePortal();
+  const { params, result, area, lang } = usePageResult();
   const topicPage = params.page === "privat" || params.page === "unternehmen";
   return (
     <ul
@@ -163,8 +75,8 @@ export function Rows({ items }: Readonly<{ items: readonly { id: string; name: s
           </Go>
           {(topicPage ||
             (result.type === "results" &&
-              area !== view.defaultAreaId &&
-              view.presentation.features.location)) && (
+              area !== result.view.defaultAreaId &&
+              result.view.presentation.features.location)) && (
             <ListAccess
               key={`${area}:${topicPage}`}
               topic={topicPage}

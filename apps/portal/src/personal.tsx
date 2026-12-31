@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { usePortal } from "./navigation";
+import { usePortalSettings } from "./portal-settings";
 import type { Profile, Snapshot } from "./preferences";
 import { publicPath } from "./public-path";
 
@@ -29,7 +29,7 @@ const Personal = createContext<State>({
 });
 export const usePersonal = () => useContext(Personal);
 
-function restoreStart(profile: Profile, view: ReturnType<typeof usePortal>["view"]) {
+function restoreStart(profile: Profile, view: ReturnType<typeof usePortalSettings>["view"]) {
   const { area, language } = profile;
   const start = location.pathname;
   if (
@@ -54,14 +54,100 @@ async function readSession(profiles: boolean): Promise<Snapshot | null | undefin
   if (!r.ok) throw new Error("Sitzung nicht verfügbar");
   return profiles ? await r.json() : undefined;
 }
-export function PersonalProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const { view, t } = usePortal();
+
+function watchSession(clear: () => void, refresh: () => Promise<void>, logout: () => void) {
+  function visibility() {
+    if (document.hidden) clear();
+    else void refresh();
+  }
+  function restore(event: PageTransitionEvent) {
+    if (event.persisted) void refresh();
+  }
+  const channel =
+    typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("portal-session");
+
+  if (channel) channel.onmessage = logout;
+  void refresh();
+  window.addEventListener("pagehide", clear);
+  window.addEventListener("pageshow", restore);
+  document.addEventListener("visibilitychange", visibility);
+  return () => {
+    channel?.close();
+    window.removeEventListener("pagehide", clear);
+    window.removeEventListener("pageshow", restore);
+    document.removeEventListener("visibilitychange", visibility);
+  };
+}
+function useSessionState() {
   const [active, setActive] = useState<boolean | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const sequence = useRef(0);
+
+  const updates = useMemo(
+    () => ({ sequence, setSnapshot, setActive, setSaving, setNotice, setError }),
+    [],
+  );
+  return { active, snapshot, saving, error, notice, updates };
+}
+type SessionState = ReturnType<typeof useSessionState>;
+type SessionUpdates = SessionState["updates"];
+function startSessionWatch(
+  { sequence, setSnapshot, setActive, setSaving, setNotice, setError }: SessionUpdates,
+  profiles: boolean,
+  failure: string,
+  onProfile: (profile: Profile) => void,
+) {
+  let timer: number | undefined;
+  function clear() {
+    sequence.current++;
+    window.clearTimeout(timer);
+    setSnapshot(undefined);
+    setActive(null);
+    setSaving(false);
+    setNotice("");
+    setError("");
+  }
+
+  function logout() {
+    clear();
+    setActive(false);
+  }
+  async function refresh() {
+    const ticket = ++sequence.current;
+    const here = location.href;
+    try {
+      const value = await readSession(profiles);
+      if (ticket !== sequence.current) return;
+      if (value === null) {
+        logout();
+        return;
+      }
+      setActive(true);
+      setSnapshot(value);
+      window.clearTimeout(timer);
+      if (value) timer = window.setTimeout(logout, Math.max(1, value.remaining));
+      if (value && here === location.href) onProfile(value.profile);
+    } catch {
+      if (ticket === sequence.current) {
+        clear();
+        setError(failure);
+      }
+    }
+  }
+
+  const stop = watchSession(clear, refresh, logout);
+  return () => {
+    sequence.current++;
+    window.clearTimeout(timer);
+    stop();
+  };
+}
+function useSessionRefresh(state: SessionState) {
+  const { view, t } = usePortalSettings();
+
   const initialView = useRef(view);
   const first = useRef(true);
   const enabled = view.login !== undefined;
@@ -72,79 +158,20 @@ export function PersonalProvider({ children }: Readonly<{ children: ReactNode }>
       "Personal data is unavailable. Please reload the page.",
     ),
   ).current;
+  const { updates } = state;
   useEffect(() => {
     if (!enabled) return;
-    let timer: number | undefined;
-    function clear() {
-      sequence.current++;
-      window.clearTimeout(timer);
-      setSnapshot(undefined);
-      setActive(null);
-      setSaving(false);
-      setNotice("");
-      setError("");
-    }
-    async function refresh() {
-      const ticket = ++sequence.current;
-      const here = location.href;
-      try {
-        const value = await readSession(profiles);
-        if (ticket !== sequence.current) return;
-        if (value === null) {
-          clear();
-          setActive(false);
-          return;
-        }
-        setActive(true);
-        setSnapshot(value);
-        window.clearTimeout(timer);
-        if (value)
-          timer = window.setTimeout(
-            () => {
-              clear();
-              setActive(false);
-            },
-            Math.max(1, value.remaining),
-          );
-        if (first.current && value && here === location.href) {
-          first.current = false;
-          restoreStart(value.profile, initialView.current);
-        }
-      } catch {
-        if (ticket === sequence.current) {
-          clear();
-          setError(failure);
-        }
-      }
-    }
-    function visibility() {
-      if (document.hidden) clear();
-      else void refresh();
-    }
-    function restore(event: PageTransitionEvent) {
-      if (event.persisted) void refresh();
-    }
-    const channel =
-      typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("portal-session");
-    if (channel)
-      channel.onmessage = () => {
-        clear();
-        setActive(false);
-      };
-    void refresh();
-    window.addEventListener("pagehide", clear);
-    window.addEventListener("pageshow", restore);
-    document.addEventListener("visibilitychange", visibility);
-    return () => {
-      sequence.current++;
-      window.clearTimeout(timer);
-      channel?.close();
-      window.removeEventListener("pagehide", clear);
-      window.removeEventListener("pageshow", restore);
-      document.removeEventListener("visibilitychange", visibility);
-    };
-  }, [enabled, profiles, failure]);
-  const save = useCallback(
+    return startSessionWatch(updates, profiles, failure, (profile) => {
+      if (!first.current) return;
+      first.current = false;
+      restoreStart(profile, initialView.current);
+    });
+  }, [enabled, profiles, failure, updates]);
+}
+function useSaveProfile({ snapshot, saving, updates }: SessionState) {
+  const { sequence, setSaving, setError, setNotice, setSnapshot } = updates;
+  const { t } = usePortalSettings();
+  return useCallback(
     async (profile: Profile) => {
       if (!snapshot || saving) return false;
       const ticket = ++sequence.current;
@@ -184,8 +211,14 @@ export function PersonalProvider({ children }: Readonly<{ children: ReactNode }>
         if (ticket === sequence.current) setSaving(false);
       }
     },
-    [snapshot, saving, t],
+    [snapshot, saving, t, sequence, setSaving, setError, setNotice, setSnapshot],
   );
+}
+export function PersonalProvider({ children }: Readonly<{ children: ReactNode }>) {
+  const state = useSessionState();
+  useSessionRefresh(state);
+  const save = useSaveProfile(state);
+  const { active, snapshot, saving, error, notice } = state;
   const value = useMemo(
     () => ({ active, snapshot, saving, error, notice, save }),
     [active, snapshot, saving, error, notice, save],

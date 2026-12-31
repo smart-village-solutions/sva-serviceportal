@@ -1,7 +1,6 @@
+import type { PortalView as View } from "./portal-result";
 import { publicPath } from "./public-path";
-import type { Result } from "./research";
 
-type View = Result["view"];
 function normalize(value: string) {
   return value.trim().normalize("NFC").toLocaleLowerCase("de");
 }

@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { MapCredit } from "./map-credit";
 
-import { usePortal } from "./navigation";
+import { usePageResult } from "./page-result";
 
 const icons = new Map<string, LucideIcon>([
   ["KURZTEXT", TextQuote],
@@ -64,7 +64,7 @@ export function Contents({
   sections,
   relatedFirst,
 }: Readonly<{ sections: Entry[]; relatedFirst: boolean }>) {
-  const { t, result } = usePortal();
+  const { t, result } = usePageResult();
   if (result.type !== "detail") return null;
   const relatedLink = result.related.length > 0 && (
     <a className="with-icon" href="#related-heading">
@@ -100,7 +100,8 @@ export function Contents({
   );
 }
 export function OfficeMap({ area, example }: Readonly<{ area: string; example: boolean }>) {
-  const { t, view } = usePortal();
+  const { t, result } = usePageResult();
+  const { view } = result;
   const shapes = view.geography.geometry?.shapes;
   if (!shapes) return null;
   const matches = shapes.filter((s) => s.name === area.trim().replace(/^(Stadt|Gemeinde) /, ""));
