@@ -383,3 +383,68 @@ test.each(["10547", "999999999"])(
     }
   },
 );
+
+test("Kosten behalten Tabelle, Hinweise und freigegebene Links an ihrer Position", async () => {
+  const params = { area: "10577", service: "101688305" };
+  const result = await loadPortal(params);
+  if (result.type !== "detail") throw new Error("Detailseite erwartet");
+  const base = { lang: "de" as const, localArea: "", body: "Kosten", title: "Kosten" };
+  const html = render(
+    {
+      ...result,
+      sections: [
+        {
+          ...base,
+          key: "GEBUEHREN",
+          entries: [],
+          references: [],
+          parts: [
+            {
+              kind: "table",
+              id: 0,
+              children: [
+                {
+                  kind: "tbody",
+                  id: 0,
+                  children: [
+                    {
+                      kind: "tr",
+                      id: 0,
+                      children: [
+                        { kind: "th", id: 0, children: [{ kind: "text", value: "Tarif", id: 0 }] },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          ...base,
+          key: "Kosten",
+          parts: [],
+          references: [
+            { name: "Preisliste", url: "https://amt.example/preise" },
+            { name: "Gesperrt", url: "" },
+          ],
+          entries: [
+            { id: 0, name: "Grundgebühr", value: "12 €", notes: ["Erstausstellung"], links: [0] },
+            { id: 1, name: "Zuschlag", value: "5 €", notes: [], links: [1] },
+          ],
+        },
+      ],
+    },
+    params,
+  );
+  expect(html).toContain("<table>");
+  expect(html).toContain("Tarif");
+  expect(html.match(/Kosten<\/h2>/g)).toHaveLength(1);
+  const items = html.split('class="service-entry"');
+  expect(items).toHaveLength(3);
+  expect(items[1]).toContain("Erstausstellung");
+  expect(items[1]).toContain('href="https://amt.example/preise"');
+  expect(items[2]).toContain("Zuschlag");
+  expect(items[2]).not.toContain("Preisliste");
+  expect(html).not.toContain("Gesperrt");
+});
