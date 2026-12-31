@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 import { useAreaSelection } from "./area-selection";
 import type { Params, PortalView } from "./portal-result";
 export function formText(form: HTMLFormElement, key: string) {
@@ -14,9 +14,12 @@ export function orderedAreas(view: PortalView) {
     return x.localeCompare(y, "de");
   });
 }
-export function Button({ children }: Readonly<{ children: ReactNode }>) {
+export function Button({
+  children,
+  onMouseDown,
+}: Readonly<{ children: ReactNode; onMouseDown?: MouseEventHandler<HTMLButtonElement> }>) {
   return (
-    <button type="submit" className="kern-btn kern-btn--primary">
+    <button onMouseDown={onMouseDown} type="submit" className="kern-btn kern-btn--primary">
       <span className="kern-label">{children}</span>
     </button>
   );

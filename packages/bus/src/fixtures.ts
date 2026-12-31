@@ -117,6 +117,17 @@ function contextFixture(path: string, params: URLSearchParams, language: string)
       ],
     });
 }
+function fixtureTeasers(language: string) {
+  const teasers: Record<string, string> =
+    language === "en"
+      ? { "101688305": "Get help with your housing costs." }
+      : {
+          "101688305":
+            "<p>Sie können einen <strong>Zuschuss</strong> zu Ihren Wohnkosten beantragen.</p>",
+          "100036813": "Melden Sie den Beginn Ihrer gewerblichen Tätigkeit an.",
+        };
+  return teasers;
+}
 export function fixtureResponse(url: URL, language = "de") {
   const params = url.searchParams;
   const q = (params.get("searchWord") ?? params.get("searchWords") ?? "").toLocaleLowerCase("de");
@@ -140,14 +151,7 @@ export function fixtureResponse(url: URL, language = "de") {
   else if (path !== "pstExtended/find" && path !== "pst/find")
     return new Response(null, { status: 404 });
   if (path === "pstExtended/find") {
-    const teasers: Record<string, string> =
-      language === "en"
-        ? { "101688305": "Get help with your housing costs." }
-        : {
-            "101688305":
-              "<p>Sie können einen <strong>Zuschuss</strong> zu Ihren Wohnkosten beantragen.</p>",
-            "100036813": "Melden Sie den Beginn Ihrer gewerblichen Tätigkeit an.",
-          };
+    const teasers = fixtureTeasers(language);
     rows = rows.map((row) => ({ ...row, teaser: teasers[row.id] }));
   }
   const all = rows.filter((s) =>

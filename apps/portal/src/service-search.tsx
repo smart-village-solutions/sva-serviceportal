@@ -141,15 +141,6 @@ export function Search() {
       <form
         className="search"
         method="post"
-        onMouseDown={(event) => {
-          // Ein Blur würde mobil vor dem Klick die Liste schließen und den Suchbutton verschieben.
-          if (
-            event.target instanceof Element &&
-            event.target.closest("button[type=submit]") &&
-            event.currentTarget.querySelector('[aria-expanded="true"]')
-          )
-            event.preventDefault();
-        }}
         onSubmit={(event) => {
           event.preventDefault();
           const text = formText(event.currentTarget, "q").trim();
@@ -160,7 +151,15 @@ export function Search() {
         }}
       >
         <SearchField key={JSON.stringify([area, lang, params.ref])} />
-        <Button>{t("Suchen", "Search")}</Button>
+        <Button
+          onMouseDown={(event) => {
+            // Beim Fokuswechsel würde die Liste mobil noch vor dem Klick den Suchbutton verschieben.
+            if (event.currentTarget.form?.querySelector('[aria-expanded="true"]'))
+              event.preventDefault();
+          }}
+        >
+          {t("Suchen", "Search")}
+        </Button>
       </form>
     </search>
   );
