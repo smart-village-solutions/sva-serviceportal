@@ -117,7 +117,7 @@ export async function readService(
     hierarchy,
   );
   let linkBlocked = targets.linkBlocked;
-  for (const section of projected.sections) {
+  for (const section of [{ references: projected.introReferences }, ...projected.sections]) {
     for (const ref of section.references)
       if (blocked(ref.url)) {
         ref.url = "";

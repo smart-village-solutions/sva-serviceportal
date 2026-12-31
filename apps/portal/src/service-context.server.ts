@@ -144,12 +144,20 @@ export function localized(
     language: alternate ? ("en" as const) : ("de" as const),
     name: alternate?.name ?? source.name,
     intro: alternate?.intro || source.intro,
+    introReferences: mergeReferences(source.introReferences, alternate?.introReferences ?? []),
     introLang: alternate?.intro ? "en" : "de",
     sections: mergeSections(sections, english),
   };
 }
 
 type Section = ReturnType<typeof serviceView>["sections"][number] & { lang: "de" | "en" };
+// Auch Verweise erhalten, die ausschließlich in der deutschen Fassung vorliegen.
+function mergeReferences(original: Section["references"], translated: Section["references"]) {
+  const extra = original.filter(
+    (link) => !translated.some((x) => x.url === link.url && (link.url || x.name === link.name)),
+  );
+  return [...translated, ...extra];
+}
 function mergeSections(original: Section[], english: Section[]) {
   const remaining = [...english];
   const sections = original.map((section) => {
@@ -159,12 +167,7 @@ function mergeSections(original: Section[], english: Section[]) {
     if (!match) return section;
 
     remaining.splice(index, 1);
-    // Auch Verweise erhalten, die ausschließlich in der deutschen Fassung vorliegen.
-    const extra = section.references.filter(
-      (link) =>
-        !match.references.some((x) => x.url === link.url && (link.url || x.name === link.name)),
-    );
-    return { ...match, references: [...match.references, ...extra] };
+    return { ...match, references: mergeReferences(section.references, match.references) };
   });
   return [...sections, ...remaining];
 }

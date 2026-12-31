@@ -124,3 +124,24 @@ test("Aufgelöste Ziele bleiben vor statischen Angeboten, Sperren und offene Par
   expect(result.linkBlocked).toBe(true);
   expect(result.unresolved).toBe(true);
 });
+
+test("Übersetzter Teaser behält zusätzliche Verweise und nennt dasselbe Ziel nur einmal", () => {
+  const block = (text: string, externalLinks: { name: string; url?: string }[]) => ({
+    id: "1",
+    name: "Test",
+    textBlocks: [{ type: { key: "TEASER" }, text, externalLinks }],
+  });
+  const shared = { name: "Help", url: "https://example.org/help" };
+  const extra = { name: "Info", url: "https://example.org/info" };
+  const result = localized(
+    block("Hinweis", [{ ...shared, name: "Hilfe" }, extra, { name: "Service" }]),
+    block("Note", [shared, { name: "Service" }]),
+    "2",
+    true,
+    false,
+    [],
+  );
+  expect(result.intro).toBe("Note");
+  expect(result.introReferences).toEqual([shared, { name: "Service", url: "" }, extra]);
+  expect(result.sections).toHaveLength(0);
+});
