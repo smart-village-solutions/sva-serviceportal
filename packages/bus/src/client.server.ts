@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { searchTeaser } from "./detail.ts";
 import {
   BusError,
   type BusObserver,
@@ -14,6 +15,12 @@ const page = z.object({
   limit: z.number().int().min(1).max(500),
 });
 const entity = z.object({ id, name: z.string().trim().min(1) });
+const searchHit = entity
+  .extend({ teaser: z.unknown().optional() })
+  .transform(({ id, name, teaser }) => {
+    const summary = searchTeaser(teaser, name);
+    return summary ? { id, name, summary } : { id, name };
+  });
 const counts = {
   count: z.number().int().nonnegative(),
   totalCount: z.number().int().nonnegative(),
@@ -134,7 +141,7 @@ function catalogQueries(get: RequestBus) {
       return get(
         "pstExtended/find",
         { searchWord: valid(term, query), areaId: valid(id, areaId), ...pagination(offset, limit) },
-        hits(entity),
+        hits(searchHit),
         language,
       );
     },

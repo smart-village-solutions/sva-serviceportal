@@ -1,0 +1,114 @@
+.print-region {
+  display: none;
+}
+
+@page service {
+  size: A4;
+  margin: 16mm;
+}
+
+@media print {
+  html:has(#leistung),
+  body:has(#leistung) {
+    color-scheme: light;
+    background: white;
+    color: #111;
+    border: 0;
+    font-size: 11pt;
+  }
+  body:has(#leistung) {
+    page: service;
+  }
+  #inhalt:has(#leistung) {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  #leistung,
+  #leistung
+    :is(
+      .stack,
+      .office,
+      .office-contact,
+      .service-entry,
+      .service-actions,
+      .service-layout,
+      .application,
+      .service-heading,
+      .print-region
+    ) {
+    display: block;
+  }
+  #leistung :is(.service-intro, .service-layout, .service-body, #stelle, .service-section) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    clip-path: none;
+    background: transparent;
+  }
+  #leistung
+    :is(
+      .service-section,
+      .service-section > *,
+      .office,
+      .office-contact,
+      .application,
+      .service-meta,
+      p
+    ) {
+    margin: 0 0 6pt;
+  }
+  #leistung * {
+    background: transparent;
+    color: #111;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+  }
+  #leistung :is(h1, h2, h3, h4, dt, .entry-heading) {
+    display: block;
+    margin: 10pt 0 4pt;
+    break-after: avoid;
+  }
+  #leistung h1 {
+    font-size: 19pt;
+  }
+  #leistung h2 {
+    font-size: 14pt;
+    border-bottom: 1px solid #999;
+  }
+  #leistung :is(h3, h4, .lead) {
+    font-size: 12pt;
+  }
+  #leistung :is(.office-contact, .application, tr) {
+    break-inside: avoid;
+  }
+  #leistung .service-table {
+    overflow: visible;
+  }
+  #leistung a {
+    display: inline;
+    padding: 0;
+    border: 0;
+    font-size: inherit;
+    text-decoration: underline;
+  }
+  #leistung :is(#formulare > a, .service-entry > a, .service-section > a) {
+    display: block;
+    margin-block: 3pt;
+  }
+  #leistung .entry-heading span + strong {
+    margin-inline-start: 0.6em;
+  }
+  #leistung li {
+    break-inside: avoid;
+  }
+  #leistung a::after {
+    content: none;
+  }
+  body:has(#leistung) :is(header, footer, dialog, .skip),
+  #leistung > a,
+  #leistung
+    :is(nav, .back-to-top, .contents, .office-map, .remember, .service-share, button, svg, .sr) {
+    display: none;
+  }
+}

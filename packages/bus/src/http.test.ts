@@ -18,7 +18,8 @@ test("HTTP für Katalog, Themen, Standorte, Leistungen und kontrolliertes Ziel",
   expect((await bus.officeDetail("7001")).name).toBe("Beispielstelle 01");
   expect((await bus.categories("10577")).items.map((x) => x.id)).toContain("109394461");
   expect((await bus.areas("Rathenow")).total).toBe(1);
-  expect((await bus.catalog("10577")).total).toBe(7);
+  expect((await bus.catalog("10577")).total).toBe(8);
+  expect((await bus.search("Wohn", "10577")).total).toBe(2);
   expect((await bus.search("unbekannt", "10577")).total).toBe(0);
   expect((await bus.search("test-delay", "10577")).total).toBe(1);
   expect((await bus.offices("101688305", "10577")).items[0]?.name).toContain("50.1");

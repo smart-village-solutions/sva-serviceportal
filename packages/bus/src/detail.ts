@@ -97,6 +97,19 @@ function readable(input: unknown, embedded?: Reference[], parts?: Part[]) {
   if (parts) normalize(parts);
   return body;
 }
+export function shortSummary(value: string, title: string) {
+  const text = value.replace(/\s+/g, " ").trim();
+  if (text === title.replace(/\s+/g, " ").trim()) return "";
+  if (text.length <= 210) return text;
+  const prefix = text.slice(0, (text.codePointAt(206) ?? 0) > 0xffff ? 206 : 207);
+  const space = prefix.lastIndexOf(" ");
+  return `${space < 0 ? prefix : prefix.slice(0, space)}…`;
+}
+
+export function searchTeaser(value: unknown, title: string) {
+  return shortSummary(readable(value), title);
+}
+
 function normalize(parts: Part[]) {
   for (let i = parts.length - 1; i >= 0; i--) {
     const part = parts[i];

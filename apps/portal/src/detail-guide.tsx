@@ -1,4 +1,6 @@
 import {
+  ArrowUp,
+  ChevronDown,
   ClipboardCheck,
   Clock,
   Euro,
@@ -16,6 +18,7 @@ import {
   Scale,
   TextQuote,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { MapCredit } from "./map-credit";
 
 import { usePageResult } from "./page-result";
@@ -60,12 +63,77 @@ export function SectionIcon({
     icons.get(code.split("-")[0] ?? "") ?? icons.get(title.split(" · ")[0] ?? "") ?? FileText;
   return <Icon size={size} aria-hidden="true" />;
 }
+function observeContents(nav: HTMLElement, collapse: () => void) {
+  const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>("a[href^='#']"), (link) => ({
+    link,
+    target: document.getElementById(link.hash.slice(1)),
+  }));
+  function jump(event: MouseEvent) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element && event.target.closest("a");
+    if (!link) return;
+    collapse();
+    document.getElementById(link.hash.slice(1))?.focus();
+  }
+  function markSection() {
+    const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+    const current = bottom
+      ? links.at(-1)
+      : links.findLast(
+          ({ target }) => target && target.getBoundingClientRect().top <= window.innerHeight * 0.15,
+        );
+    for (const entry of links) {
+      if (current === entry) entry.link.setAttribute("aria-current", "location");
+      else entry.link.removeAttribute("aria-current");
+    }
+  }
+  function measure() {
+    const margin = 2 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    nav.classList.toggle("fits", nav.offsetHeight + margin <= window.innerHeight);
+    markSection();
+  }
+  const resize = new ResizeObserver(measure);
+  nav.addEventListener("click", jump);
+  resize.observe(nav);
+  if (nav.parentElement) resize.observe(nav.parentElement);
+  measure();
+  window.addEventListener("scroll", markSection, { passive: true });
+  window.addEventListener("resize", measure);
+  return () => {
+    resize.disconnect();
+    nav.removeEventListener("click", jump);
+    window.removeEventListener("scroll", markSection);
+    window.removeEventListener("resize", measure);
+  };
+}
+
+export function BackToTop() {
+  const { t } = usePageResult();
+  return (
+    <a className="with-icon back-to-top" href="#service-title">
+      <ArrowUp size={18} aria-hidden="true" />
+      {t("Zum Seitenanfang", "Back to top")}
+    </a>
+  );
+}
+
 export function Contents({
   sections,
   relatedFirst,
-}: Readonly<{ sections: Entry[]; relatedFirst: boolean }>) {
+  hasForms,
+  hasOffices,
+}: Readonly<{ sections: Entry[]; relatedFirst: boolean; hasForms: boolean; hasOffices: boolean }>) {
   const { t, result } = usePageResult();
+  const nav = useRef<HTMLElement>(null);
+  const [expanded, setExpanded] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    setExpanded(false);
+  }, []);
+  useEffect(() => {
+    if (nav.current) return observeContents(nav.current, () => setExpanded(false));
+  });
   if (result.type !== "detail") return null;
+  const title = t("Auf dieser Seite", "On this page");
   const relatedLink = result.related.length > 0 && (
     <a className="with-icon" href="#related-heading">
       <Link2 size={18} aria-hidden="true" />
@@ -73,29 +141,43 @@ export function Contents({
     </a>
   );
   return (
-    <nav className="contents" aria-label={t("Auf dieser Seite", "On this page")}>
-      {relatedFirst && relatedLink}
-      <a className="with-icon office-jump" href="#stelle">
-        <Landmark size={18} aria-hidden="true" />
-        {result.officePart.offices.length
-          ? t("Kontakt vor Ort", "Local contact")
-          : t("Kontakt und Hilfe", "Contact and help")}
-      </a>
-      {result.formPart.forms.length > 0 && (
-        <a className="with-icon" href="#formulare">
-          <FilePenLine size={18} aria-hidden="true" />
-          {sections.some((s) => s.title === "Formulare")
-            ? t("Zu den Formularen", "Go to forms")
-            : t("Formulare", "Forms")}
-        </a>
-      )}
-      {sections.map(({ key, title, anchor, lang }) => (
-        <a className="with-icon" key={key + anchor} lang={lang} href={`#${anchor}`}>
-          <SectionIcon code={key} title={title} size={18} />
+    <nav ref={nav} className="contents" aria-label={title}>
+      {expanded !== undefined && (
+        <button
+          type="button"
+          className="with-icon contents-toggle"
+          aria-controls="service-links"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
           {title}
+          <ChevronDown size={18} aria-hidden="true" />
+        </button>
+      )}
+      <div id="service-links">
+        {relatedFirst && relatedLink}
+        {hasForms && (
+          <a className="with-icon" href="#formulare">
+            <FilePenLine size={18} aria-hidden="true" />
+            {sections.some((s) => s.title === "Formulare")
+              ? t("Zu den Formularen", "Go to forms")
+              : t("Formulare", "Forms")}
+          </a>
+        )}
+        <a className="with-icon office-jump" href="#stelle">
+          <Landmark size={18} aria-hidden="true" />
+          {hasOffices
+            ? t("Kontakt vor Ort", "Local contact")
+            : t("Kontakt und Hilfe", "Contact and help")}
         </a>
-      ))}
-      {!relatedFirst && relatedLink}
+        {sections.map(({ key, title, anchor, lang }) => (
+          <a className="with-icon" key={key + anchor} lang={lang} href={`#${anchor}`}>
+            <SectionIcon code={key} title={title} size={18} />
+            {title}
+          </a>
+        ))}
+        {!relatedFirst && relatedLink}
+      </div>
     </nav>
   );
 }

@@ -162,3 +162,34 @@ it("Erkennt eine falsche Kennung trotz HTTP 200 ohne Kennungen zu protokollieren
   });
   expect(JSON.stringify(log.mock.calls[0]?.[2].request)).not.toMatch(/555|556|Privat|test-secret/);
 });
+
+it("übernimmt nur lesbare Kurztexte aus einem einzigen Suchabruf", async () => {
+  const teasers = [
+    '<p>Für&nbsp;Sie &amp; <a href="https://example.org">Ihre Familie</a></p><script>weg()</script><style>weg</style>',
+    null,
+    {},
+    42,
+    "  ",
+    "<p>Titel   5</p>",
+    undefined,
+    `Ein Satz. ${"lang ".repeat(60)}`,
+  ];
+  const results = teasers.map((teaser, i) => ({
+    object: { id: String(i), name: `Titel ${i}`, teaser, extra: "intern" },
+  }));
+  const fetcher = vi.fn(json({ count: results.length, totalCount: results.length, results }));
+  const bus = createBus(params, fetcher);
+  const response = await bus.search("Titel", "10547");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(response.total).toBe(results.length);
+  expect(response.items[0]).toEqual({
+    id: "0",
+    name: "Titel 0",
+    summary: "Für Sie & Ihre Familie",
+  });
+  for (let i = 1; i <= 6; i++)
+    expect(response.items[i]).toEqual({ id: String(i), name: `Titel ${i}` });
+  expect(response.items.at(-1)?.summary).toMatch(/^Ein Satz\.( lang)+…$/);
+  expect(response.items.at(-1)?.summary?.length).toBeLessThanOrEqual(210);
+  expect((await bus.catalog("10547")).items[0]).toEqual({ id: "0", name: "Titel 0" });
+});

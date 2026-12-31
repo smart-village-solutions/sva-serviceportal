@@ -9,10 +9,15 @@ test("Örtlicher Antrag und Detail sind getrennt erreichbar", async ({ page }) =
   await field.press("Enter");
   const link = page.getByRole("link", { name: /Zum Online-Antrag/ });
   await expect(link).toHaveAttribute("href", "/beispiel.html?art=gewerbe&area=10640");
+  await expect(page.locator(".list-access small")).toHaveCount(0);
+  await expect(link).toHaveAccessibleName(/Beispiel für einen Onlinedienst · Neuer Tab/);
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   await expect(link).toHaveAttribute("referrerpolicy", "no-referrer");
   await expect(page.getByText("Vollständig online möglich")).toBeVisible();
   await expect(page.locator("main .rows")).toBeVisible();
+  await expect(page.locator(".row .service-summary")).toHaveText(
+    "Melden Sie den Beginn Ihrer gewerblichen Tätigkeit an.",
+  );
   const report = await new AxeBuilder({ page })
     .include("main .rows")
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"])

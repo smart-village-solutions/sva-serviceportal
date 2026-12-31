@@ -42,7 +42,9 @@ export function Go({
     </Link>
   );
 }
-export function Rows({ items }: Readonly<{ items: readonly { id: string; name: string }[] }>) {
+export function Rows({
+  items,
+}: Readonly<{ items: readonly { id: string; name: string; summary?: string }[] }>) {
   const { params, result, area, lang } = usePageResult();
   const topicPage = params.page === "privat" || params.page === "unternehmen";
   return (
@@ -54,6 +56,8 @@ export function Rows({ items }: Readonly<{ items: readonly { id: string; name: s
         <li key={item.id}>
           <Go
             className="row"
+            label={item.summary ? item.name : undefined}
+            description={item.summary ? `summary-${item.id}` : undefined}
             to={{
               page: params.page === "az" || topicPage ? params.page : undefined,
               topic: topicPage ? params.topic : undefined,
@@ -71,7 +75,16 @@ export function Rows({ items }: Readonly<{ items: readonly { id: string; name: s
               offset: params.offset,
             }}
           >
-            {item.name}
+            {item.summary ? (
+              <span className="search-hit">
+                {item.name}
+                <span className="service-summary" id={`summary-${item.id}`}>
+                  {item.summary}
+                </span>
+              </span>
+            ) : (
+              item.name
+            )}
           </Go>
           {(topicPage ||
             (result.type === "results" &&

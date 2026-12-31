@@ -87,16 +87,13 @@ const recovered = new Set();
 const original = globalThis.fetch;
 function simulateTimeout(url) {
   const area = url.searchParams.get("areaId");
-  if (
-    !(
-      ["10578", "10608"].includes(area) &&
-      url.searchParams.get("pstId") === "101688305" &&
-      url.pathname.endsWith("/ou/findByCompetence")
-    ) ||
-    recovered.has(area)
-  )
-    return false;
-  recovered.add(area);
+  if (!["10578", "10608"].includes(area)) return false;
+  const service = url.searchParams.get("pstId");
+  const office = service === "101688305" && url.pathname.endsWith("/ou/findByCompetence");
+  const forms = service === "99009" && url.pathname.endsWith("/form/find");
+  const key = `${area}:${service}`;
+  if ((!office && !forms) || recovered.has(key)) return false;
+  recovered.add(key);
   return true;
 }
 function proxyBus(url, init) {

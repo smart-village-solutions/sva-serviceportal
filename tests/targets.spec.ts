@@ -62,6 +62,7 @@ for (const [city, area, office] of cases) {
       const link = page.getByRole("link", { name: new RegExp(`${purpose}.*Neuer Tab`) });
       const expected = `${provider}/Onlinedienste/Service/Entry/${code}`;
       await expect(link).toHaveAttribute("href", expected);
+      await expect(page.locator(".application small")).toHaveCount(0);
       await expect(link).toHaveAccessibleDescription(
         /Externer Dienst · serviceportal\.gemeinsamonline\.de/,
       );

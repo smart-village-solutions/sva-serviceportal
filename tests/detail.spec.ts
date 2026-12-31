@@ -3,6 +3,12 @@ import { expect, type Page, test } from "@playwright/test";
 import { chooseLocation } from "./location";
 
 const service = "/?service=101688305";
+async function openContents(page: Page) {
+  const button = page.locator('.contents button[aria-expanded="false"]');
+  await button.waitFor({ state: "attached" });
+  if (await button.isVisible()) await button.click();
+}
+
 async function checkOffice(page: Page) {
   await expect(page).toHaveURL(/area=10688/);
   await expect(page.getByText(/144 Wohnen/)).toBeVisible();
@@ -119,6 +125,7 @@ function signal() {
 
 test("SP-007 · Inhaltsverzeichnis und Abschnitt verwenden dasselbe Symbol", async ({ page }) => {
   await page.goto(`${service}&area=10577`);
+  await openContents(page);
   const nav = page.getByRole("navigation", { name: "Auf dieser Seite" });
   const link = nav.getByRole("link", { name: "Voraussetzungen" });
   const heading = page.getByRole("heading", { name: "Voraussetzungen" });
@@ -153,6 +160,7 @@ test("SP-007 · Listen, Quellen und reine Webverweise erhalten", async ({ page }
     "Kurztext",
     "Zugehörige Leistungen",
   ]);
+  await openContents(page);
   await page.locator('.contents a[href="#related-heading"]').click();
   await expect(page.locator(".service-section ~ section #related-heading")).toBeInViewport();
   await expect(
