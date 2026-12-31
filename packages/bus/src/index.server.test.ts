@@ -220,3 +220,12 @@ it("bevorzugt den Teaser-Block in der Suchantwort und behält bei unbrauchbaren 
   ]);
   expect(Object.keys(response.items[0] ?? {}).sort()).toEqual(["id", "name", "summary"]);
 });
+
+it("vermischt englische Suchergebnisse nicht mit deutschen Teasern", async () => {
+  const bus = createBus({ mode: "fixture" });
+  const response = await bus.search("Apply", "10547", 0, 20, "en");
+  expect(response.items.map((item) => item.summary)).toEqual([
+    "Get help with your housing costs.",
+    undefined,
+  ]);
+});
