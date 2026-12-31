@@ -1,6 +1,7 @@
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 import { discoveryFile } from "./discovery.server";
 import { entry } from "./entry.server";
+import { imageResponse } from "./hero.server";
 import { login } from "./login.server";
 import { metrics } from "./monitoring.server";
 import { mapResponse } from "./office-map.server";
@@ -30,8 +31,7 @@ export default createServerEntry({
         if (path === "/_usage") return metrics.usage(id, request);
         return metrics.request(id, async () => {
           if (path.startsWith("/portal-assets/")) {
-            const image = portal.media(path);
-            return imageResponse(image);
+            return imageResponse(path, portal.view.presentation.hero, portal.media);
           }
           if (path.startsWith("/office-map/"))
             return portal.view.geography.service === "mapstick" &&
@@ -68,16 +68,4 @@ function finish(response: Response) {
     headers,
     status: response.status === 200 ? status : response.status,
   });
-}
-
-function imageResponse(image?: Uint8Array | null) {
-  return image
-    ? new Response(new Uint8Array(image), {
-        headers: {
-          "Content-Type": "image/png",
-          "X-Content-Type-Options": "nosniff",
-          "Cache-Control": "private, no-store",
-        },
-      })
-    : new Response(null, { status: 404 });
 }

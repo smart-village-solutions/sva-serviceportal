@@ -5,6 +5,12 @@ test("Jedes Dokument erhält eine eigene CSP für Skripte und Portalgestaltung",
   page.on("console", (message) => {
     if (/content security policy/i.test(message.text())) violations.push(message.text());
   });
+  // Auch abgefangene EvalError lösen ein CSP-Ereignis aus.
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      console.error("Content Security Policy", event.effectiveDirective, event.blockedURI);
+    });
+  });
   const nonces = new Set<string>();
   for (const path of ["/de/", "/de/hilfe/"]) {
     const response = await page.goto(path);

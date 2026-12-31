@@ -24,6 +24,7 @@ Jede Kennung bleibt stabil. Statusfolge „Offen“, „Bereit“, „In Arbeit�
 | SP-018 | Nachnutzung im Dateibetrieb belegen | Review | Mit gleichem Image Musterstadt betreiben. Wechsel, Domaintrennung, Cache, lokale Notfallsperre und Fehlerbericht prüfen. |
 | SP-019 | BUS-Abrufe über Seitenaufrufe hinweg reduzieren | Review | [Cache](../architecture/bus.md#gleichzeitige-abrufe-und-az), E2E-08, getrennte Versionen, begrenzte Aktualität und Metriken |
 | SP-020 | [Optionale Anmeldung und persönlicher Bereich](../../openspec/changes/prepare-portal-login/proposal.md) | In Arbeit | Nach der ersten Version. E2E-01 und E2E-02 ohne Konto erhalten, Kontowechsel und Ausfall prüfen. |
+| SP-021 | [Startseite und Datenübertragung](../../openspec/changes/optimize-portal-delivery/proposal.md) | Review | Referenzbild unter 300 KB, Komprimierung und Paketwechsel im Browser prüfen. |
 
 SP-001 bis SP-003 gehören zum [ersten OpenSpec-Change](../../openspec/changes/bootstrap-serviceportal/proposal.md). GitHub-Issues und PRs erst nach Freigabe der jeweiligen Veröffentlichung zuordnen. Sicherheitsmeldungen separat behandeln.
 

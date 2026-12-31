@@ -389,7 +389,7 @@ main:focus {
   padding: clamp(16px, 3vw, 28px);
   gap: 18px;
 }
-.hero-landscape + .hero-content {
+.hero-picture + .hero-content {
   padding-top: 8px;
 }
 .intro {

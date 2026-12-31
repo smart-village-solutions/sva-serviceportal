@@ -94,6 +94,18 @@ test("Das Havelbild reicht auf allen Bildschirmgrößen bis an den Rand und ende
   const image = page.locator(".hero-landscape");
   await expect(image).toBeVisible();
   await image.evaluate((img) => (img as HTMLImageElement).decode());
+  const selected = await image.evaluate((img) => (img as HTMLImageElement).currentSrc);
+  expect(selected).toMatch(/-(480|800|1120|1792)\.webp$/);
+  const bytes = await page.evaluate(
+    (src) =>
+      performance
+        .getEntriesByName(src)
+        .map((entry) => (entry as PerformanceResourceTiming).encodedBodySize),
+    selected,
+  );
+  expect(bytes).toHaveLength(1);
+  expect(bytes[0]).toBeGreaterThan(0);
+  expect(bytes[0]).toBeLessThan(300_000);
   const hero = await page.locator(".hero").boundingBox();
   const picture = await image.boundingBox();
   const title = await page.locator(".hero h1").boundingBox();

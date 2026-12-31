@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AccountPage, Benefits } from "./account";
 import { Detail } from "./detail";
 import { Directory, LocalHint } from "./directory";
+import { heroSource, heroWidths } from "./hero";
 import { MapPage } from "./map-page";
 import { Go, Rows } from "./navigation";
 import { Button, formText, PlaceSelector } from "./place-selector";
@@ -119,14 +120,23 @@ function Home() {
     <>
       <section className="hero">
         {config.hero && (
-          <img
-            className="hero-landscape"
-            src={config.hero}
-            alt=""
-            width="1792"
-            height="768"
-            fetchPriority="high"
-          />
+          <picture className="hero-picture">
+            <source
+              type="image/webp"
+              sizes="(max-width: 480px) calc(100vw - 28px), (max-width: 1160px) calc(100vw - 40px), 1120px"
+              srcSet={heroWidths
+                .map((width) => `${heroSource(config.hero, width)} ${width}w`)
+                .join(", ")}
+            />
+            <img
+              className="hero-landscape"
+              src={config.hero}
+              alt=""
+              width="1792"
+              height="768"
+              fetchPriority="high"
+            />
+          </picture>
         )}
         <div className="hero-content stack">
           <div className="intro stack">

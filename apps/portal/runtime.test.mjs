@@ -16,7 +16,10 @@ test("Statische Inhalte kommen nur aus dem Build-Index, Betriebsdaten nur vom Ko
   const client = mkdtempSync(join(tmpdir(), "portal-client-"));
   mkdirSync(join(client, "assets"));
   writeFileSync(join(client, "assets", "app.js"), "bundle");
+  mkdirSync(join(client, "images"));
+  writeFileSync(join(client, "images", "location.svg"), "<svg/>");
   writeFileSync(join(client, "logo.png"), "logo");
+  writeFileSync(join(client, "assets", "theme.css"), "body{}");
   const registry = Object.assign(() => ({ keyName: "PORTAL_BUS_KEY_TEST" }), {
     portals: [{ domains: ["localhost"] }],
   });
@@ -38,7 +41,17 @@ test("Statische Inhalte kommen nur aus dem Build-Index, Betriebsdaten nur vom Ko
   expect(await asset.text()).toBe("bundle");
   expect(asset.headers.get("cache-control")).toContain("immutable");
   expect((await fetch(`${base}/logo.png`)).headers.get("content-type")).toBe("image/png");
+  const icon = await fetch(`${base}/favicon.ico`);
+  expect(icon.headers.get("content-type")).toBe("image/svg+xml");
+  expect(await icon.text()).toBe("<svg/>");
   expect(app.fetch).not.toHaveBeenCalled();
+  expect(asset.headers.get("content-encoding")).toBe("gzip");
+  expect(asset.headers.get("vary")).toContain("Accept-Encoding");
+  const plain = await fetch(`${base}/assets/theme.css`, {
+    headers: { "accept-encoding": "gzip;q=0, identity" },
+  });
+  expect(plain.headers.has("content-encoding")).toBe(false);
+  expect(await plain.text()).toBe("body{}");
   writeFileSync(join(client, "later.txt"), "not indexed");
   const absent = await fetch(`${base}/later.txt`, {
     headers: { cookie: "sample=1", "x-example": "yes" },
@@ -55,6 +68,21 @@ test("Statische Inhalte kommen nur aus dem Build-Index, Betriebsdaten nur vom Ko
     headers: { cookie: "unrelated=secret; __Host-portal=test_session" },
   });
   expect(app.fetch.mock.lastCall[0].headers.get("cookie")).toBe("__Host-portal=test_session");
+  const html = () =>
+    new Response("Startseite", {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "content-length": "10",
+        vary: "Origin",
+      },
+    });
+  app.fetch.mockResolvedValueOnce(html()).mockResolvedValueOnce(html());
+  const home = await fetch(base);
+  expect(home.headers.get("content-encoding")).toBe("gzip");
+  expect(home.headers.get("vary")).toBe("Origin, Accept-Encoding");
+  expect(home.headers.has("content-length")).toBe(false);
+  expect(await home.text()).toBe("Startseite");
+  expect((await fetch(`${base}/auth/session`)).headers.has("content-encoding")).toBe(false);
   app.fetch.mockRejectedValueOnce(new Error("offline"));
   expect((await fetch(base)).status).toBe(500);
   vi.stubGlobal(Symbol.for("portal.registry"), () => () => undefined);
