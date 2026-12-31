@@ -85,3 +85,17 @@ test("Chat ist optional und akzeptiert keine beliebige Einbettungsadresse", () =
   expect(local({ neurabot })?.neurabot).toEqual(neurabot);
   expect(() => local({ neurabot: { ...neurabot, id: "https://example.org/" } })).toThrow();
 });
+
+test("Navigation behält die Reihenfolge und weist doppelte Leistungs-IDs trotz anderer Beschriftung ab", () => {
+  const link = { serviceId: "42", label: demo.name };
+  const portal = {
+    ...demo,
+    presentation: { features: { topics: false } },
+    navigation: ["search", link, "topics", "offices", "help"],
+  };
+  expect(presentation(portal, false).navigation).toEqual(["search", link, "offices", "help"]);
+  const duplicate = { ...link, label: { de: "Anderer Titel", en: "Other title" } };
+  expect(() => presentation({ ...portal, navigation: [link, "help", duplicate] }, false)).toThrow(
+    "Doppelte Leistungsreferenz",
+  );
+});

@@ -155,7 +155,7 @@ export async function comparePublishedAreas(lookup: Lookup, dir: string) {
     throw new Error("Paketwechsel während Gebietsprüfung");
   return isDeepStrictEqual(actual, expected);
 }
-function replaceFiles(snapshot: Snapshot, dir?: string) {
+export function replaceFiles(snapshot: Snapshot, dir: string | undefined) {
   const target = (key: string) =>
     dir
       ? pathToFileURL(join(dir, `${key}.json`))

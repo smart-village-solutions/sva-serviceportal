@@ -62,6 +62,21 @@ function switches(portal: Portal, config: Options) {
   };
 }
 
+function visibleNavigation(
+  navigation: Portal["navigation"],
+  features: ReturnType<typeof switches>,
+) {
+  const links = navigation.filter((key) => typeof key !== "string");
+  if (new Set(links.map((x) => x.serviceId)).size !== links.length)
+    throw new Error("Doppelte Leistungsreferenz");
+  return navigation.filter(
+    (key) =>
+      typeof key !== "string" ||
+      !Object.hasOwn(features, key) ||
+      features[key as keyof typeof features],
+  );
+}
+
 // Die strukturelle Prüfung gegen config.json erfolgt vor dem Auflösen der Medien.
 export function presentation(input: unknown, preview: boolean) {
   const portal = input as Portal;
@@ -73,21 +88,14 @@ export function presentation(input: unknown, preview: boolean) {
   if (topicRoots.privat === topicRoots.unternehmen) throw new Error("Identische Themenwurzeln");
   const features = switches(portal, config);
   const languages: ("de" | "en")[] = config.languages ?? ["de", "en"];
-  const links = portal.navigation.filter((key) => typeof key !== "string");
-  if (new Set(links.map((x) => x.serviceId)).size !== links.length)
-    throw new Error("Doppelte Leistungsreferenz");
+  const navigation = visibleNavigation(portal.navigation, features);
   return {
     ...palette(portal.branding),
     features,
     languages,
     topicRoots,
     faq,
-    navigation: portal.navigation.filter(
-      (key) =>
-        typeof key !== "string" ||
-        !Object.hasOwn(features, key) ||
-        features[key as keyof typeof features],
-    ),
+    navigation,
     neurabot: config.neurabot ?? null,
     hero: config.hero ?? "",
     logo: config.logo ?? "",
