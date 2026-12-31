@@ -1,7 +1,7 @@
 import type { Result } from "./research";
-import type { Page, Params } from "./search-params";
 
-export type { Page, Params, Result };
+export type { Result } from "./research";
+export type { Page, Params } from "./search-params";
 
 export type PortalView = Result["view"];
 export type DetailData = Extract<Result, { type: "detail" }>;
