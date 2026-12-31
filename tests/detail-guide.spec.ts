@@ -57,3 +57,15 @@ test("Sprunglinks sind mobil auch ohne JavaScript erreichbar", async ({ browser,
     await page.close();
   }
 });
+
+test("Der vollständige Teaser steht einmal unter dem Titel und entfällt in der Navigation", async ({
+  page,
+}) => {
+  await page.goto(service);
+  await expect(page.locator(".service-intro .lead")).toContainText(
+    "Wohngeld ist ein Zuschuss zu den Wohnkosten.",
+  );
+  await expect(page.getByText(/Wohngeld ist ein Zuschuss/)).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Teaser", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Teaser", exact: true })).toHaveCount(0);
+});

@@ -423,6 +423,7 @@ function ServiceIntro({
           {result.intro}
         </p>
       )}
+      <References links={result.introReferences} />
     </div>
   );
 }
@@ -588,16 +589,19 @@ function SectionContent({ section }: Readonly<{ section: ServiceSection }>) {
       ) : (
         body && <p className="official">{body}</p>
       )}
-      {references.map((link, index) =>
-        assigned.has(index) ? null : link.url ? (
-          <External href={link.url} key={link.name + link.url}>
-            {link.name}
-          </External>
-        ) : (
-          <p key={link.name}>{link.name}</p>
-        ),
-      )}
+      <References links={references.filter((_, index) => !assigned.has(index))} />
     </>
+  );
+}
+function References({ links }: Readonly<{ links: ServiceSection["references"] }>) {
+  return links.map((link) =>
+    link.url ? (
+      <External href={link.url} key={link.name + link.url}>
+        {link.name}
+      </External>
+    ) : (
+      <p key={link.name}>{link.name}</p>
+    ),
   );
 }
 function SectionParts({

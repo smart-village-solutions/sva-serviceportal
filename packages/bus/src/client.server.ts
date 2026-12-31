@@ -15,10 +15,18 @@ const page = z.object({
   limit: z.number().int().min(1).max(500),
 });
 const entity = z.object({ id, name: z.string().trim().min(1) });
+const searchBlock = z
+  .object({
+    type: z.object({ key: z.string() }),
+    text: z.unknown().optional(),
+  })
+  .nullable()
+  .catch(null);
 const searchHit = entity
-  .extend({ teaser: z.unknown().optional() })
-  .transform(({ id, name, teaser }) => {
-    const summary = searchTeaser(teaser, name);
+  .extend({ teaser: z.unknown().optional(), textBlocks: z.array(searchBlock).catch([]) })
+  .transform(({ id, name, teaser, textBlocks }) => {
+    const texts = textBlocks.flatMap((block) => (block?.type.key === "TEASER" ? [block.text] : []));
+    const summary = searchTeaser(teaser, name, texts);
     return summary ? { id, name, summary } : { id, name };
   });
 const counts = {

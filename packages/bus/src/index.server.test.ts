@@ -193,3 +193,30 @@ it("übernimmt nur lesbare Kurztexte aus einem einzigen Suchabruf", async () => 
   expect(response.items.at(-1)?.summary?.length).toBeLessThanOrEqual(210);
   expect((await bus.catalog("10547")).items[0]).toEqual({ id: "0", name: "Titel 0" });
 });
+
+it("bevorzugt den Teaser-Block in der Suchantwort und behält bei unbrauchbaren Blöcken den Auszug", async () => {
+  const block = (text: unknown) => ({ type: { key: "TEASER" }, text });
+  const complete = block(
+    '<p>Ihr <a href="https://amt.example">Anliegen</a></p><script>weg()</script>',
+  );
+  const results = [
+    [null, { type: { key: "KURZTEXT" }, text: "Andere Angaben" }, complete, complete],
+    [block("Titel"), block(" ")],
+    [block(42)],
+    "defekt",
+    [block("<b>Nur im Block</b>")],
+  ].map((textBlocks, i) => ({
+    object: { id: String(i), name: "Titel", textBlocks, teaser: i === 4 ? undefined : "Auszug..." },
+  }));
+  const fetcher = vi.fn(json({ count: results.length, totalCount: results.length, results }));
+  const response = await createBus(params, fetcher).search("Titel", "10547");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(response.items.map((item) => item.summary)).toEqual([
+    "Ihr Anliegen",
+    "Auszug...",
+    "Auszug...",
+    "Auszug...",
+    "Nur im Block",
+  ]);
+  expect(Object.keys(response.items[0] ?? {}).sort()).toEqual(["id", "name", "summary"]);
+});

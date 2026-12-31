@@ -106,8 +106,13 @@ export function shortSummary(value: string, title: string) {
   return `${space < 0 ? prefix : prefix.slice(0, space)}…`;
 }
 
-export function searchTeaser(value: unknown, title: string) {
-  return shortSummary(readable(value), title);
+function teaserText(texts: string[]) {
+  return [...new Set(texts.filter(Boolean))].join("\n\n");
+}
+
+export function searchTeaser(value: unknown, title: string, blocks: unknown[]) {
+  const preferred = teaserText(blocks.map((block) => readable(block)));
+  return shortSummary(preferred, title) || shortSummary(readable(value), title);
 }
 
 function normalize(parts: Part[]) {
@@ -331,17 +336,17 @@ export function serviceView(
     if (!local && base.key === "ZUSTSTELLE") return [];
     return [base, ...specialisations(row, hierarchy)];
   });
-  const intro = readable(service.teaser) || blocks.find((b) => b.key === "TEASER")?.body || "";
+  // Das separate Listenfeld kann einen gekürzten Auszug aus dem Kurztext enthalten.
+  const teasers = blocks.filter((block) => block.key === "TEASER");
+  const intro = teaserText(teasers.map((block) => block.body)) || readable(service.teaser);
   const sections = blocks.filter(
-    (b) =>
-      b.title &&
-      (b.body || b.references.length) &&
-      !(b.key === "TEASER" && b.body === intro && !b.references.length),
+    (b) => b.key !== "TEASER" && b.title && (b.body || b.references.length),
   );
   return {
     name: service.name,
     id: service.id,
     intro,
+    introReferences: teasers.flatMap((block) => block.references),
     related: relatedServices(service),
     sections: [...sections, ...structured(service, hierarchy)],
     updated: /^\d{4}-\d{2}-\d{2}/.exec(text(service.lastUpdated))?.[0] ?? "",

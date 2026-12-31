@@ -244,3 +244,44 @@ test("Teaser ohne Doppelausgabe und bereinigte Verweise bei verwandten Leistunge
   expect(data.sections[0]?.body).not.toContain("zu tief");
   expect(data.sections[0]?.references[0]?.name).toBe("https://amt.example/info");
 });
+
+test("Der vollständige Teaser ersetzt den Auszug und behält Links und örtliche Ergänzungen", () => {
+  const data = serviceView(
+    {
+      id: "1",
+      name: "Test",
+      teaser: "Auszug...",
+      textBlocks: [
+        { type: { key: "TEASER", name: "Teaser" }, text: " " },
+        {
+          type: { key: "TEASER", name: "Teaser" },
+          text: 'Ein <a href="https://amt.example/info">Hinweis</a>',
+          specialisations: [{ restrictedArea: "Ort", text: "Örtlicher Zusatz" }],
+        },
+        { type: { key: "KURZTEXT", name: "Kurztext" }, text: "Zusätzliche Angaben" },
+      ],
+    },
+    "1",
+    true,
+    false,
+    ["Ort"],
+  );
+  expect(data.intro).toBe("Ein Hinweis");
+  expect(data.introReferences).toEqual([{ name: "Hinweis", url: "https://amt.example/info" }]);
+  expect(data.sections.map((s) => s.body)).toEqual(["Örtlicher Zusatz", "Zusätzliche Angaben"]);
+});
+test("Bei leerem Teaser-Block bleibt der bereinigte Auszug erhalten", () => {
+  const data = serviceView(
+    {
+      id: "1",
+      name: "Test",
+      teaser: "<p>Auszug</p>",
+      textBlocks: [{ type: { key: "TEASER", name: "Teaser" }, text: "<p> </p>" }],
+    },
+    "1",
+    false,
+    false,
+  );
+  expect(data.intro).toBe("Auszug");
+  expect(data.sections).toHaveLength(0);
+});

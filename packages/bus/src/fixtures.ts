@@ -117,16 +117,22 @@ function contextFixture(path: string, params: URLSearchParams, language: string)
       ],
     });
 }
-function fixtureTeasers(language: string) {
-  const teasers: Record<string, string> =
-    language === "en"
-      ? { "101688305": "Get help with your housing costs." }
-      : {
-          "101688305":
-            "<p>Sie können einen <strong>Zuschuss</strong> zu Ihren Wohnkosten beantragen.</p>",
-          "100036813": "Melden Sie den Beginn Ihrer gewerblichen Tätigkeit an.",
-        };
-  return teasers;
+function fixtureTeaser(id: string, language: string) {
+  if (language === "en")
+    return id === "101688305" ? { teaser: "Get help with your housing costs." } : {};
+  if (id === "101688305")
+    return {
+      teaser: "Zuschuss...",
+      textBlocks: [
+        {
+          type: { key: "TEASER" },
+          text: "<p>Sie können einen <strong>Zuschuss</strong> zu Ihren Wohnkosten beantragen.</p>",
+        },
+      ],
+    };
+  return id === "100036813"
+    ? { teaser: "Melden Sie den Beginn Ihrer gewerblichen Tätigkeit an." }
+    : {};
 }
 export function fixtureResponse(url: URL, language = "de") {
   const params = url.searchParams;
@@ -151,8 +157,7 @@ export function fixtureResponse(url: URL, language = "de") {
   else if (path !== "pstExtended/find" && path !== "pst/find")
     return new Response(null, { status: 404 });
   if (path === "pstExtended/find") {
-    const teasers = fixtureTeasers(language);
-    rows = rows.map((row) => ({ ...row, teaser: teasers[row.id] }));
+    rows = rows.map((row) => ({ ...row, ...fixtureTeaser(row.id, language) }));
   }
   const all = rows.filter((s) =>
     path === "political-area/search" && q === "14641"
@@ -186,9 +191,13 @@ function localExample(area: string | null) {
     configurationParameters: [],
   };
   return {
-    teaser:
-      "Wohngeld ist ein Zuschuss zu den Wohnkosten. Wählen Sie den Ort Ihrer Wohnung, um die zuständige Stelle zu finden.",
+    teaser: "Wohngeld ist ein Zuschuss...",
     textBlocks: [
+      block(
+        "TEASER",
+        "Teaser",
+        "Wohngeld ist ein Zuschuss zu den Wohnkosten. Wählen Sie den Ort Ihrer Wohnung, um die zuständige Stelle zu finden.",
+      ),
       block(
         "LLGBESCHREIBUNG",
         "Beschreibung",
