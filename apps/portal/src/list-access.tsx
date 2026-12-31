@@ -17,7 +17,8 @@ function drain() {
   }
 }
 type Props = { topic: boolean; area: string; service: string; name: string; lang: "de" | "en" };
-export function ListAccess({ topic, area, service, name, lang }: Readonly<Props>) {
+
+function useListAccess({ topic, area, service }: Readonly<Props>) {
   const ref = useRef<HTMLSpanElement>(null);
   const [access, setAccess] = useState<Awaited<ReturnType<typeof loadAccess>>>(null);
   useEffect(() => {
@@ -45,6 +46,12 @@ export function ListAccess({ topic, area, service, name, lang }: Readonly<Props>
       controller.abort();
     };
   }, [area, service, topic]);
+
+  return { ref, access };
+}
+export function ListAccess(props: Readonly<Props>) {
+  const { name, lang } = props;
+  const { ref, access } = useListAccess(props);
   const en = lang === "en";
   return (
     <span ref={ref} lang={lang} className="list-access">

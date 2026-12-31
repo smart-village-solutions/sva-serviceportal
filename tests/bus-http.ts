@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { fixtureResponse } from "../packages/bus/src/fixtures.ts";
 import { certificationData } from "./certification-data.ts";
@@ -45,6 +45,22 @@ function answer(url: URL, lang: string | undefined, scenario: Scenario) {
   if (input === "probe-share-error") return new Response(null, { status: 503 });
   return simulate(url, scenario) ?? fixtureResponse(url, lang);
 }
+
+async function sendExample(url: URL, origin: string, response: Response, res: ServerResponse) {
+  if (
+    url.pathname === "/api/v1/pstExtended/101688305" &&
+    url.searchParams.get("areaId") === "10577"
+  ) {
+    const detail = await response.json();
+    detail.onlineServices = [
+      { id: "1", name: "Testziel", url: `${origin}/test-target` },
+      ...detail.onlineServices,
+    ];
+    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(detail));
+    return;
+  }
+  res.writeHead(response.status, { "content-type": "application/json" }).end(await response.text());
+}
 export async function startBus(scenario: Scenario = "normal", counterExample = false) {
   const versions = new Map<string, number>();
   const recovered = new Set<string>();
@@ -82,21 +98,8 @@ export async function startBus(scenario: Scenario = "normal", counterExample = f
       counterExample,
       versions,
     );
-    if (
-      url.pathname === "/api/v1/pstExtended/101688305" &&
-      url.searchParams.get("areaId") === "10577"
-    ) {
-      const detail = await response.json();
-      detail.onlineServices = [
-        { id: "1", name: "Testziel", url: `${origin}/test-target` },
-        ...detail.onlineServices,
-      ];
-      res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(detail));
-      return;
-    }
-    res
-      .writeHead(response.status, { "content-type": "application/json" })
-      .end(await response.text());
+
+    await sendExample(url, origin, response, res);
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);

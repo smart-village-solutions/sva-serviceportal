@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, test } from "vitest";
-import { formText } from "./navigation";
+import { formText } from "./place-selector";
 
 test("Suchformular übernimmt nur Textfelder und keine Dateinamen", () => {
   const form = document.createElement("form");

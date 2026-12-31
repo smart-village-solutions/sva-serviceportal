@@ -2,15 +2,10 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OfficeRows } from "./detail";
-import { Context, orderedAreas } from "./navigation";
-import {
-  loadPortal,
-  type Params,
-  type Result,
-  remember,
-  sameCatalogContext,
-  trackLetter,
-} from "./research";
+import { orderedAreas } from "./place-selector";
+import { Context } from "./portal-context";
+import type { Params, Result } from "./portal-result";
+import { loadPortal, remember, retryPart, sameCatalogContext, trackLetter } from "./research";
 import { Route } from "./routes/index";
 import { seoHead, statusOf } from "./seo";
 import { recordVisit } from "./statistics";
@@ -364,3 +359,27 @@ test("Leere Suche und bereits angezeigte Treffer haben unterschiedliche Hinweise
   expect(empty).toContain("Ändern Sie den Suchbegriff");
   expect(empty).not.toContain("bereits angezeigt");
 });
+
+test("Erneuter Abruf liefert nur die angeforderte Teilantwort für den gewählten Ort", async () => {
+  const data = { area: "10577", service: "100036813" };
+  const forms = await retryPart({ data: { ...data, part: "forms" } });
+  expect(forms).not.toHaveProperty("office");
+  expect(forms).toMatchObject({
+    forms: { failure: false, forms: [{ id: "108551111" }, { id: "108551107" }] },
+  });
+  const office = await retryPart({ data: { ...data, part: "office" } });
+  expect(office).not.toHaveProperty("forms");
+  expect(office).toMatchObject({
+    office: { failure: "", offices: [{ name: "Stadt Rathenow · Ordnung und Gewerbe" }] },
+  });
+});
+test.each(["10547", "999999999"])(
+  "Kein örtlicher Teilabruf für Kreis oder unbekanntes Gebiet %s",
+  async (area) => {
+    for (const part of ["office", "forms"] as const) {
+      await expect(retryPart({ data: { area, service: "100036813", part } })).rejects.toThrow(
+        "Ungültiges Gebiet",
+      );
+    }
+  },
+);

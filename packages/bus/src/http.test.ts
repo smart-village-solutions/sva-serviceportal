@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { startBus, testKey } from "../../../tests/bus-http.ts";
-import { createBus } from "./index.server.ts";
+import { createBus } from "./client.server.ts";
 
 let server: Awaited<ReturnType<typeof startBus>>;
 beforeAll(async () => {

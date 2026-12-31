@@ -1,5 +1,5 @@
 import { deserialize, serialize } from "node:v8";
-import { BusError } from "@sva/bus/server";
+import { BusError } from "@sva/bus/transport.server";
 import type { cacheDefaults } from "@sva/portal-config/server";
 import type { CacheEvent } from "./monitoring.server";
 

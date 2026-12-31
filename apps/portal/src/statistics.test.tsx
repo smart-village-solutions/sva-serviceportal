@@ -2,15 +2,15 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Params } from "./research";
+import type { Params } from "./search-params";
 import { Statistics } from "./statistics";
 
 const endpoint = "https://analytics.example/measure";
 const http = vi.fn<typeof fetch>();
 let params: Params;
 let root: Root;
-vi.mock("./navigation", () => ({
-  usePortal: () => ({
+vi.mock("./page-result", () => ({
+  usePageResult: () => ({
     params,
     lang: "de",
     result: { type: "page", area: "42" },

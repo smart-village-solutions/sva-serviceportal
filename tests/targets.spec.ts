@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type BrowserContext, expect, test } from "@playwright/test";
 import { chooseLocation } from "./location";
 
 const portal = "http://127.0.0.1:4194";
@@ -9,31 +9,35 @@ const cases = [
 ] as const;
 test.use({ serviceWorkers: "block" });
 
+async function captureHandover(context: BrowserContext) {
+  const requests: { url: string; method: string; clean: boolean }[] = [];
+  await context.route("**/*", async (route) => {
+    const req = route.request();
+    if (new URL(req.url()).origin === portal) return route.continue();
+    if (!req.isNavigationRequest() || new URL(req.url()).origin !== provider) return route.abort();
+    const headers = await req.allHeaders();
+    requests.push({
+      url: req.url(),
+      method: req.method(),
+      clean:
+        !headers.referer &&
+        !headers["x-api-key"] &&
+        !headers.authorization &&
+        !req.postData() &&
+        !JSON.stringify(headers).includes("synthetic-http-test"),
+    });
+    await route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<h1>Kontrolliertes Testziel</h1>",
+    });
+  });
+
+  return requests;
+}
 for (const [city, area, office] of cases) {
   test(`Externe Übergabe aus der Wohngeldsuche in ${city}`, async ({ page, context }) => {
-    const requests: { url: string; method: string; clean: boolean }[] = [];
-    await context.route("**/*", async (route) => {
-      const req = route.request();
-      if (new URL(req.url()).origin === portal) return route.continue();
-      if (!req.isNavigationRequest() || new URL(req.url()).origin !== provider)
-        return route.abort();
-      const headers = await req.allHeaders();
-      requests.push({
-        url: req.url(),
-        method: req.method(),
-        clean:
-          !headers.referer &&
-          !headers["x-api-key"] &&
-          !headers.authorization &&
-          !req.postData() &&
-          !JSON.stringify(headers).includes("synthetic-http-test"),
-      });
-      await route.fulfill({
-        status: 200,
-        contentType: "text/html",
-        body: "<h1>Kontrolliertes Testziel</h1>",
-      });
-    });
+    const requests = await captureHandover(context);
     await page.goto(portal);
     await page.getByLabel("Ihr Anliegen").fill("Wohngeld");
     await page.getByLabel("Ihr Anliegen").press("Enter");

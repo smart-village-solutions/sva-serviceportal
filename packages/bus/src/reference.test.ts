@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { startBus, testKey } from "../../../tests/bus-http.ts";
-import { createBus } from "./index.server.ts";
+import { createBus } from "./client.server.ts";
 import { compareCase, inspectCase, message } from "./reference.ts";
 
 const identity = { area: "10577", service: "101688305" };

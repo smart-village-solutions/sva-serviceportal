@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
+import { createBus } from "./client.server.ts";
 import { serviceView } from "./detail.ts";
-import { createBus } from "./index.server.ts";
 
 test("Ausführbares HTML bleibt entfernt, fremde Webziele werden übernommen", () => {
   const projected = serviceView(

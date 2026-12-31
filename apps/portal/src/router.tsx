@@ -1,6 +1,6 @@
 import { createRouter } from "@tanstack/react-router";
 import { getDocumentNonce } from "./document-nonce";
-import { rewrite } from "./public-path";
+import { rewrite } from "./parse-path";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {

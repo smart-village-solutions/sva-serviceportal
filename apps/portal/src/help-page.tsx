@@ -15,11 +15,13 @@ import {
 import { useEffect } from "react";
 import { groups } from "./help-text";
 import { mailRecipient } from "./mail-recipient";
-import { Go, usePortal } from "./navigation";
+import { Go } from "./navigation";
+import { usePortalSettings } from "./portal-settings";
+import { Shortcut } from "./shortcuts";
 import "./help.css";
 
 function JumpLinks() {
-  const { t } = usePortal();
+  const { t } = usePortalSettings();
   const entries = [
     [
       "leistungen",
@@ -70,7 +72,7 @@ function JumpLinks() {
 }
 
 function Places() {
-  const { t } = usePortal();
+  const { t } = usePortalSettings();
   const rows = [
     [
       t("Personalausweis oder Reisepass", "ID card or passport"),
@@ -126,7 +128,7 @@ function Places() {
 }
 
 function Settings() {
-  const { t, displayDialog, view } = usePortal();
+  const { t, displayDialog, view } = usePortalSettings();
   return (
     <>
       <p>
@@ -163,7 +165,7 @@ function ContactLink({
   children,
   feedback = false,
 }: Readonly<{ children: string; feedback?: boolean }>) {
-  const { view } = usePortal();
+  const { view } = usePortalSettings();
   const { email } = view.helpContact;
   if (feedback && view.feedback?.email)
     return (
@@ -175,12 +177,12 @@ function ContactLink({
   return <a href={href}>{children}</a>;
 }
 function More({ id }: Readonly<{ id: string }>) {
-  const { t } = usePortal();
+  const { t } = usePortalSettings();
   switch (id) {
     case "suche":
       return (
         <div className="help-links">
-          <Go to={{ page: "suche" }}>{t("Leistung suchen", "Find a service")}</Go>
+          <Shortcut page="suche" />
           <Go to={{ page: "az" }}>{t("Leistungen A–Z", "Services A–Z")}</Go>
         </div>
       );
@@ -218,7 +220,7 @@ function More({ id }: Readonly<{ id: string }>) {
   }
 }
 function SupportLinks({ id }: Readonly<{ id: string }>) {
-  const { t, view } = usePortal();
+  const { t, view } = usePortalSettings();
   const links = view.footerLinks;
   switch (id) {
     case "einstellungen":
@@ -251,7 +253,7 @@ function useQuestions() {
     view: {
       presentation: { faq, languages, features },
     },
-  } = usePortal();
+  } = usePortalSettings();
   const hidden = new Set<string>();
   if (!features.location)
     for (const key of ["ortsbeispiele", "ort-wechseln", "ortsbezug"]) hidden.add(key);
@@ -273,16 +275,16 @@ function useQuestions() {
     });
   return result;
 }
-function HelpQuestions() {
-  const { t, view, lang } = usePortal();
-  const visible = useQuestions();
-  const icons: Record<string, typeof Search> = {
-    leistungen: Search,
-    ort: MapPin,
-    antraege: FileText,
-    darstellung: Accessibility,
-    portal: Info,
-  };
+
+const icons: Record<string, typeof Search> = {
+  leistungen: Search,
+  ort: MapPin,
+  antraege: FileText,
+  darstellung: Accessibility,
+  portal: Info,
+};
+
+function useQuestionAnchor() {
   useEffect(() => {
     function reveal() {
       const target = document.getElementById(window.location.hash.slice(1));
@@ -295,6 +297,12 @@ function HelpQuestions() {
     window.addEventListener("hashchange", reveal);
     return () => window.removeEventListener("hashchange", reveal);
   }, []);
+}
+function HelpQuestions() {
+  const { t, view, lang } = usePortalSettings();
+  const visible = useQuestions();
+
+  useQuestionAnchor();
   return (
     <div className="help-faq">
       {visible.map(({ id, title, questions }) => {
@@ -349,10 +357,77 @@ function HelpQuestions() {
   );
 }
 
-function Support() {
-  const { t, view, lang } = usePortal();
+function LocalContact() {
+  const { t, view, lang } = usePortalSettings();
   const { phone, email } = view.helpContact;
   const links = view.footerLinks;
+  return (
+    <>
+      {" "}
+      <h3>{t("Sie wissen nicht, an wen Sie sich wenden sollen?", "Not sure who to contact?")}</h3>
+      {phone || email || links.contact ? (
+        <>
+          <strong>{view.localized.header[lang]}</strong>
+          {phone && (
+            <a href={`tel:${phone.replace(/[ ()-]/g, "")}`}>
+              <Phone size={18} aria-hidden="true" />
+              {phone}
+            </a>
+          )}
+          {email && (
+            <a href={`mailto:${email}`}>
+              <Mail size={18} aria-hidden="true" />
+              {email}
+            </a>
+          )}
+          {links.homepage && <a href={links.homepage}>{new URL(links.homepage).hostname}</a>}
+          {links.contact && (
+            <a href={links.contact}>
+              {t("Weitere Kontaktmöglichkeiten", "More ways to get in touch")}
+            </a>
+          )}
+        </>
+      ) : (
+        <p>
+          {t(
+            "Wenden Sie sich an Ihre Stadt- oder Gemeindeverwaltung.",
+            "Contact your local administration.",
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+function TechnicalSupport() {
+  const { t } = usePortalSettings();
+  return (
+    <section className="panel stack">
+      <h3>
+        {t(
+          "Sie haben ein technisches Problem mit dem Serviceportal?",
+          "Having technical problems with the portal?",
+        )}
+      </h3>
+      <p>
+        {t(
+          "Wenn eine Seite nicht geladen wird, eine Funktion nicht reagiert oder Inhalte fehlerhaft dargestellt werden, teilen Sie uns dies bitte mit.",
+          "Please let us know if a page fails to load, a feature stops responding or content is displayed incorrectly.",
+        )}
+      </p>
+      <p>
+        {t(
+          "Beschreiben Sie möglichst genau, was Sie tun wollten und an welcher Stelle das Problem aufgetreten ist.",
+          "Describe what you were trying to do and when the problem occurred.",
+        )}
+      </p>
+      <ContactLink feedback>
+        {t("Technisches Problem melden", "Report a technical problem")}
+      </ContactLink>
+    </section>
+  );
+}
+function Support() {
+  const { t } = usePortalSettings();
   return (
     <aside aria-labelledby="kontakt" className="help-support stack">
       <section className="info stack">
@@ -360,37 +435,8 @@ function Support() {
           <Building2 aria-hidden="true" />
           {t("Persönliche Unterstützung", "Personal assistance")}
         </h2>
-        <h3>{t("Sie wissen nicht, an wen Sie sich wenden sollen?", "Not sure who to contact?")}</h3>
-        {phone || email || links.contact ? (
-          <>
-            <strong>{view.localized.header[lang]}</strong>
-            {phone && (
-              <a href={`tel:${phone.replace(/[ ()-]/g, "")}`}>
-                <Phone size={18} aria-hidden="true" />
-                {phone}
-              </a>
-            )}
-            {email && (
-              <a href={`mailto:${email}`}>
-                <Mail size={18} aria-hidden="true" />
-                {email}
-              </a>
-            )}
-            {links.homepage && <a href={links.homepage}>{new URL(links.homepage).hostname}</a>}
-            {links.contact && (
-              <a href={links.contact}>
-                {t("Weitere Kontaktmöglichkeiten", "More ways to get in touch")}
-              </a>
-            )}
-          </>
-        ) : (
-          <p>
-            {t(
-              "Wenden Sie sich an Ihre Stadt- oder Gemeindeverwaltung.",
-              "Contact your local administration.",
-            )}
-          </p>
-        )}
+
+        <LocalContact />
         <h3>
           {t(
             "Sie haben eine Frage zu einer Verwaltungsleistung?",
@@ -409,37 +455,16 @@ function Support() {
             "Open the service description and choose your location. See “Responsible office” for contact details and opening hours, where available.",
           )}
         </p>
-        <Go to={{ page: "suche" }}>{t("Leistung suchen", "Find a service")}</Go>
+        <Shortcut page="suche" />
       </section>
-      <section className="panel stack">
-        <h3>
-          {t(
-            "Sie haben ein technisches Problem mit dem Serviceportal?",
-            "Having technical problems with the portal?",
-          )}
-        </h3>
-        <p>
-          {t(
-            "Wenn eine Seite nicht geladen wird, eine Funktion nicht reagiert oder Inhalte fehlerhaft dargestellt werden, teilen Sie uns dies bitte mit.",
-            "Please let us know if a page fails to load, a feature stops responding or content is displayed incorrectly.",
-          )}
-        </p>
-        <p>
-          {t(
-            "Beschreiben Sie möglichst genau, was Sie tun wollten und an welcher Stelle das Problem aufgetreten ist.",
-            "Describe what you were trying to do and when the problem occurred.",
-          )}
-        </p>
-        <ContactLink feedback>
-          {t("Technisches Problem melden", "Report a technical problem")}
-        </ContactLink>
-      </section>
+
+      <TechnicalSupport />
       <Report />
     </aside>
   );
 }
 function Report() {
-  const { t } = usePortal();
+  const { t } = usePortalSettings();
   return (
     <section className="panel stack">
       <h2 id="fehler-melden" tabIndex={-1}>
@@ -494,7 +519,7 @@ function Report() {
 }
 
 export function HelpPage() {
-  const { t, view, lang } = usePortal();
+  const { t, view, lang } = usePortalSettings();
   return (
     <>
       <div className="stack help-heading">

@@ -1,10 +1,11 @@
 import { HelpPage } from "./help-page";
-import { Go, Rows, usePortal } from "./navigation";
+import { Go, Rows } from "./navigation";
 import { OfficeDirectory } from "./office-directory";
+import { usePageResult } from "./page-result";
 import { TopicsPage } from "./topics-page";
 
 function Info() {
-  const { t, params } = usePortal();
+  const { t, params } = usePageResult();
   if (params.page === "hilfe") return <HelpPage />;
   if (params.page === "behoerden") return <OfficeDirectory />;
   const legal =
@@ -25,7 +26,7 @@ function Info() {
   );
 }
 export function LocalHint() {
-  const { area, view, t } = usePortal();
+  const { area, view, t } = usePageResult();
   return view.presentation.features.location && area === view.defaultAreaId ? (
     <p>
       {t(
@@ -44,7 +45,7 @@ function Alphabet({
   letters: string[];
   selected?: string;
 }>) {
-  const { t } = usePortal();
+  const { t } = usePageResult();
   const title = t("Leistungen von A-Z", "Services A–Z");
 
   return (
@@ -77,7 +78,7 @@ function Alphabet({
 }
 
 export function PendingCatalog({ letter }: Readonly<{ letter?: string }>) {
-  const { result, t } = usePortal();
+  const { result, t } = usePageResult();
   const letters =
     result.type === "page" ? result.catalog.letters : [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
   return (
@@ -100,7 +101,7 @@ export function PendingCatalog({ letter }: Readonly<{ letter?: string }>) {
   );
 }
 function CatalogPages({ offset, total }: Readonly<{ offset: number; total: number }>) {
-  const { params, t } = usePortal();
+  const { params, t } = usePageResult();
   return (
     <nav className="pagination" aria-label={t("Katalogseiten", "Catalogue pages")}>
       {offset > 0 && (
@@ -118,7 +119,7 @@ function CatalogPages({ offset, total }: Readonly<{ offset: number; total: numbe
   );
 }
 export function Directory() {
-  const { params, t, result } = usePortal();
+  const { params, t, result } = usePageResult();
   if (result.type !== "page") return null;
   const { page = "start" } = params;
   if (["privat", "unternehmen"].includes(page)) return <TopicsPage />;

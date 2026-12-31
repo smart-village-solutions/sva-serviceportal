@@ -1,15 +1,15 @@
 import { useEffect, useRef } from "react";
-import { usePortal } from "./navigation";
+import { usePageResult } from "./page-result";
 import { count } from "./usage";
 
-function countResult(result: ReturnType<typeof usePortal>["result"], offset?: string) {
+function countResult(result: ReturnType<typeof usePageResult>["result"], offset?: string) {
   if (result.type === "detail") count("service_view");
   if (result.type === "results" && !offset) {
     count("search");
     if (result.list.total === 0) count("search_empty");
   }
 }
-type Visit = { area: string; lang: string; result: ReturnType<typeof usePortal>["result"] };
+type Visit = { area: string; lang: string; result: ReturnType<typeof usePageResult>["result"] };
 function countChanges(last: Visit | null, { result, lang }: Visit) {
   if (!last) count("portal_open");
   else {
@@ -30,7 +30,7 @@ export function recordVisit(
   return current;
 }
 export function Statistics() {
-  const { params, result, lang } = usePortal();
+  const { params, result, lang } = usePageResult();
   const previous = useRef<Visit | null>(null);
   useEffect(() => {
     previous.current = recordVisit(previous.current, result, lang, params.offset);
@@ -49,13 +49,13 @@ export function Statistics() {
   return null;
 }
 // Nur die Seitenart, keine Orts-, Such-, Dienst- oder sonstigen URL-Parameter.
-function analyticsPage(params: ReturnType<typeof usePortal>["params"]) {
+function analyticsPage(params: ReturnType<typeof usePageResult>["params"]) {
   if (params.service) return "leistung";
   if (params.office) return "behoerde";
   return params.page ?? "start";
 }
 function useMatomo() {
-  const { view, params, result, lang } = usePortal();
+  const { params, result, lang, view } = usePageResult();
   const endpoint = view.analytics?.endpoint;
   const site = view.analytics?.siteId;
   const page = analyticsPage(params);

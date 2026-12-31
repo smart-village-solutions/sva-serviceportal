@@ -43,3 +43,27 @@ test("Verzeichnisfehler erscheinen niemals als leeres Ergebnis", async () => {
   bus.officeDirectory.mockRejectedValueOnce(new Error("unavailable"));
   await expect(readOfficeDirectory(bus, "55", 0)).rejects.toThrow("unavailable");
 });
+
+vi.mock("@tanstack/react-start/server", () => ({ getRequestHeader: () => "localhost" }));
+
+test.each([
+  ["2", { id: "2", name: "Bauamt" }],
+  ["3", null],
+  ["99", null],
+  [undefined, null],
+] as const)(
+  "Standortprofil verlinkt nur eine andere Stelle im selben Gebiet (Eltern-ID %s)",
+  async (parentId, parent) => {
+    vi.stubEnv("BUS_DATA_MODE", "fixture");
+    try {
+      const bus = sample();
+      bus.officeDetail.mockImplementation(async (id) => ({ id, name: "Musterbüro", parentId }));
+      const result = await readOfficeDirectory(bus, "55", 0, "3", "A");
+      expect(bus.officeDetail).toHaveBeenCalledWith("3");
+      expect(result.officeMissing).toBe(false);
+      expect(result.officeDetail).toMatchObject({ id: "3", name: "Musterbüro", parent });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);

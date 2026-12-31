@@ -1,6 +1,7 @@
-import { collectPages, type configuredBus, directoryPage } from "@sva/bus/server";
+import type { BusClient } from "@sva/bus/client.server";
+import { collectPages, directoryPage } from "@sva/bus/pages";
 
-type Bus = Pick<ReturnType<typeof configuredBus>, "catalog" | "categories">;
+type Bus = Pick<BusClient, "catalog" | "categories">;
 type Category = Awaited<ReturnType<Bus["categories"]>>["items"][number];
 type Entry = { id: string; name: string };
 

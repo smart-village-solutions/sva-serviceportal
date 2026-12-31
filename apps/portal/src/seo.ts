@@ -1,6 +1,6 @@
 import { machineData } from "./machine-data";
+import type { Page, PageResult, Params, Result } from "./portal-result";
 import { publicPath } from "./public-path";
-import type { Page, Params, Result } from "./research";
 
 const names: Record<Page, [string, string]> = {
   start: ["", ""],
@@ -110,7 +110,7 @@ function eligible(r: Result, p: Params) {
   if (r.type === "detail") return !r.officePart.failure && !r.formPart.failure;
   return r.type === "page" && !p.ref && indexablePage(r, p);
 }
-type PageResult = Extract<Result, { type: "page" }>;
+
 function indexablePage(r: PageResult, p: Params) {
   if (["konto", "suche", "impressum", "datenschutz", "barrierefreiheit"].includes(p.page ?? ""))
     return false;

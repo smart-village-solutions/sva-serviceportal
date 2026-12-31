@@ -1,7 +1,6 @@
+import type { DetailData as Detail, Params, Result } from "./portal-result";
 import { publicPath } from "./public-path";
-import type { Params, Result } from "./research";
 
-type Detail = Extract<Result, { type: "detail" }>;
 type Office = Detail["officePart"]["offices"][number];
 
 function schedule(hours: string) {

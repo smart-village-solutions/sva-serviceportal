@@ -2,7 +2,8 @@ import { readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { BusError, configuredBus } from "../packages/bus/src/index.server.ts";
+import { configuredBus } from "../packages/bus/src/config.server.ts";
+import { BusError } from "../packages/bus/src/transport.server.ts";
 import { json, snapshot } from "../packages/portal-config/bundles.ts";
 import portal from "../packages/portal-config/preview.json" with { type: "json" };
 import current from "../packages/portal-config/preview-areas.json" with { type: "json" };
@@ -155,7 +156,7 @@ export async function comparePublishedAreas(lookup: Lookup, dir: string) {
     throw new Error("Paketwechsel während Gebietsprüfung");
   return isDeepStrictEqual(actual, expected);
 }
-function replaceFiles(snapshot: Snapshot, dir?: string) {
+export function replaceFiles(snapshot: Snapshot, dir: string | undefined) {
   const target = (key: string) =>
     dir
       ? pathToFileURL(join(dir, `${key}.json`))

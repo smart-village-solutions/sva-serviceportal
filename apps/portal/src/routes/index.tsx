@@ -5,18 +5,13 @@ import { Chat } from "../chat";
 import { PendingCatalog } from "../directory";
 import { HeaderTools } from "../header-tools";
 import { LocationDialog } from "../location-dialog";
-import { Context, Go, usePortal } from "../navigation";
+import { Go } from "../navigation";
 import { PersonalProvider } from "../personal";
 import { PortalBranding } from "../portal-branding";
-import {
-  loadPortal,
-  type Page,
-  type Params,
-  parseSearch,
-  type Result,
-  sameCatalogContext,
-  trackLetter,
-} from "../research";
+import { Context, usePortal } from "../portal-context";
+import type { Page, Params, Result } from "../portal-result";
+import { loadPortal, sameCatalogContext, trackLetter } from "../research";
+import { parseSearch } from "../search-params";
 import { seoHead, statusOf } from "../seo";
 import { Statistics } from "../statistics";
 import { Content } from "../views";

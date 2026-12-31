@@ -1,10 +1,10 @@
 import { useRouter } from "@tanstack/react-router";
-import { usePortal } from "./navigation";
+import { usePortalSettings } from "./portal-settings";
 
 export function PortalBranding() {
   const {
     view: { presentation: colors },
-  } = usePortal();
+  } = usePortalSettings();
   // Alle Werte sind geprüfte Hexfarben oder ein lokaler Schriftstapel.
   return (
     <style nonce={useRouter().options.ssr?.nonce}>{`

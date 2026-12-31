@@ -1,4 +1,5 @@
-import { BusError, createBus } from "@sva/bus/server";
+import { createBus } from "@sva/bus/server";
+import { BusError } from "@sva/bus/transport.server";
 import { cacheDefaults } from "@sva/portal-config/server";
 import { afterEach, expect, test, vi } from "vitest";
 import { concurrentReads } from "./concurrent-reads.server";

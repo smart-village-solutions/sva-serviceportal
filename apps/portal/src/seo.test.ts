@@ -1,7 +1,8 @@
 import { loadRegistry } from "@sva/portal-config/server";
 import { expect, test, vi } from "vitest";
 import { discoveryFile, robots } from "./discovery.server";
-import { parsePath, publicPath, rewrite } from "./public-path";
+import { parsePath, rewrite } from "./parse-path";
+import { publicPath } from "./public-path";
 import { portalContext } from "./registry.server";
 
 test("Ortsbezug, ID und Seitenzahl überstehen den Rundlauf", () => {

@@ -1,8 +1,10 @@
-import { applications, type configuredBus, serviceView } from "@sva/bus/server";
+import type { BusClient } from "@sva/bus/client.server";
+import { serviceView } from "@sva/bus/detail";
+import { applications } from "@sva/bus/service-targets";
 import { blockedTargets } from "./blocked-targets.server";
 import { resolveTargets } from "./service-context.server";
 
-type Bus = Pick<ReturnType<typeof configuredBus>, "service" | "applicationLinks">;
+type Bus = Pick<BusClient, "service" | "applicationLinks">;
 
 export async function listAccess(
   bus: Bus,
@@ -56,7 +58,7 @@ function summary(detail: Detail, area: string, local: boolean) {
   return `${space < 0 ? prefix : prefix.slice(0, space)}…`;
 }
 export async function topicAccess(
-  bus: Pick<ReturnType<typeof configuredBus>, "service" | "applicationLinks" | "offices">,
+  bus: Pick<BusClient, "service" | "applicationLinks" | "offices">,
   area: string,
   id: string,
   portalId: string,

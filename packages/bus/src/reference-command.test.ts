@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { checkReferences, referenceKey } from "../../../scripts/check-references.ts";
-import { createBus } from "./index.server.ts";
+import { createBus } from "./client.server.ts";
 
 test("Referenzprüfung unterscheidet technische Ausfälle von geänderten Daten", async ({
   onTestFinished,

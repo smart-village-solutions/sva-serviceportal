@@ -1,6 +1,8 @@
-import { busLink, collectPages, type configuredBus, serviceView } from "@sva/bus/server";
+import type { BusClient as Bus } from "@sva/bus/client.server";
+import { serviceView } from "@sva/bus/detail";
+import { collectPages } from "@sva/bus/pages";
+import { busLink } from "@sva/bus/service-targets";
 
-type Bus = ReturnType<typeof configuredBus>;
 type Detail = Awaited<ReturnType<Bus["service"]>>;
 type Row = Record<string, unknown>;
 type Target = { url: string; name?: string };

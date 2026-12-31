@@ -16,7 +16,7 @@ const context = () => ({
     registration: true,
     defaultAreaId: "1",
     areas: { "1": "Kreis", "2": "West", "3": "Ost" },
-    presentation: { languages: ["de", "en"], features: { theme: true } },
+    presentation: { languages: ["de", "en"], features: { theme: true, offices: true } },
   },
   displayDialog: { current: null as HTMLDialogElement | null },
   area: "2",
@@ -25,10 +25,14 @@ const context = () => ({
   t: (de: string) => de,
 });
 let portal: ReturnType<typeof context>;
-vi.mock("./navigation", () => ({
-  usePortal: () => portal,
+vi.mock("./portal-context", () => ({
+  usePortal: () => ({ ...portal, result: { view: portal.view } }),
+}));
+vi.mock("./place-selector", () => ({
   orderedAreas: () => Object.entries(portal.view.areas),
-  Go: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+}));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
 }));
 const http = vi.fn<typeof fetch>();
 const replace = vi.fn(),

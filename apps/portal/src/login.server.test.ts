@@ -176,6 +176,39 @@ test("Bei no-referrer nur eindeutige Formularnavigation aus derselben Origin zul
   expect((await post("logout", "", back, "https://other.example.org", metadata)).status).toBe(403);
 });
 
+async function signIn(subject: string) {
+  overrides = { sub: subject };
+  const { path, pending } = await begin();
+  return readCookie(await handle(path, pending));
+}
+const read = async (cookie: string) => (await handle("profile", cookie)).json();
+const write = (
+  cookie: string,
+  binding: string,
+  version: string,
+  profile: unknown,
+  source = origin,
+) => {
+  const body = JSON.stringify({ profile, version });
+  return login(
+    new Request(`${origin}/auth/profile`, {
+      method: "POST",
+      body,
+      headers: {
+        cookie,
+        "x-portal-profile": binding,
+        origin: source,
+        "content-type": "application/json",
+        "content-length": String(Buffer.byteLength(body)),
+        "sec-fetch-site": "same-origin",
+      },
+    }),
+    "sample",
+    host,
+    { "123": "Nord" },
+  );
+};
+
 test("Getrennte Profile, erneute Anmeldung, Versionskonflikte und Löschung", async ({
   onTestFinished,
 }) => {
@@ -185,38 +218,7 @@ test("Getrennte Profile, erneute Anmeldung, Versionskonflikte und Löschung", as
   const root = mkdtempSync(join(tmpdir(), "portal-profile-"));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   vi.stubEnv("PORTAL_PROFILE_DB", join(root, "test.sqlite"));
-  async function signIn(subject: string) {
-    overrides = { sub: subject };
-    const { path, pending } = await begin();
-    return readCookie(await handle(path, pending));
-  }
-  const read = async (cookie: string) => (await handle("profile", cookie)).json();
-  const write = (
-    cookie: string,
-    binding: string,
-    version: string,
-    profile: unknown,
-    source = origin,
-  ) => {
-    const body = JSON.stringify({ profile, version });
-    return login(
-      new Request(`${origin}/auth/profile`, {
-        method: "POST",
-        body,
-        headers: {
-          cookie,
-          "x-portal-profile": binding,
-          origin: source,
-          "content-type": "application/json",
-          "content-length": String(Buffer.byteLength(body)),
-          "sec-fetch-site": "same-origin",
-        },
-      }),
-      "sample",
-      host,
-      { "123": "Nord" },
-    );
-  };
+
   const a = await signIn("first");
   const { binding } = await read(a);
   const prefs = {

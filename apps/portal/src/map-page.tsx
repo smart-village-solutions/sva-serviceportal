@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useAreaSelection } from "./area-selection";
 import { MapCredit } from "./map-credit";
-import { Go, usePortal } from "./navigation";
-import type { Result } from "./research";
+import { Go } from "./navigation";
+import type { PortalView } from "./portal-result";
 
-type Town = NonNullable<Result["view"]["geography"]["geometry"]>["shapes"][number];
+type Town = NonNullable<PortalView["geography"]["geometry"]>["shapes"][number];
 function MunicipalMap({
   towns,
   selected,
@@ -16,7 +17,7 @@ function MunicipalMap({
   highlight: string;
   setHighlight: (id: string) => void;
 }>) {
-  const { t, params, view, lang } = usePortal();
+  const { t, params, view, lang } = useAreaSelection();
   const { geometry } = view.geography;
   if (!geometry) return null;
   const focus = towns.find((x) => x.id === (highlight || selected));
@@ -74,13 +75,13 @@ function Locations({ entries, selected }: Readonly<{ entries: Entry[]; selected:
     </div>
   );
 }
-function locationEntries(view: Result["view"]) {
+function locationEntries(view: PortalView) {
   return Object.entries(view.areas)
     .filter(([id]) => id !== view.defaultAreaId)
     .sort((a, b) => a[1].localeCompare(b[1], "de"));
 }
 export function MapPage() {
-  const { view, area, params, t } = usePortal();
+  const { view, area, params, t } = useAreaSelection();
 
   const entries = locationEntries(view);
   const towns = view.geography.geometry?.shapes ?? [];
@@ -127,6 +128,29 @@ export function MapPage() {
     </>
   );
 }
+
+function OtherLocations({ entries }: Readonly<{ entries: [string, string][] }>) {
+  const { area, t } = useAreaSelection();
+  const offices = entries.filter(([, name]) => name.startsWith("Amt "));
+  const villages = entries.filter(([, name]) => !name.startsWith("Amt "));
+  return (
+    <>
+      {" "}
+      {offices.length > 0 && (
+        <section className="stack">
+          <h2>{t("Ämter", "Administrative associations")}</h2>
+          <Locations entries={offices} selected={area} />
+        </section>
+      )}
+      {villages.length > 0 && (
+        <section className="stack">
+          <h2>{t("Weitere Orte und Ortsteile", "Other locations and districts")}</h2>
+          <Locations entries={villages} selected={area} />
+        </section>
+      )}
+    </>
+  );
+}
 function Municipalities({
   towns,
   entries,
@@ -136,15 +160,14 @@ function Municipalities({
   entries: [string, string][];
   map: boolean;
 }>) {
-  const { view, area, params, t } = usePortal();
+  const { view, area, params, t } = useAreaSelection();
   const [highlight, setHighlight] = useState("");
   function townClass(id: string) {
     if (highlight === id) return "highlight";
     return selected === id ? "selected" : undefined;
   }
   const rest = entries.filter(([id]) => !towns.some((s) => s.id === id));
-  const offices = rest.filter(([, name]) => name.startsWith("Amt "));
-  const villages = rest.filter(([, name]) => !name.startsWith("Amt "));
+
   const selected = towns.some((s) => s.id === area) ? area : (view.areaParents[area] ?? "");
   return (
     <>
@@ -178,18 +201,8 @@ function Municipalities({
           </div>
         </section>
       </div>
-      {offices.length > 0 && (
-        <section className="stack">
-          <h2>{t("Ämter", "Administrative associations")}</h2>
-          <Locations entries={offices} selected={area} />
-        </section>
-      )}
-      {villages.length > 0 && (
-        <section className="stack">
-          <h2>{t("Weitere Orte und Ortsteile", "Other locations and districts")}</h2>
-          <Locations entries={villages} selected={area} />
-        </section>
-      )}
+
+      <OtherLocations entries={rest} />
     </>
   );
 }

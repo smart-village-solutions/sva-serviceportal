@@ -1,11 +1,8 @@
-import {
-  BusError,
-  busLink,
-  collectPages,
-  configuredBus,
-  formView,
-  officeView,
-} from "@sva/bus/server";
+import { formView, officeView } from "@sva/bus/detail";
+import { collectPages } from "@sva/bus/pages";
+import { configuredBus } from "@sva/bus/server";
+import { busLink } from "@sva/bus/service-targets";
+import { BusError } from "@sva/bus/transport.server";
 
 import { createRuntime } from "@sva/portal-config/state";
 import { getRequestHeader } from "@tanstack/react-start/server";
