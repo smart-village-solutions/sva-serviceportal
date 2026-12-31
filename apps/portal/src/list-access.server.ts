@@ -1,5 +1,5 @@
 import type { BusClient } from "@sva/bus/client.server";
-import { serviceView } from "@sva/bus/detail";
+import { serviceView, shortSummary } from "@sva/bus/detail";
 import { applications } from "@sva/bus/service-targets";
 import { blockedTargets } from "./blocked-targets.server";
 import { resolveTargets } from "./service-context.server";
@@ -44,18 +44,11 @@ function directAccess(
 
 function summary(detail: Detail, area: string, local: boolean) {
   const view = serviceView({ ...detail, onlineServices: [] }, area, local, false);
-  const text = (
+  const text =
     view.intro ||
     view.sections.find((s) => !s.localArea && s.key.toUpperCase() === "LLGBESCHREIBUNG")?.body ||
-    ""
-  )
-    .replace(/\s+/g, " ")
-    .trim();
-  if (text === detail.name) return "";
-  if (text.length <= 210) return text;
-  const prefix = text.slice(0, 207);
-  const space = prefix.lastIndexOf(" ");
-  return `${space < 0 ? prefix : prefix.slice(0, space)}…`;
+    "";
+  return shortSummary(text, detail.name);
 }
 export async function topicAccess(
   bus: Pick<BusClient, "service" | "applicationLinks" | "offices">,

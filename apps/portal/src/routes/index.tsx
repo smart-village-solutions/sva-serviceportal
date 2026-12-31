@@ -58,8 +58,11 @@ function useNavigationFocus() {
   const path = useRouterState({ select: (s) => s.resolvedLocation?.href });
   const previous = useRef(path);
   useEffect(() => {
-    if (path && previous.current && previous.current !== path && !window.location.hash)
-      main.current?.focus({ preventScroll: true });
+    if (path && previous.current && previous.current !== path) {
+      if (window.location.hash === "#stelle")
+        main.current?.querySelector<HTMLElement>("#stelle")?.focus();
+      else if (!window.location.hash) main.current?.focus({ preventScroll: true });
+    }
     previous.current = path;
   }, [path]);
   return main;

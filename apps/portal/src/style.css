@@ -438,6 +438,55 @@ main:focus {
   min-height: 50px;
   padding: 12px;
 }
+/* KERN reduziert sonst bei gleichzeitigem Fokus und Hover den oberen Innenabstand. */
+.search .kern-form-input__input:hover,
+.search .kern-form-input__input:focus:hover {
+  border-width: 1px;
+  padding: 12px;
+}
+.search-field {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.search-options {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 0;
+  max-height: min(45dvh, 20rem);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+.search-option {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  padding: 12px;
+  color: var(--text);
+  font-weight: 400;
+  line-height: 1.5;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.search-option + .search-option {
+  border-top: 1px solid var(--line);
+}
+.search-option:hover,
+.search-option[aria-selected="true"] {
+  background: var(--hover);
+  color: var(--ink);
+  box-shadow: inset 4px 0 var(--link);
+}
 .search input::placeholder {
   color: var(--text);
   opacity: 1;
@@ -696,6 +745,10 @@ details[open] > * + * {
   .hero-content {
     padding: 16px;
   }
+  .search-options {
+    position: static;
+    margin-top: 6px;
+  }
   .search,
   .picker,
   .pair {
@@ -821,6 +874,21 @@ header nav .active {
   flex-direction: column;
   gap: 0.7rem;
   align-items: flex-start;
+}
+#service-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  width: 100%;
+}
+.contents .contents-toggle {
+  display: none;
+}
+.contents a[aria-current] {
+  box-shadow: -4px 0 var(--accent);
+  padding-inline-start: 0.45rem;
+  text-decoration-thickness: 0.15em;
 }
 .contents::before {
   content: "";
@@ -980,6 +1048,10 @@ header nav .active {
   margin-top: 0.25rem;
 }
 @media (min-width: 60rem) {
+  .contents.fits {
+    position: sticky;
+    top: 1rem;
+  }
   .office:has(.office-map) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
   }
@@ -998,9 +1070,22 @@ header nav .active {
     align-items: stretch;
     gap: 1.5rem;
   }
-  .contents {
-    flex-direction: row;
-    gap: 0.6rem 1rem;
+  .contents .contents-toggle {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    padding: 0.75rem;
+    color: var(--ink);
+    background: var(--ice);
+    border: 1px solid var(--line);
+    font: inherit;
+    cursor: pointer;
+  }
+  .contents .contents-toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+  .contents .contents-toggle[aria-expanded="false"] + #service-links {
+    display: none;
   }
   .contents::before {
     display: none;
@@ -1130,6 +1215,21 @@ header nav .active {
 .entry-heading strong {
   font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
+}
+.fee-block > strong {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+.service-body .fee-block .service-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+.service-body .fee-block .service-entry + .service-entry {
+  margin-top: 0.4rem;
+  padding-top: 0;
+  border: 0;
 }
 .service-entries :where(a) {
   justify-self: start;
@@ -1469,11 +1569,21 @@ ul.service-tiles > li {
   padding: 14px;
   gap: 12px;
 }
+.search-hit {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .service-summary,
 .service-office {
   width: 100%;
   line-height: 1.5;
   color: var(--text);
+}
+.search-hit .service-summary {
+  display: block;
+  margin-top: 0.3rem;
+  font-weight: 400;
+  font-size: 0.95rem;
 }
 .service-office {
   font-size: 0.95rem;

@@ -34,7 +34,7 @@ Eine leere Liste ist ein gültiges Ergebnis. Der Adapter unterscheidet Eingabefe
 
 ## Grenzen
 
-Die Weboberfläche nutzt Katalog, Suche, Detail und zugehörige Stellen. Der Katalog wird seitenweise geladen. Der Browser schickt den Suchtext per POST an die Serverfunktion. Eine zufällige Referenz in der URL verweist auf die letzte Suche im Arbeitsspeicher des Tabs. Ein Neuladen verwirft den Suchtext. Serverprotokolle und Weiterleitung an SVA-BUS sind gesondert zu prüfen. Die Suche zeigt 20 Datensätze je Seite in BUS-Reihenfolge. Der Tab merkt sich pro Gebiet und Sprache die IDs früherer Seiten der aktuellen Suche. Die Gesamtzahl stammt vom BUS und kann überlappende Treffer enthalten.
+Die Weboberfläche nutzt Katalog, Suche, Detail und zugehörige Stellen. Der Katalog wird seitenweise geladen. Der Browser schickt den Suchtext per POST an die Serverfunktion. Eine zufällige Referenz in der URL verweist auf die letzte Suche im Arbeitsspeicher des Tabs. Ein Neuladen verwirft den Suchtext. Serverprotokolle und Weiterleitung an SVA-BUS sind gesondert zu prüfen. Die Suche zeigt bis zu 20 Datensätze je Seite in BUS-Reihenfolge. Der Adapter übernimmt für die Freitextsuche zusätzlich den optionalen `teaser` aus `results[].object`. Er entfernt HTML, normalisiert Leerraum und kürzt Klartext wie bei den Themen auf höchstens 210 Zeichen. Bei fehlendem, ungültigem, leerem oder titelgleichem Text bleibt der Titel allein stehen. Ein zusätzlicher Abruf für den Kurztext entfällt. Der Tab merkt sich pro Gebiet und Sprache die IDs früherer Seiten der aktuellen Suche. Die Gesamtzahl stammt vom BUS und kann überlappende Treffer enthalten.
 
 Die Ortssuche verwendet bis zu 500 Vorschläge. Der Server filtert anhand der zum Portal gehörenden Gebiets-IDs und übergibt nur ID, Name, Gebietstyp und Elternname. Für mehr Treffer fordert der Dialog eine präzisere Eingabe an. Die Auswahl erfordert eine Bestätigung. Bei `before-search` setzt bereits die Freitextsuche einen konkreten Ort voraus. Bei `before-local-details` darf die Recherche im Ausgangsgebiet beginnen. Die Zuständigkeit wird erst im ausgewählten Ort geladen.
 
@@ -118,3 +118,7 @@ Die Vorschläge ab drei Zeichen verwenden einen einzelnen Anfangsbuchstaben, Geb
 ## Zusätzliche Ziele in der Trefferliste
 
 Bei gewähltem Ort lädt der Browser für sichtbare Suchergebnisse und thematische Leistungskacheln höchstens zwei Ergänzungen gleichzeitig. Der Server kombiniert dafür die örtliche Leistung und die Antragslinks über die bestehenden Lese-Caches. Fehlt eine Antwort, bleibt die normale Navigation erhalten. Nur ein eindeutiger Webantrag ohne ungeklärte oder gesperrte Alternativen erhält einen Direktlink. Der optionale boolesche Wert `fullyOnline` am Leistungsobjekt wird ausschließlich bei explizitem `true` als Hinweis ausgegeben. Die Verfügbarkeit dieses Feldes im produktiven BUS ist ungeklärt.
+
+## Eingabevorschläge der Leistungssuche
+
+Ab drei Zeichen fragt das Portal nach 300 ms die ersten bis zu 500 Titel zum Anfangsbuchstaben im gewählten Gebiet und in der gewählten Sprache ab. Die Liste zeigt maximal sechs eindeutige Titel mit dem eingegebenen Präfix und höchstens 120 Zeichen. Der vollständige Suchbegriff bleibt bis zur eigentlichen Suche im Browser. Vorschläge nutzen keine künstlich ergänzten Titel. Eine ausgefallene oder leere Vorschlagsliste verhindert die Suche nicht.

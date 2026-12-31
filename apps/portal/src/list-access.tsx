@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { applicationTarget } from "./application-target";
 import { loadAccess } from "./research";
 
 // Pro Tab höchstens zwei sichtbare Treffer gleichzeitig ergänzen.
@@ -87,7 +88,7 @@ export function ListAccess(props: Readonly<Props>) {
               {en ? "Apply online" : "Zum Online-Antrag"} <span aria-hidden="true">↗</span>
               <span className="sr">
                 {" "}
-                {name} · {en ? "External service, new tab" : "Externer Dienst, neuer Tab"}
+                {name} · {applicationTarget(access.url, en)} · {en ? "New tab" : "Neuer Tab"}
               </span>
             </a>
           )}

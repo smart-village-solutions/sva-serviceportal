@@ -77,7 +77,9 @@ test("E2E-06 · nach Timeout nur Stellen nachladen, Wartezeit einhalten", async 
   await page.goto(`/?service=101688305&area=${area}`);
   await expect(page.getByRole("alert")).toContainText("Stelle");
   await expect(page.locator(".application")).toHaveCount(2);
+  await expect(page.locator(".office-jump")).toHaveText("Kontakt und Hilfe");
   await page.getByText("Erneut versuchen").click();
+  await expect(page.locator(".office-jump")).toHaveText("Kontakt vor Ort");
   await expect(page.locator("#stelle > .office > h3")).toHaveText(/Teststelle/);
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.goto(`/?page=suche&area=${area}`);
@@ -108,6 +110,11 @@ test("E2E-11 · Gemeinde und Amt, Kontakt ohne Formular", async ({ page }) => {
 test("E2E-13 · Hauptformular und Beiblatt getrennt öffnen", async ({ page }) => {
   await page.goto("/?service=100036813&area=10577");
   await expect(page.getByRole("link", { name: /Beiblatt/ })).toBeVisible();
+  await expect(page.locator("#formulare ~ #stelle")).toHaveCount(1);
+  await expect(page.locator(".contents a").first()).toHaveAttribute("href", "#formulare");
+  const button = page.locator('.contents button[aria-expanded="false"]');
+  await button.waitFor({ state: "attached" });
+  if (await button.isVisible()) await button.click();
   await page.locator('.contents a[href="#formulare"]').click();
   await expect(page.locator("#formulare")).toBeFocused();
   await expect(page.locator(".office-jump")).toHaveText("Kontakt vor Ort");
@@ -152,4 +159,19 @@ test("Unabhängige Abrufe zeigen die neue Fassung und danach den Ausfall", async
   await page.reload();
   await expect(page.getByRole("alert")).toContainText("vorübergehend");
   await expect(page.locator("main")).not.toContainText("Testfassung");
+});
+
+test("E2E-06 · nach Formularausfall erscheint das Sprungziel beim Wiederholen", async ({
+  page,
+}, info) => {
+  const area = info.project.name === "Mobil" ? "10578" : "10608";
+  await page.goto(`http://127.0.0.1:4194/?service=99009&area=${area}`);
+  const jump = page.locator('.contents a[href="#formulare"]');
+  await expect(page.getByRole("alert")).toContainText("Formulare");
+  await expect(jump).toHaveCount(0);
+  await expect(page.locator("#stelle")).toContainText("Prüfstelle");
+  await page.getByRole("button", { name: "Erneut versuchen" }).click();
+  await expect(jump).toHaveCount(1);
+  await expect(page.locator("#formulare a")).toHaveCount(2);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

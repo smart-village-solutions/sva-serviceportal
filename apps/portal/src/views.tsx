@@ -1,97 +1,17 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { AccountPage, Benefits } from "./account";
 import { Detail } from "./detail";
 import { Directory, LocalHint } from "./directory";
 import { heroSource, heroWidths } from "./hero";
 import { MapPage } from "./map-page";
 import { Go, Rows } from "./navigation";
-import { Button, formText, PlaceSelector } from "./place-selector";
+import { PlaceSelector } from "./place-selector";
 import { usePortal } from "./portal-context";
-import { findInitials, recall, remember } from "./research";
+import { recall } from "./research";
 import { Retry } from "./retry";
+import { Search } from "./service-search";
 import { Shortcut } from "./shortcuts";
 import { TopicPreview } from "./topic-grid";
 
-function Suggestions({ text }: Readonly<{ text: string }>) {
-  const { area, lang } = usePortal();
-  const [titles, setTitles] = useState<string[]>([]);
-  const prefix = text.trim().toLocaleUpperCase(lang);
-  const letter = prefix.length >= 3 ? prefix.slice(0, 1) : "";
-  useEffect(() => {
-    if (!/^[A-ZÄÖÜ]$/.test(letter)) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      void findInitials({ data: { area, letter, language: lang } })
-        .then((rows) => {
-          if (active) setTitles(rows);
-        })
-        .catch(() => {});
-    }, 300);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [area, letter, lang]);
-  return (
-    <datalist id="service-suggestions">
-      {titles
-        .filter((x) => x.toLocaleUpperCase(lang).startsWith(prefix))
-        .slice(0, 6)
-        .map((title) => (
-          <option key={title} value={title}>
-            {title}
-          </option>
-        ))}
-    </datalist>
-  );
-}
-function Search() {
-  const { t, params, area, lang } = usePortal();
-  const [text, setText] = useState("");
-  const navigate = useNavigate({ from: "/" });
-  return (
-    <search aria-label={t("Leistung suchen", "Search services")}>
-      <form
-        className="search"
-        method="post"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const text = formText(e.currentTarget, "q").trim();
-          if (text)
-            void navigate({
-              search: { area: params.area, lang: params.lang, page: "suche", ref: remember(text) },
-            });
-        }}
-      >
-        <div className="kern-form-input">
-          <label htmlFor="anliegen" className="kern-label">
-            {t("Ihr Anliegen", "Your request")}
-          </label>
-          <input
-            key={params.ref ?? "empty"}
-            className="kern-form-input__input"
-            type="search"
-            id="anliegen"
-            name="q"
-            list={text.trim().length >= 3 ? "service-suggestions" : undefined}
-            onChange={(event) => setText(event.currentTarget.value)}
-            maxLength={120}
-            required
-            pattern=".*\S.*"
-            defaultValue={recall(params.ref)}
-            placeholder={t("Suchbegriff eingeben", "Enter a search term")}
-          />
-          <Suggestions
-            key={JSON.stringify([area, lang, text.trim().slice(0, 1).toUpperCase(), params.ref])}
-            text={text}
-          />
-        </div>
-        <Button>{t("Suchen", "Search")}</Button>
-      </form>
-    </search>
-  );
-}
 function LocalSupport() {
   const { view, t } = usePortal();
   const visible = (item: string) => view.presentation.navigation.includes(item);

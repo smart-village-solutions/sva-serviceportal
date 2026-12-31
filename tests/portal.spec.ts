@@ -16,7 +16,9 @@ test("Suche, Ortswechsel und Neuladen", async ({ page }) => {
   await page.getByLabel("Ihr Anliegen").fill("Wohngeld");
   await page.getByRole("button", { name: "Suchen" }).click();
   await page.getByRole("link", { name: /Wohngeld erstmalig/ }).click();
-  await expect(page.getByText("Bitte wählen", { exact: false })).toBeVisible();
+  await expect(
+    page.locator("#stelle").getByRole("button", { name: "Ort auswählen" }),
+  ).toBeVisible();
   expect(page.url()).not.toContain("Wohngeld");
   for (const [town, office] of [
     ["Rathenow", "Sachgebiet 50.1"],

@@ -12,11 +12,15 @@ import {
 } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { Remember } from "./account";
-import { Contents, OfficeMap, SectionIcon } from "./detail-guide";
+import { applicationTarget } from "./application-target";
+import { BackToTop, Contents, OfficeMap, SectionIcon } from "./detail-guide";
+import { organizeSections, type ServiceSection } from "./detail-sections";
 import { EmergencyNotice, Feedback } from "./feedback";
+import { ChooseOfficeLocation } from "./location-dialog";
 import { Go, Rows } from "./navigation";
 import { usePageResource, usePageResult } from "./page-result";
 import type { DetailData } from "./portal-result";
+import { PrintService } from "./print";
 
 import { recall, retryPart } from "./research";
 import { Retry } from "./retry";
@@ -84,21 +88,19 @@ function Share() {
   );
 }
 
-function Office({ initial }: Readonly<{ initial: DetailData["officePart"] }>) {
-  const [part, setPart] = useState(initial);
+function Office({
+  part,
+  setPart,
+}: Readonly<{
+  part: DetailData["officePart"];
+  setPart: (value: DetailData["officePart"]) => void;
+}>) {
   const [attempt, setAttempt] = useState(0);
   const { result, t, area } = usePageResult();
   const { view } = result;
   if (result.type !== "detail") return null;
   if (view.presentation.features.location && area === view.defaultAreaId)
-    return (
-      <p>
-        {t(
-          "Bitte wählen Sie oben in der Ortsleiste eine Stadt oder Gemeinde.",
-          "Please choose a town or municipality in the location bar above.",
-        )}
-      </p>
-    );
+    return <ChooseOfficeLocation />;
   const { offices, help, failure } = part;
   const retry = (
     <Retry
@@ -342,7 +344,7 @@ function People({
   );
 }
 function Actions() {
-  const { result, t } = usePageResult();
+  const { result, t, lang } = usePageResult();
   if (result.type !== "detail" || (!result.actions.length && !result.unavailableLink)) return null;
   return (
     <section className="stack online-services">
@@ -366,23 +368,9 @@ function Actions() {
             <External href={action.url} description={action.key}>
               <span lang="de">{action.name}</span>
             </External>
-            {action.info && (
-              <small lang="de">
-                {[
-                  action.info.identification,
-                  action.info.trust && `Vertrauensniveau · ${action.info.trust}`,
-                  action.info.languages && `Sprachen · ${action.info.languages}`,
-                  action.info.payment && "Onlinezahlung erforderlich",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </small>
-            )}
-            <small id={action.key} className="sr">
-              {result.fixture
-                ? t("Beispiel für einen Onlinedienst", "Example online service")
-                : `${t("Externer Dienst", "External service")} · ${new URL(action.url).hostname || action.name}`}
-            </small>
+            <span className="sr" id={action.key}>
+              {applicationTarget(action.url, lang === "en")}
+            </span>
           </div>
         ))}
       </div>
@@ -402,32 +390,21 @@ function RelatedServices() {
     </section>
   );
 }
-function SourceHint() {
-  const { result, t } = usePageResult();
-  if (result.type !== "detail" || !result.sections.some((s) => s.localArea)) return null;
-  return (
-    <small className="example">
-      {t(
-        "Allgemeine Angaben und gekennzeichnete örtliche Ergänzungen stammen aus dem BUS-BB.",
-        "BUS-BB supplies the general information and the labelled local additions.",
-      )}
-    </small>
-  );
-}
 function ServiceIntro({
   result,
   hasSections,
 }: Readonly<{ result: DetailData; hasSections: boolean }>) {
-  const { area, params, t } = usePageResult();
+  const { params, t } = usePageResult();
   return (
     <div className="stack service-intro">
       <div className="service-heading">
-        <h1 id="service-title" lang={result.language}>
+        <h1 id="service-title" tabIndex={-1} lang={result.language}>
           {result.name}
         </h1>
         <div className="service-actions">
           <Remember item={{ kind: "service", id: result.id, name: result.name }} />
-          <Share key={JSON.stringify([area, result.id, params.lang])} />
+          <Share />
+          <PrintService />
         </div>
       </div>
       {!result.intro && !hasSections ? (
@@ -454,6 +431,7 @@ function ServiceMetadata({
   metadata,
 }: Readonly<{ result: DetailData; metadata: ServiceSection[] }>) {
   const { t } = usePageResult();
+  if (!metadata.length && !result.updated) return null;
   return (
     <div className="service-meta stack">
       {metadata.length > 0 && (
@@ -468,14 +446,11 @@ function ServiceMetadata({
           ))}
         </dl>
       )}
-      <small>
-        {result.fixture ? t("Beispiel", "Example") : "BUS-BB"}
-        {result.updated && (
-          <>
-            · {t("Stand", "Updated")} <time dateTime={result.updated}>{result.updated}</time>
-          </>
-        )}
-      </small>
+      {result.updated && (
+        <small>
+          {t("Stand", "Updated")} <time dateTime={result.updated}>{result.updated}</time>
+        </small>
+      )}
     </div>
   );
 }
@@ -502,42 +477,48 @@ function ReturnLink() {
   );
 }
 
-function ResponsibleOffice({ result }: Readonly<{ result: DetailData }>) {
-  const { t, area } = usePageResult();
+function ResponsibleOffice({ children }: Readonly<{ children: ReactNode }>) {
+  const { t } = usePageResult();
   return (
     <section className="stack info" id="stelle" aria-labelledby="office-heading" tabIndex={-1}>
       <h2 className="with-icon" id="office-heading">
         <Landmark aria-hidden="true" />
         {t("Zuständige Stelle", "Responsible office")}
       </h2>
-      <Office key={[result.id, area].join("-")} initial={result.officePart} />
+      {children}
     </section>
   );
 }
 export function Detail() {
-  const { result, t, area, params } = usePageResult();
+  const { result, area, lang } = usePageResult();
   if (result.type !== "detail") return null;
-  const metadata = result.sections.filter(isMetadata);
-  const sections = groupSections(result.sections.filter((s) => !isMetadata(s))).map(
-    (section, index) => ({
-      ...section,
-      anchor: `abschnitt-${index + 1}`,
-    }),
-  );
+  return <DetailContent key={JSON.stringify([result.id, area, lang])} result={result} />;
+}
+
+function DetailContent({ result }: Readonly<{ result: DetailData }>) {
+  const [office, setOffice] = useState(result.officePart);
+  const [forms, setForms] = useState(result.formPart);
+  const { metadata, sections } = organizeSections(result.sections);
   const relatedFirst = !result.intro && !sections.some((s) => s.body);
   return (
     <article id="leistung" className="stack service-detail" aria-labelledby="service-title">
       <ServiceIntro result={result} hasSections={sections.length > 0} />
-      <SourceHint />
       <div className="service-layout">
         {result.linkBlocked && <EmergencyNotice />}
         <Actions />
-        <Contents sections={sections} relatedFirst={relatedFirst} />
+        <Contents
+          sections={sections}
+          relatedFirst={relatedFirst}
+          hasForms={!forms.failure && forms.forms.length > 0}
+          hasOffices={office.offices.length > 0}
+        />
         <div className="stack service-body">
           {relatedFirst && <RelatedServices />}
 
-          <ResponsibleOffice result={result} />
-          <Forms key={[result.id, area].join("-")} initial={result.formPart} />
+          <Forms part={forms} setPart={setForms} />
+          <ResponsibleOffice>
+            <Office part={office} setPart={setOffice} />
+          </ResponsibleOffice>
           {sections.map((section) => (
             <section
               className="stack service-section"
@@ -548,13 +529,20 @@ export function Detail() {
                 <SectionIcon code={section.key} title={section.title} size={26} />
                 {section.title}
               </h2>
-              {section.localArea && (
-                <small lang={params.lang ?? "de"}>
-                  {t("Örtliche Ergänzung", "Local information")} · BUS-BB
-                </small>
+              {section.fees ? (
+                section.fees.map((fee, index) => (
+                  <div className="fee-block" key={fee.anchor} id={index ? fee.anchor : undefined}>
+                    {fee.localArea && <strong>{fee.localArea}</strong>}
+                    <SectionContent section={fee} />
+                    {fee.supplement && <SectionContent section={fee.supplement} />}
+                  </div>
+                ))
+              ) : (
+                <>
+                  <SectionContent section={section} />
+                  {section.supplement && <SectionContent section={section.supplement} />}
+                </>
               )}
-              <SectionContent section={section} />
-              {section.supplement && <SectionContent section={section.supplement} />}
             </section>
           ))}
           {!relatedFirst && <RelatedServices />}
@@ -563,40 +551,11 @@ export function Detail() {
       </div>
       <ReturnLink />
       <Feedback />
+      <BackToTop />
     </article>
   );
 }
 
-type ServiceSection = DetailData["sections"][number];
-const metaKeys = new Set(["URHEBER", "FREIGABE", "FREIGABEDATUM"]);
-function isMetadata(section: ServiceSection) {
-  return metaKeys.has(section.key.split("-")[0] ?? "");
-}
-const sectionKeys = new Map([
-  ["Kosten", ["GEBUEHREN", "KOSTEN"]],
-  ["Fristen", ["FRISTEN", "FRIST"]],
-  ["Bearbeitungsdauer", ["BEARBEITUNGSDAUER"]],
-  ["Unterlagen", ["WASMITBRINGEN"]],
-]);
-function groupSections(sections: ServiceSection[]) {
-  const grouped: (ServiceSection & { supplement?: ServiceSection })[] = [];
-  for (const section of sections) {
-    const keys = sectionKeys.get(section.key.split("-")[0] ?? "");
-    const match =
-      section.entries.length &&
-      grouped.find(
-        (s) =>
-          !s.supplement &&
-          !s.entries.length &&
-          s.localArea === section.localArea &&
-          s.lang === section.lang &&
-          keys?.includes(s.key.split("-")[0] ?? ""),
-      );
-    if (match) match.supplement = section;
-    else grouped.push({ ...section });
-  }
-  return grouped;
-}
 function SectionContent({ section }: Readonly<{ section: ServiceSection }>) {
   const { entries, references, parts, body } = section;
   const assigned = new Set(entries.flatMap((item) => item.links));
@@ -674,8 +633,10 @@ function SectionParts({
   });
 }
 
-function Forms({ initial }: Readonly<{ initial: DetailData["formPart"] }>) {
-  const [part, setPart] = useState(initial);
+function Forms({
+  part,
+  setPart,
+}: Readonly<{ part: DetailData["formPart"]; setPart: (value: DetailData["formPart"]) => void }>) {
   const [attempt, setAttempt] = useState(0);
   const { result, t } = usePageResult();
   if (result.type !== "detail") return null;

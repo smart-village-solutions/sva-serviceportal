@@ -8,6 +8,7 @@ const services = [
   { id: "108306159", name: "Sondernutzung von Straßen" },
   { id: "108551125", name: "Hund anmelden" },
   { id: "123808390", name: "Kraftfahrzeug außer Betrieb setzen" },
+  { id: "99031", name: "Wohnsitz anmelden" },
 ];
 const street = { id: "102004875", name: "Streetworker" };
 function localServices(params: URLSearchParams) {
@@ -138,6 +139,17 @@ export function fixtureResponse(url: URL, language = "de") {
   } else if (path === "form/find") rows = formExamples(params);
   else if (path !== "pstExtended/find" && path !== "pst/find")
     return new Response(null, { status: 404 });
+  if (path === "pstExtended/find") {
+    const teasers: Record<string, string> =
+      language === "en"
+        ? { "101688305": "Get help with your housing costs." }
+        : {
+            "101688305":
+              "<p>Sie können einen <strong>Zuschuss</strong> zu Ihren Wohnkosten beantragen.</p>",
+            "100036813": "Melden Sie den Beginn Ihrer gewerblichen Tätigkeit an.",
+          };
+    rows = rows.map((row) => ({ ...row, teaser: teasers[row.id] }));
+  }
   const all = rows.filter((s) =>
     path === "political-area/search" && q === "14641"
       ? ["10608", "10678"].includes(s.id)

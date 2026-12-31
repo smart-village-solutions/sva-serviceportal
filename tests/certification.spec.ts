@@ -17,14 +17,19 @@ test("TSA · Gebiet, strukturierte Angaben, Parameter und Sichtbarkeit", async (
       "Es können Gebühren entstehen.",
       "2027-01-01 – 2027-02-01",
       "1 Tag – 4 Tage",
-      "Testausweis",
-      "Onlinezahlung erforderlich",
+      area === "10577" ? "Stadt Rathenow" : "Stadt Falkensee",
       "Testkontakt",
       "Zentrales Formular",
       "Örtliches Formular",
     ])
       await expect(main).toContainText(value);
     await expect(main).not.toContainText(other);
+    await expect(main).not.toContainText(
+      /BUS-BB|Vertrauensniveau|Testausweis|Onlinezahlung erforderlich|Örtliche Ergänzung/,
+    );
+    await expect(main.locator(".service-section h2").filter({ hasText: /^Kosten/ })).toHaveCount(1);
+    await expect(main.locator(".contents a").filter({ hasText: /Kosten/ })).toHaveCount(1);
+    await expect(main.locator(".fee-block").filter({ hasText: fee })).toHaveCount(1);
     const fees = main.locator(".service-entries > li").filter({ hasText: "Gebühr" });
     await expect(fees).toHaveCount(3);
     for (const [index, path] of ["eins", "zwei", "eins"].entries()) {

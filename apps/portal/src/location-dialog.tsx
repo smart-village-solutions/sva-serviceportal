@@ -65,6 +65,37 @@ function AreaSearch({
     </search>
   );
 }
+function openLocation(fromOffice: boolean) {
+  const dialog = document.getElementById("location-dialog");
+  if (!(dialog instanceof HTMLDialogElement)) return;
+  dialog.dataset.origin = fromOffice ? "office" : "header";
+  dialog.showModal();
+  dialog.querySelector("input")?.focus();
+}
+
+export function ChooseOfficeLocation() {
+  const { t } = useAreaSelection();
+  return (
+    <div className="stack">
+      <p>
+        {t(
+          "Wählen Sie Ihren Ort, um die zuständige Stelle und örtliche Angebote zu sehen.",
+          "Choose your location to see the responsible office and local services.",
+        )}
+      </p>
+      <button
+        type="button"
+        className="kern-btn kern-btn--primary"
+        aria-haspopup="dialog"
+        aria-controls="location-dialog"
+        onClick={() => openLocation(true)}
+      >
+        <span className="kern-label">{t("Ort auswählen", "Choose location")}</span>
+      </button>
+    </div>
+  );
+}
+
 function PlaceButton({
   selected,
   title,
@@ -102,19 +133,14 @@ export function LocationDialog() {
 
   function choose(id: string) {
     dialog.current?.close();
-    void navigate({ search: changeArea(params, id) });
+    const fromOffice = dialog.current?.dataset.origin === "office";
+    void navigate({ search: changeArea(params, id), hash: fromOffice ? "stelle" : "" });
   }
   return (
     <>
-      <PlaceButton
-        selected={selected}
-        title={title}
-        open={() => {
-          dialog.current?.showModal();
-          dialog.current?.querySelector("input")?.focus();
-        }}
-      />
+      <PlaceButton selected={selected} title={title} open={() => openLocation(false)} />
       <dialog
+        id="location-dialog"
         ref={dialog}
         aria-labelledby="location-title"
         onClose={() => {
